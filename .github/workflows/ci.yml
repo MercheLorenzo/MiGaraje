@@ -51,13 +51,11 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements-dev.txt
 
-      - name: Run Ruff lint checks (informational)
+      - name: Run Ruff lint checks
         run: ruff check .
-        continue-on-error: true
 
-      - name: Check Python formatting (informational)
+      - name: Check Python formatting
         run: ruff format --check .
-        continue-on-error: true
 
       - name: Run tests
         run: python -m pytest -v
