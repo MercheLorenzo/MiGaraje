@@ -1,3 +1,4 @@
+%%{init: {"theme": "base", "themeVariables": {"background": "#F8FAFC", "primaryColor": "#EFF6FF", "primaryTextColor": "#0F172A", "primaryBorderColor": "#2563EB", "secondaryColor": "#EDE9FE", "tertiaryColor": "#F1F5F9", "lineColor": "#64748B", "textColor": "#0F172A", "clusterBkg": "#F8FAFC", "clusterBorder": "#94A3B8", "edgeLabelBackground": "#F8FAFC", "fontSize": "14px"}}}%%
 flowchart TB
     %% Arquitectura implementada de MiGaraje en el Hito 3 (2026-2027).
     %% El diagrama inicial previsto en el Hito 1 se conserva en docs/hito1readme.md.
@@ -64,3 +65,26 @@ flowchart TB
     EC2 -.->|"Instaló la pila Compose"| WEB
     EC2 -.->|"Directorio de datos Docker"| EBS
     EBS -.->|"Persistencia de PostgreSQL"| PG
+
+    %% Estilos con contraste estable tanto en GitHub claro como oscuro.
+    %% Evitan flechas negras sobre fondo oscuro y textos poco legibles.
+    classDef visitor fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E,stroke-width:1.8px;
+    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:1.6px;
+    classDef backend fill:#EDE9FE,stroke:#7C3AED,color:#312E81,stroke-width:1.6px;
+    classDef database fill:#DCFCE7,stroke:#15803D,color:#14532D,stroke-width:1.6px;
+    classDef cloud fill:#FFEDD5,stroke:#C2410C,color:#7C2D12,stroke-width:1.6px;
+    classDef external fill:#F1F5F9,stroke:#475569,color:#0F172A,stroke-width:1.6px;
+
+    class USER visitor;
+    class WEB,DEV frontend;
+    class GW,VEH,MAIN,PLAN,STATS,NOTI backend;
+    class DBV,DBM,DBP,DBG,DBN,EBS,S3 database;
+    class TF,EC2 cloud;
+    class SMTP external;
+
+    style COMPOSE fill:#F8FAFC,stroke:#94A3B8,stroke-width:2px,color:#0F172A;
+    style PG fill:#F0FDF4,stroke:#86EFAC,stroke-width:2px,color:#14532D;
+    style AWS fill:#FFF7ED,stroke:#FDBA74,stroke-width:2px,color:#7C2D12;
+
+    %% Flechas y conexiones punteadas visibles en fondos claros y oscuros.
+    linkStyle default stroke:#64748B,stroke-width:2px,color:#334155;
