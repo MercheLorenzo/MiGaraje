@@ -210,3 +210,5 @@ python scripts/test_hito3_structure.py
 | [Contenedores](docs/docker.md), [CI](docs/ci.md), [Pruebas](docs/testing.md) | Documentación técnica complementaria |
 
 Guiones oficiales: [Hito 1](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito1.md) - [Hito 2](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito2.md) - [Hito 3](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md).
+
+© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no incluye credenciales privadas ni datos de usuarios.
