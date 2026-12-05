@@ -1,4 +1,4 @@
-# MiGaraje · Panel de administración (solo lectura)
+# MiGaraje - Panel de administración (solo lectura)
 
 ## Objetivo y alcance
 
@@ -14,7 +14,7 @@ Esta fase añade una **segunda experiencia de usuario** a MiGaraje sin alterar e
 
 **El panel administrativo es de solo lectura.** No existen rutas `POST`, `PUT`, `PATCH` o `DELETE` bajo `/api/admin`; un administrador puede modificar exclusivamente sus propios registros mediante las rutas ordinarias, igual que cualquier usuario. El navegador no determina los permisos: el Gateway verifica el rol en cada petición a `/api/admin`.
 
-Los vehículos anteriores que todavía no estén asignados a una cuenta aparecen como «Sin asignar». La sección de estadísticas siempre muestra los totales globales; los filtros de usuario/vehículo se aplican a los listados. El filtro de año afecta a estadísticas y a la lista de mantenimientos, mientras que los gastos históricos de usuarios y vehículos abarcan todo el periodo.
+Los vehículos anteriores que todavía no estén asignados a una cuenta aparecen como «Sin asignar». La sección de estadísticas siempre muestra los totales globales, y los filtros de usuario/vehículo se aplican a los listados. El filtro de año afecta a estadísticas y a la lista de mantenimientos, mientras que los gastos históricos de usuarios y vehículos abarcan todo el periodo.
 
 ## Requisitos
 
@@ -72,12 +72,12 @@ Todas requieren `Authorization: Bearer <token>` con una cuenta cuyo rol sea `adm
 
 | Método | Ruta | Función |
 |---|---|---|
-| GET | `/api/admin/overview?year=2026` | Totales globales, categorías y meses; `year` opcional |
+| GET | `/api/admin/overview?year=2026` | Totales globales, categorías y meses, con `year` opcional |
 | GET | `/api/admin/users` | Usuarios y métricas históricas por persona |
 | GET | `/api/admin/vehicles?user_id=2` | Todos los vehículos o los de un usuario |
 | GET | `/api/admin/maintenances?user_id=2&vehicle_id=5&year=2026` | Historial global, filtros opcionales |
 
-Una sesión normal devuelve `403 Forbidden`; una petición sin sesión devuelve `401 Unauthorized`. Los hashes de las contraseñas no se incluyen en las respuestas. Las APIs internas de vehículos y mantenimientos siguen protegidas por la clave interna: el Gateway consulta esos servicios, no sus tablas SQL.
+Una sesión normal devuelve `403 Forbidden`, y una petición sin sesión devuelve `401 Unauthorized`. Los hashes de las contraseñas no se incluyen en las respuestas. Las APIs internas de vehículos y mantenimientos siguen protegidas por la clave interna: el Gateway consulta esos servicios, no sus tablas SQL.
 
 ## Guion breve para demostración de correcto funcionamiento
 
@@ -101,7 +101,7 @@ GitHub Actions ejecuta los tests de los seis servicios y, en su entorno de Postg
 ## Limitaciones y consideraciones
 
 - Este panel está orientado a instalaciones pequeñas y demostración. Para grandes cantidades de datos sería conveniente incorporar paginación, búsquedas en servidor y auditoría de accesos administrativos.
-- Utiliza datos ficticios en la demostración. En una instalación real habría que informar a los usuarios de quién accede a sus registros y con qué finalidad; revisar los requisitos aplicables de privacidad y protección de datos.
+- Utiliza datos ficticios en la demostración. En una instalación real habría que informar a los usuarios de quién accede a sus registros y con qué finalidad, y revisar los requisitos aplicables de privacidad y protección de datos.
 - Las métricas globales se obtienen consultando los servicios REST existentes, sin compartir tablas de datos entre microservicios.
-- Un administrador no puede cambiar roles desde el navegador; solo desde una terminal autorizada en el servidor.
+- Un administrador no puede cambiar roles desde el navegador, solo desde una terminal autorizada en el servidor.
 - El panel de administración se integró en el desarrollo del proyecto y se verificó mediante tests y GitHub Actions. Las nuevas modificaciones deben realizarse en ramas y revisarse mediante Pull Request antes de incorporarlas a `main`.
