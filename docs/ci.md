@@ -1,8 +1,8 @@
-# Integración continua (CI) — MiGaraje
+# Integración continua (CI) - MiGaraje
 
-> **Versión de documentación:** Hito 3 · Curso 2026–2027  
+> **Versión de documentación:** Hito 3 - Curso 2026–2027  
 > **Repositorio:** [MiGaraje](https://github.com/MercheLorenzo/MiGaraje)  
-> **Workflows:** [MiGaraje CI](../.github/workflows/ci.yml) · [Validación Terraform](../.github/workflows/terraform.yml)
+> **Workflows:** [MiGaraje CI](../.github/workflows/ci.yml) - [Validación Terraform](../.github/workflows/terraform.yml)
 
 ## 1. Introducción
 
@@ -27,7 +27,7 @@ El workflow `MiGaraje CI` se ejecuta en estos eventos:
 
 La configuración global utiliza `permissions: contents: read`. Solo el job de publicación recibe `packages: write`, necesario para publicar imágenes en GHCR mediante `GITHUB_TOKEN`.
 
-**La publicación de imágenes está restringida a ejecuciones `push` o `workflow_dispatch` sobre `main`.** En ramas `feature/**` y en pull requests, el job `publish-images` aparece como *skipped* (omitido); esto es intencionado y no indica un error.
+**La publicación de imágenes está restringida a ejecuciones `push` o `workflow_dispatch` sobre `main`.** En ramas `feature/**` y en pull requests, el job `publish-images` aparece como *skipped* (omitido), esto es intencionado y no indica un error.
 
 ### 2.2. Workflow Terraform (`terraform.yml`)
 
