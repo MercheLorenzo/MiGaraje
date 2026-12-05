@@ -1,4 +1,4 @@
-# MiGaraje — Tu garaje digital
+# MiGaraje - Tu garaje digital
 
 **Gestión de vehículos, historial de mantenimientos, planificación, recordatorios y análisis de gastos.**
 
@@ -127,9 +127,9 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-**Las pruebas unitarias de los seis servicios han pasado.** En CI se ejecuta una integración end-to-end real con Docker Compose y PostgreSQL desechable. Además, en el Hito 3 se verificó un despliegue en AWS con Docker y PostgreSQL saludables; la instancia del laboratorio fue destruida al finalizar las pruebas. Consulta [las evidencias de IaC](HITO3.md) y [CI](ci.md).
+**Las pruebas unitarias de los seis servicios han pasado.** En CI se ejecuta una integración end-to-end real con Docker Compose y PostgreSQL desechable. Además, en el Hito 3 se verificó un despliegue en AWS con Docker y PostgreSQL saludables, y la instancia del laboratorio fue destruida al finalizar las pruebas. Consulta [las evidencias de IaC](HITO3.md) y [CI](ci.md).
 
-El workflow de GitHub Actions comprueba los seis servicios, las imágenes Docker y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**; véase [CI](ci.md).
+El workflow de GitHub Actions comprueba los seis servicios, las imágenes Docker y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**, véase [CI](ci.md).
 
 ## Avisos por correo
 
@@ -138,12 +138,12 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 ## Alcance y limitaciones de esta versión
 
 - Los gastos se calculan **solo** a partir de las intervenciones registradas: no estiman combustible, seguro, impuestos ni depreciación.
-- `parts_cost` y `labor_cost` se guardan como campos opcionales; el total `cost` sigue siendo la referencia económica para estadísticas.
-- Las reglas se configuran y **la primera tarea se genera desde el botón «Generar tarea»**. Las tareas vinculadas generan la siguiente tarea cuando se completan; las reglas no crean por sí mismas una tarea hasta que se solicita su primera generación.
-- Los avisos de fecha reconocen hitos de 90/30/7/1 días; los de kilometraje se activan a menos de 1000 km, al llegar o al superar el umbral, según los kilómetros almacenados. No se estima automáticamente el kilometraje futuro.
-- No hay subida de facturas, fotografías ni integración automática con Google Calendar: el JSON, CSV e ICS son exportaciones locales; **no sustituyen una copia de seguridad completa de PostgreSQL**.
-- El borrado de un vehículo elimina sus registros dependientes mediante varias API; no existe transacción distribuida entre microservicios. Es recomendable hacer copia de seguridad antes de eliminar información importante.
-- El envío programado solo funciona mientras el contenedor de notificaciones esté ejecutándose. Los avisos pueden regenerarse manualmente con **Comprobar avisos**; se evita repetir el mismo aviso para la misma tarea y plazo.
+- `parts_cost` y `labor_cost` se guardan como campos opcionales, y el total `cost` sigue siendo la referencia económica para estadísticas.
+- Las reglas se configuran y **la primera tarea se genera desde el botón «Generar tarea»**. Las tareas vinculadas generan la siguiente tarea cuando se completan, y las reglas no crean por sí mismas una tarea hasta que se solicita su primera generación.
+- Los avisos de fecha reconocen hitos de 90/30/7/1 días, y los de kilometraje se activan a menos de 1000 km, al llegar o al superar el umbral, según los kilómetros almacenados. No se estima automáticamente el kilometraje futuro.
+- No hay subida de facturas, fotografías ni integración automática con Google Calendar: el JSON, CSV e ICS son exportaciones locales, **no sustituyen una copia de seguridad completa de PostgreSQL**.
+- El borrado de un vehículo elimina sus registros dependientes mediante varias API, y no existe transacción distribuida entre microservicios. Es recomendable hacer copia de seguridad antes de eliminar información importante.
+- El envío programado solo funciona mientras el contenedor de notificaciones esté ejecutándose. Los avisos pueden regenerarse manualmente con **Comprobar avisos**, y se evita repetir el mismo aviso para la misma tarea y plazo.
 - Esta es una aplicación académica preparada para desarrollo local. **No la publiques en Internet sin revisar antes la configuración de seguridad, HTTPS y protección frente a abuso**.
 
 ## Documentación
