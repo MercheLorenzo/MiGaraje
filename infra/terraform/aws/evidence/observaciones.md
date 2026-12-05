@@ -1,4 +1,4 @@
-# MiGaraje — Bitácora de resultados reales del Hito 3 (issues #22–#27)
+# MiGaraje - Bitácora de resultados reales del Hito 3 (issues #22–#27)
 
 > Registro resumido de las pruebas efectuadas. La memoria completa y las **capturas originales** están en [`docs/HITO3.md`](../../../../docs/HITO3.md) y [`docs/evidencias_hito3/`](../../../../docs/evidencias_hito3/). No contiene contraseñas ni claves.
 
@@ -44,15 +44,15 @@ En la **terminal A**, `terraform apply` conservó el bloqueo mientras esperaba c
 
 ## 5. Destrucción y limpieza
 
-- `sudo docker compose down` eliminó los contenedores; Docker se detuvo y el EBS fue desmontado (comprobación `findmnt` vacía).
+- `sudo docker compose down` eliminó los contenedores, Docker se detuvo y el EBS fue desmontado (comprobación `findmnt` vacía).
 - `terraform plan -destroy`: `0 to add, 0 to change, 20 to destroy`.
 - `terraform destroy`: `Destroy complete! Resources: 20 destroyed`.
-- `terraform state list`: sin objetos; `terraform plan -destroy` posterior: `No changes`.
-- EC2 en `terminated`; consultas sin volúmenes EBS, VPC ni Security Group del laboratorio.
+- `terraform state list`: sin objetos, `terraform plan -destroy` posterior: `No changes`.
+- EC2 en `terminated`, consultas sin volúmenes EBS, VPC ni Security Group del laboratorio.
 
 **Evidencias:** `compose_down.png`, `20toDestroy.png`, `20destroyed.png`, `vacio.png`, `no_resultados.png`.
 
-**Recurso conservado expresamente:** bucket privado S3 del backend. Se creó fuera del estado Terraform y queda disponible para los hitos 4–5; **puede seguir consumiendo créditos**. No se afirma que la cuenta AWS completa haya quedado libre de costes.
+**Recurso conservado expresamente:** bucket privado S3 del backend. Se creó fuera del estado Terraform y queda disponible para los hitos 4–5, **puede seguir consumiendo créditos**.
 
 ## 6. Verificaciones del repositorio
 
@@ -60,4 +60,4 @@ En la **terminal A**, `terraform apply` conservó el bloqueo mientras esperaba c
 - [Terraform Validation](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206): **success**.
 - [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649): **success** con Ruff como comprobación obligatoria.
 
-**Nota:** Terraform no es un reconciler que se ejecute permanentemente; las operaciones `plan` y `apply` demuestran observación y restauración en este ejercicio.
+**Nota:** Terraform no es un reconciler que se ejecute permanentemente, las operaciones `plan` y `apply` demuestran observación y restauración en este ejercicio.
