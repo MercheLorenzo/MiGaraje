@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="MiGaraje.png" alt="Logo de MiGaraje" width="200">
+  <img src="../MiGaraje.png" alt="Logo de MiGaraje" width="200">
 </p>
 
 # MiGaraje — Gestión inteligente del mantenimiento de vehículos
