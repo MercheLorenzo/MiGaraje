@@ -3,13 +3,13 @@ from datetime import date
 from sqlalchemy.orm import Session
 
 from app.clients.vehicles_client import get_vehicle_mileages, verify_vehicle_exists
-from app.models.maintenance_task import MaintenanceTask
 from app.models.maintenance_rule import MaintenanceRule
-from app.services.scheduling_service import generate_task
-from app.services.task_status import calculate_task_status
+from app.models.maintenance_task import MaintenanceTask
 from app.repositories import maintenance_rule_repository
 from app.repositories import maintenance_task_repository as repository
 from app.schemas.maintenance_task import MaintenanceTaskCreate
+from app.services.scheduling_service import generate_task
+from app.services.task_status import calculate_task_status
 
 
 class MaintenanceTaskNotFoundError(Exception):
@@ -119,13 +119,18 @@ def delete_task(db: Session, task_id: int) -> None:
     repository.delete(db, get_task(db, task_id))
 
 
-def update_task(db:Session,task_id:int,data:MaintenanceTaskCreate)->MaintenanceTask:
-    task=get_task(db,task_id)
-    if task.status=="completed":raise ValueError("No se puede editar una tarea completada")
+def update_task(
+    db: Session, task_id: int, data: MaintenanceTaskCreate
+) -> MaintenanceTask:
+    task = get_task(db, task_id)
+    if task.status == "completed":
+        raise ValueError("No se puede editar una tarea completada")
     verify_vehicle_exists(data.vehicle_id)
     if data.rule_id is not None:
-        rule=maintenance_rule_repository.get_by_id(db,data.rule_id)
-        if not rule or rule.vehicle_id!=data.vehicle_id:raise MaintenanceRuleReferenceError
-    for field,value in data.model_dump().items():setattr(task,field,value)
-    task.status="pending"
-    return repository.save(db,task)
+        rule = maintenance_rule_repository.get_by_id(db, data.rule_id)
+        if not rule or rule.vehicle_id != data.vehicle_id:
+            raise MaintenanceRuleReferenceError
+    for field, value in data.model_dump().items():
+        setattr(task, field, value)
+    task.status = "pending"
+    return repository.save(db, task)

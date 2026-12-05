@@ -6,8 +6,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes.vehicles import router as vehicles_router
-from app.core.internal_auth import require_internal_key
 from app.core.config import settings
+from app.core.internal_auth import require_internal_key
 from app.db.session import engine
 from app.models.vehicle import Vehicle  # Registra el modelo
 

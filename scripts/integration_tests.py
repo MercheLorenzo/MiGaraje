@@ -5,7 +5,6 @@ import uuid
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-
 VEHICLES_URL = "http://localhost:8000"
 MAINTENANCE_URL = "http://localhost:8001"
 PLANNING_URL = "http://localhost:8002"
@@ -23,7 +22,10 @@ def request(method, url, payload=None):
         url,
         data=data,
         method=method,
-        headers={"Content-Type": "application/json", "X-Internal-Key": os.getenv("INTERNAL_API_KEY", "")},
+        headers={
+            "Content-Type": "application/json",
+            "X-Internal-Key": os.getenv("INTERNAL_API_KEY", ""),
+        },
     )
 
     try:

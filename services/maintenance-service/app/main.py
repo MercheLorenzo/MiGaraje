@@ -6,8 +6,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.routes.maintenance import router as maintenance_router
-from app.core.internal_auth import require_internal_key
 from app.core.config import settings
+from app.core.internal_auth import require_internal_key
 from app.db.session import Base, engine
 from app.models.maintenance import Maintenance
 

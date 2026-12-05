@@ -3,6 +3,7 @@
 Una tarea vence al sobrepasar *cualquiera* de sus límites (fecha o km).
 La igualdad con el kilometraje es «próxima», como en el frontend actual.
 """
+
 from datetime import date, timedelta
 
 from app.models.maintenance_task import MaintenanceTask
@@ -26,9 +27,8 @@ def calculate_task_status(
     if overdue_date or overdue_km:
         return "overdue"
 
-    upcoming_date = (
-        task.due_date is not None
-        and task.due_date <= today + timedelta(days=30)
+    upcoming_date = task.due_date is not None and task.due_date <= today + timedelta(
+        days=30
     )
     upcoming_km = (
         task.due_mileage is not None

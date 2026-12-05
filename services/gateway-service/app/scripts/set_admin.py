@@ -5,8 +5,11 @@ Dentro de Docker:
 Para retirar permisos:
     docker compose exec gateway-service python -m app.scripts.set_admin --email usuario@example.com --role user
 """
+
 import argparse
+
 from sqlalchemy import select
+
 from app.db.session import SessionLocal
 from app.models.account import User
 

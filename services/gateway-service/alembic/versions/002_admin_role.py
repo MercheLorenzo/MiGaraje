@@ -1,6 +1,8 @@
 """Añadir rol de autorización a cuentas existentes (todos siguen siendo usuarios)."""
-from alembic import op
+
 import sqlalchemy as sa
+
+from alembic import op
 
 revision = "002_admin_role"
 down_revision = "001_accounts"

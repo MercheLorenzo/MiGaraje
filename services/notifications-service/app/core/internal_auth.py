@@ -1,8 +1,11 @@
 """Clave compartida exclusivamente entre servicios dentro de la red de Docker."""
+
 import hmac
 import os
+
 from fastapi import Request
 from fastapi.responses import JSONResponse
+
 
 async def require_internal_key(request: Request, call_next):
     secret = os.getenv("INTERNAL_API_KEY", "")

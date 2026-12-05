@@ -1,5 +1,6 @@
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+
 class Settings(BaseSettings):
     app_name: str = "MiGaraje API Gateway"
     database_url: str = "sqlite:///./gateway.db"
@@ -11,5 +12,6 @@ class Settings(BaseSettings):
     statistics_service_url: str = "http://localhost:8003"
     notifications_service_url: str = "http://localhost:8004"
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
 
 settings = Settings()

@@ -8,11 +8,12 @@ pero las cuentas de prueba permanecen en la base de datos).
 
 Dependencias: biblioteca estándar de Python 3.12.
 """
+
 import json
 import os
 import sys
 import uuid
-from datetime import date, timedelta
+from datetime import date
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -70,10 +71,17 @@ def main():
     check("Gateway y frontend de producción disponibles")
 
     paths = expect("GET", "/openapi.json", 200)["paths"]
-    assert all(x in paths for x in (
-        "/api/vehicles", "/api/maintenances", "/api/rules", "/api/tasks",
-        "/api/statistics/summary", "/api/notifications/scan",
-    ))
+    assert all(
+        x in paths
+        for x in (
+            "/api/vehicles",
+            "/api/maintenances",
+            "/api/rules",
+            "/api/tasks",
+            "/api/statistics/summary",
+            "/api/notifications/scan",
+        )
+    )
     check("Swagger contiene los endpoints REST explícitos")
 
     run_id = uuid.uuid4().hex[:12]
@@ -81,13 +89,26 @@ def main():
     accounts = []
     for index in (1, 2):
         email = f"migaraje-ci-{run_id}-{index}@example.com"
-        session = expect("POST", "/api/auth/register", 201, body={
-            "full_name": f"Prueba CI {index}", "email": email, "password": password,
-        })
+        session = expect(
+            "POST",
+            "/api/auth/register",
+            201,
+            body={
+                "full_name": f"Prueba CI {index}",
+                "email": email,
+                "password": password,
+            },
+        )
         assert session["user"]["email"] == email
-        login = expect("POST", "/api/auth/login", 200, body={
-            "email": email, "password": password,
-        })
+        login = expect(
+            "POST",
+            "/api/auth/login",
+            200,
+            body={
+                "email": email,
+                "password": password,
+            },
+        )
         accounts.append(login["token"])
     a, b = accounts
     expect("GET", "/api/vehicles", 401)
@@ -95,8 +116,11 @@ def main():
     check("Registro, login y protección JWT")
 
     vehicle = {
-        "brand": "Seat", "model": "Ibiza", "year": 2021,
-        "license_plate": f"CI{run_id[:8].upper()}", "current_mileage": 10000,
+        "brand": "Seat",
+        "model": "Ibiza",
+        "year": 2021,
+        "license_plate": f"CI{run_id[:8].upper()}",
+        "current_mileage": 10000,
     }
     car = expect("POST", "/api/vehicles", 201, token=a, body=vehicle)
     vid = car["id"]
@@ -106,30 +130,48 @@ def main():
     check("Crear vehículo y comprobar aislamiento entre usuarios")
 
     maintenance = {
-        "vehicle_id": vid, "maintenance_type": "oil_change",
-        "date": date.today().isoformat(), "mileage": 10000,
-        "description": "Cambio de aceite CI", "cost": "95.50",
+        "vehicle_id": vid,
+        "maintenance_type": "oil_change",
+        "date": date.today().isoformat(),
+        "mileage": 10000,
+        "description": "Cambio de aceite CI",
+        "cost": "95.50",
     }
     maint = expect("POST", "/api/maintenances", 201, token=a, body=maintenance)
     assert len(expect("GET", "/api/maintenances", 200, token=a)) == 1
     expect("GET", f"/api/maintenances/{maint['id']}", 404, token=b)
-    report = expect("GET", f"/api/statistics/summary?year={date.today().year}", 200, token=a)
+    report = expect(
+        "GET", f"/api/statistics/summary?year={date.today().year}", 200, token=a
+    )
     assert abs(float(report["total_cost"]) - 95.5) < 0.01, report
     assert report["maintenance_count"] == 1, report
-    others = expect("GET", f"/api/statistics/summary?year={date.today().year}", 200, token=b)
+    others = expect(
+        "GET", f"/api/statistics/summary?year={date.today().year}", 200, token=b
+    )
     assert others["maintenance_count"] == 0, others
     check("Mantenimiento, estadísticas e independencia de datos")
 
-    rule = expect("POST", "/api/rules", 201, token=a, body={
-        "vehicle_id": vid, "name": "Aceite cada 500 km", "maintenance_type": "oil_change",
-        "interval_kilometers": 500, "last_performed_mileage": 10000,
-    })
+    rule = expect(
+        "POST",
+        "/api/rules",
+        201,
+        token=a,
+        body={
+            "vehicle_id": vid,
+            "name": "Aceite cada 500 km",
+            "maintenance_type": "oil_change",
+            "interval_kilometers": 500,
+            "last_performed_mileage": 10000,
+        },
+    )
     task = expect("POST", f"/api/rules/{rule['id']}/generate", 201, token=a)
     tid = task["id"]
     assert task["due_mileage"] == 10500 and task["due_date"] is None, task
     upcoming = expect("GET", "/api/tasks?status=upcoming", 200, token=a)
     assert any(t["id"] == tid for t in upcoming), upcoming
-    assert not any(t["id"] == tid for t in expect("GET", "/api/tasks?status=overdue", 200, token=a))
+    assert not any(
+        t["id"] == tid for t in expect("GET", "/api/tasks?status=overdue", 200, token=a)
+    )
 
     vehicle["current_mileage"] = 10501
     expect("PUT", f"/api/vehicles/{vid}", 200, token=a, body=vehicle)
@@ -141,9 +183,16 @@ def main():
 
     prefs = expect("GET", "/api/notifications/preferences", 200, token=a)
     assert "email_enabled" in prefs
-    expect("PUT", "/api/notifications/preferences", 200, token=a, body={
-        "email_enabled": False, "reminder_offsets_days": [30, 7, 1],
-    })
+    expect(
+        "PUT",
+        "/api/notifications/preferences",
+        200,
+        token=a,
+        body={
+            "email_enabled": False,
+            "reminder_offsets_days": [30, 7, 1],
+        },
+    )
     scan = expect("POST", "/api/notifications/scan", 200, token=a)
     assert scan["created"] >= 1, scan
     notices = expect("GET", "/api/notifications", 200, token=a)
@@ -155,12 +204,24 @@ def main():
     assert expect("GET", "/api/notifications", 200, token=b) == []
     check("Avisos por km, deduplicación, marcado como leído y aislamiento")
 
-    finished = expect("PATCH", f"/api/tasks/{tid}/complete", 200, token=a, body={
-        "completed_date": date.today().isoformat(), "completed_mileage": 10501,
-    })
+    finished = expect(
+        "PATCH",
+        f"/api/tasks/{tid}/complete",
+        200,
+        token=a,
+        body={
+            "completed_date": date.today().isoformat(),
+            "completed_mileage": 10501,
+        },
+    )
     assert finished["status"] == "completed"
-    assert any(t["id"] == tid for t in expect("GET", "/api/tasks?status=completed", 200, token=a))
-    assert not any(t["id"] == tid for t in expect("GET", "/api/tasks?status=overdue", 200, token=a))
+    assert any(
+        t["id"] == tid
+        for t in expect("GET", "/api/tasks?status=completed", 200, token=a)
+    )
+    assert not any(
+        t["id"] == tid for t in expect("GET", "/api/tasks?status=overdue", 200, token=a)
+    )
     check("Completar tarea y generar siguiente mantenimiento")
 
     expect("DELETE", f"/api/vehicles/{vid}", 204, token=a)
