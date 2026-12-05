@@ -1,5 +1,6 @@
-import httpx
 import os
+
+import httpx
 
 from app.core.config import settings
 
@@ -44,7 +45,9 @@ def verify_vehicle_exists(vehicle_id: int) -> None:
 
     try:
         headers = _headers()
-        response = httpx.get(url, **({"headers": headers} if headers else {}), timeout=5.0)
+        response = httpx.get(
+            url, **({"headers": headers} if headers else {}), timeout=5.0
+        )
     except httpx.RequestError as exc:
         raise VehicleServiceUnavailableError from exc
 

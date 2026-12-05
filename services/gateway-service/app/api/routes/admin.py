@@ -1,13 +1,16 @@
 """Informes de administración: solo GET, rol comprobado en servidor y documentado."""
+
 from datetime import datetime
 from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, ConfigDict, EmailStr
 from sqlalchemy.orm import Session
+
 from app.db.session import get_db
 from app.models.account import User
-from app.services.auth import current_user
 from app.services import admin_reports
+from app.services.auth import current_user
 
 router = APIRouter(prefix="/api/admin", tags=["Administración"])
 
@@ -81,26 +84,49 @@ class OverviewOut(BaseModel):
     monthly: list[MonthOut]
 
 
-@router.get("/overview", response_model=OverviewOut, summary="Estadísticas globales (solo administrador)")
-def overview(year: int | None = Query(default=None, ge=1900, le=2100),
-             _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+@router.get(
+    "/overview", response_model=OverviewOut, summary="Estadísticas globales (solo administrador)"
+)
+def overview(
+    year: int | None = Query(default=None, ge=1900, le=2100),
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     return admin_reports.report_overview(db, year=year)
 
 
-@router.get("/users", response_model=list[AdminUserOut], summary="Consultar todos los usuarios y sus totales")
+@router.get(
+    "/users",
+    response_model=list[AdminUserOut],
+    summary="Consultar todos los usuarios y sus totales",
+)
 def users(_admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     return admin_reports.report_users(db)
 
 
-@router.get("/vehicles", response_model=list[AdminVehicleOut], summary="Consultar todos los vehículos y sus propietarios")
-def vehicles(user_id: int | None = Query(default=None, gt=0),
-             _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+@router.get(
+    "/vehicles",
+    response_model=list[AdminVehicleOut],
+    summary="Consultar todos los vehículos y sus propietarios",
+)
+def vehicles(
+    user_id: int | None = Query(default=None, gt=0),
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     return admin_reports.report_vehicles(db, user_id=user_id)
 
 
-@router.get("/maintenances", response_model=list[AdminMaintenanceOut], summary="Consultar todos los mantenimientos")
-def maintenances(user_id: int | None = Query(default=None, gt=0),
-                 vehicle_id: int | None = Query(default=None, gt=0),
-                 year: int | None = Query(default=None, ge=1900, le=2100),
-                 _admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+@router.get(
+    "/maintenances",
+    response_model=list[AdminMaintenanceOut],
+    summary="Consultar todos los mantenimientos",
+)
+def maintenances(
+    user_id: int | None = Query(default=None, gt=0),
+    vehicle_id: int | None = Query(default=None, gt=0),
+    year: int | None = Query(default=None, ge=1900, le=2100),
+    _admin: User = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
     return admin_reports.report_maintenances(db, user_id=user_id, vehicle_id=vehicle_id, year=year)

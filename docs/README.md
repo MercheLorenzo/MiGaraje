@@ -1,11 +1,11 @@
-# MiGaraje — Tu garaje digital
+# MiGaraje - Guía de uso e instalación (Hito 3)
 
 **Gestión de vehículos, historial de mantenimientos, planificación, recordatorios y análisis de gastos.**
 
 **Autora:** Mercedes Lorenzo Aragón  
 **Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras · Máster Universitario en Ingeniería Informática · Universidad de Granada (2026–2027).
 
-> Esta versión amplía los tres microservicios originales del proyecto y sustituye la página estática de acceso a Swagger por una aplicación web interactiva. La [documentación original del Hito 1](docs/hito1readme.md) se conserva sin modificaciones.
+> **Guía de la versión del Hito 3.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md) y el [README del Hito 2](readme_hito2.md) para facilitar la evaluación histórica.
 
 ## ¿Qué problema resuelve?
 
@@ -24,23 +24,24 @@ La información de un vehículo suele estar repartida entre facturas, anotacione
 | **Estadísticas** | Resumen de gastos, número de intervenciones, coste medio, desglose por categoría, evolución mensual y comparativa entre vehículos, con filtro por año/vehículo. |
 | **Notificaciones** | Alertas internas próximas y vencidas, marcarlas como leídas, preferencias de 90/30/7/1 días y envío por correo *opcional* con SMTP. Escaneo periódico mientras el servidor permanece activo. |
 | **Exportaciones** | Historial de gastos a CSV, información del garaje a JSON y eventos del calendario a ICS. |
+| **Administración** | Panel global de **solo lectura** para cuentas `admin`: usuarios, vehículos, mantenimientos y estadísticas con filtros. La autorización se comprueba en el Gateway. |
 
 Las indicaciones de mantenimiento se configuran por el usuario y **no sustituyen las recomendaciones del fabricante ni una inspección profesional**.
 
 ## Arquitectura
 
-Conserva la separación del proyecto original: los servicios de vehículos, intervenciones y planificación siguen teniendo sus propias API REST y bases de datos lógicas. Se han incorporado tres servicios:
+La arquitectura vigente contiene **seis microservicios FastAPI**: los tres originales de vehículos, intervenciones y planificación, más Statistics, Notifications y Gateway. Las bases de datos lógicas están separadas dentro de un único PostgreSQL, y el Gateway centraliza la API REST del navegador:
 
 | Componente | Puerto interno | Responsabilidad |
 |---|---:|---|
 | `vehicles-service` | 8000 | CRUD de vehículos |
 | `maintenance-service` | 8001 | Historial y costes |
 | `maintenance-planning-service` | 8002 | Reglas, tareas y cálculo de vencimientos |
-| `statistics-service` **(nuevo)** | 8003 | Agregaciones por REST, sin leer directamente bases ajenas |
-| `notifications-service` **(nuevo)** | 8004 | Avisos persistentes, preferencias, escaneo periódico, SMTP opcional |
-| `gateway-service` **(nuevo)** | 8090 | Registro/login, JWT, perfil, asociación usuario↔vehículo y acceso autorizado a las APIs |
+| `statistics-service` | 8003 | Agregaciones por REST, sin leer directamente bases ajenas |
+| `notifications-service` | 8004 | Avisos persistentes, preferencias, escaneo periódico, SMTP opcional |
+| `gateway-service` | 8090 | Registro/login, JWT, perfil, asociación usuario↔vehículo y acceso autorizado a las APIs |
 | `frontend` | 8080 | Desarrollo: Node.js y live-server |
-| `frontend-production` | 8081 | Web estática servida por Nginx con proxy `/api/` |
+| `frontend-production` | 8081 | SPA servida por Nginx con proxy inverso `/api/` |
 | `db` | 5432 | PostgreSQL 17 con cinco bases de datos lógicas |
 
 **Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX, JWT y `hashlib.scrypt`; HTML/CSS/JavaScript sin framework ni compilación; Nginx, Node.js y Docker Compose. Cada servicio mantiene carpetas `app/api`, `app/services`, `app/models`, `app/clients`/`repositories` y `tests` cuando corresponden.
@@ -62,24 +63,31 @@ Navegador (localhost:8081)
                   gateway | notificaciones
 ```
 
-Las API de negocio comprueban una **clave interna** adicional y solo publican puertos en `127.0.0.1` para facilitar pruebas locales. El navegador accede a ellas **únicamente a través del Gateway**. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. Para exponer MiGaraje a Internet hacen falta medidas adicionales (HTTPS, endurecimiento y limitación de peticiones).
+Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**; Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. Para exponer MiGaraje a Internet hacen falta medidas adicionales (HTTPS, endurecimiento y limitación de peticiones).
 
 ## Cómo arrancar la aplicación (Windows / PowerShell)
 
 **Requisitos:** Docker Desktop con Docker Compose v2, contenedores Linux, puertos locales `8080`, `8081`, `8090`, `8000–8002` y `5432` disponibles.
 
-**1. Descomprime el ZIP y entra en la carpeta `MiGaraje`** (la que contiene `compose.yaml`).
+**1. Obtén el código desde GitHub y entra en la carpeta que contiene `compose.yaml`:**
 
-**2. Crea tu configuración privada:**
+```powershell
+git clone https://github.com/MercheLorenzo/MiGaraje.git
+Set-Location MiGaraje
+```
+
+La versión del Hito 3 reside en `feature/hito3-terraform` **hasta que se integre en `main`**. Para probarla antes del merge, ejecuta `git switch feature/hito3-terraform` dentro del clon. Una vez fusionada, `main` será la versión de referencia.
+
+**2. Crea tu configuración privada (solo si aún no existe `.env`):**
 
 ```powershell
 Copy-Item .env.example .env
 notepad .env
 ```
 
-Si ya tenías `.env`, **no lo sobrescribas**: conserva la contraseña existente y añade las nuevas variables mostradas en `.env.example` (ver [migración de una instalación anterior](docs/INSTALACION_Y_MIGRACION.md)).
+Si ya tenías `.env`, **no lo sobrescribas**: conserva la contraseña existente y añade las nuevas variables mostradas en `.env.example` (ver [guía de Docker y persistencia](docker.md)).
 
-**3. Edita `.env`:** reemplaza `change_me_locally` por **la misma contraseña** en `POSTGRES_PASSWORD` y las **cinco** URL de bases de datos (además de la URL heredada `DATABASE_URL`, si la conservas). Sustituye `JWT_SECRET` e `INTERNAL_API_KEY` por **dos cadenas largas, distintas y aleatorias**. Puedes generarlas con Python:
+**3. Edita `.env`:** reemplaza `change_me_locally` por **la misma contraseña** en `POSTGRES_PASSWORD`, las **cinco** URL de bases de datos lógicas y la URL heredada `DATABASE_URL` incluida en el ejemplo. Sustituye `JWT_SECRET` e `INTERNAL_API_KEY` por **dos cadenas largas, distintas y aleatorias**. Puedes generarlas con Python:
 
 ```powershell
 python -c "import secrets; print(secrets.token_hex(32))"
@@ -90,10 +98,12 @@ Ejecuta ese comando **dos veces**. No publiques `.env` en GitHub. Para iniciar s
 **4. Construye e inicia los contenedores:**
 
 ```powershell
-docker compose config
-docker compose up -d --build
-docker compose ps
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 300 frontend-production
+docker compose ps -a
 ```
+
+El comando anterior inicia el frontend de producción y las dependencias necesarias, incluidos PostgreSQL, las migraciones y los seis microservicios. Para arrancar *todos* los servicios definidos en Compose, incluido el frontend de desarrollo, utiliza `docker compose up -d --build`.
 
 **5. Abre la aplicación:**
 
@@ -113,23 +123,30 @@ docker compose down
 
 **No ejecutes `docker compose down -v`**, ya que eliminaría el volumen de PostgreSQL y sus datos.
 
-La guía completa y la recuperación de vehículos preexistentes están en **[INSTALACION_Y_MIGRACION.md](docs/INSTALACION_Y_MIGRACION.md)**.
+La guía de contenedores y persistencia se encuentra en **[docker.md](docker.md)**. Si ya tenías una instalación previa, conserva el archivo `.env` y los volúmenes de datos antes de actualizar.
 
 ## Desarrollo y pruebas
 
 Los tres servicios originales conservan sus tests. Los nuevos incluyen tests de autenticación, propiedad de vehículos, cálculo de estadísticas y deduplicación de avisos.
 
 ```powershell
-# Por ejemplo, dentro de services/gateway-service:
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements-dev.txt
-python -m pytest -q
+# Desde la raíz de MiGaraje (ejemplo: Gateway)
+Push-Location services/gateway-service
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m pytest -q
+Pop-Location
 ```
 
-En las verificaciones realizadas para esta entrega, **las pruebas automatizadas de los seis servicios han pasado y también una prueba de integración HTTP entre los seis procesos, usando SQLite local**. Las cinco migraciones se ejecutaron correctamente contra SQLite de prueba. **No se ha ejecutado Docker Compose con PostgreSQL en este entorno**, por lo que ese arranque debe comprobarse en el ordenador de destino.
+**Las pruebas automatizadas de los seis servicios han pasado en GitHub Actions.** En CI se ejecuta una integración end-to-end con Docker Compose y PostgreSQL desechable. Además, en el Hito 3 se verificó un despliegue en AWS con Docker y PostgreSQL saludables, y la instancia del laboratorio fue destruida al finalizar las pruebas. Consulta [las evidencias de IaC](HITO3.md) y [CI](ci.md).
 
-El workflow de GitHub Actions amplía sus matrices de pruebas e imágenes para los nuevos servicios; Ruff y su formato quedan temporalmente en modo *informativo*, mientras se normaliza el estilo de las nuevas incorporaciones.
+El workflow de GitHub Actions comprueba los seis servicios, **siete Dockerfiles y siete imágenes**, el frontend y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**; véanse [CI](ci.md) y [Pruebas](testing.md). En `feature/**`, la publicación de imágenes GHCR se omite intencionadamente: solo está habilitada sobre `main`.
+
+## Infraestructura del Hito 3 y evidencias
+
+Terraform define la VPC, las subredes, la seguridad, una instancia EC2 para los contenedores y un volumen EBS cifrado para los datos. El estado remoto se gestiona en un bucket S3 privado con bloqueo. La [memoria del Hito 3](HITO3.md) documenta el despliegue, la inducción manual de *drift*, su detección y reconciliación y la destrucción de los **20 recursos gestionados por Terraform**. En la fecha de esta entrega no se mantiene una EC2 activa del laboratorio; el backend S3 se conserva para posteriores hitos.
+
+Para el procedimiento técnico de aprovisionamiento y los requisitos de AWS, consulta [Guía Terraform](../infra/terraform/aws/README.md). La validación CI de Terraform no ejecuta `apply` ni requiere una infraestructura AWS encendida.
 
 ## Avisos por correo
 
@@ -138,22 +155,22 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 ## Alcance y limitaciones de esta versión
 
 - Los gastos se calculan **solo** a partir de las intervenciones registradas: no estiman combustible, seguro, impuestos ni depreciación.
-- `parts_cost` y `labor_cost` se guardan como campos opcionales; el total `cost` sigue siendo la referencia económica para estadísticas.
-- Las reglas se configuran y **la primera tarea se genera desde el botón «Generar tarea»**. Las tareas vinculadas generan la siguiente tarea cuando se completan; las reglas no crean por sí mismas una tarea hasta que se solicita su primera generación.
-- Los avisos de fecha reconocen hitos de 90/30/7/1 días; los de kilometraje se activan a menos de 1000 km, al llegar o al superar el umbral, según los kilómetros almacenados. No se estima automáticamente el kilometraje futuro.
-- No hay subida de facturas, fotografías ni integración automática con Google Calendar: el JSON, CSV e ICS son exportaciones locales; **no sustituyen una copia de seguridad completa de PostgreSQL**.
-- El borrado de un vehículo elimina sus registros dependientes mediante varias API; no existe transacción distribuida entre microservicios. Es recomendable hacer copia de seguridad antes de eliminar información importante.
-- El envío programado solo funciona mientras el contenedor de notificaciones esté ejecutándose. Los avisos pueden regenerarse manualmente con **Comprobar avisos**; se evita repetir el mismo aviso para la misma tarea y plazo.
+- `parts_cost` y `labor_cost` se guardan como campos opcionales, y el total `cost` sigue siendo la referencia económica para estadísticas.
+- Las reglas se configuran y **la primera tarea se genera desde el botón «Generar tarea»**. Las tareas vinculadas generan la siguiente tarea cuando se completan, y las reglas no crean por sí mismas una tarea hasta que se solicita su primera generación.
+- Los avisos de fecha reconocen hitos de 90/30/7/1 días, y los de kilometraje se activan a menos de 1000 km, al llegar o al superar el umbral, según los kilómetros almacenados. No se estima automáticamente el kilometraje futuro.
+- No hay subida de facturas, fotografías ni integración automática con Google Calendar: el JSON, CSV e ICS son exportaciones locales, **no sustituyen una copia de seguridad completa de PostgreSQL**.
+- El borrado de un vehículo elimina sus registros dependientes mediante varias API, y no existe transacción distribuida entre microservicios. Es recomendable hacer copia de seguridad antes de eliminar información importante.
+- El envío programado solo funciona mientras el contenedor de notificaciones esté ejecutándose. Los avisos pueden regenerarse manualmente con **Comprobar avisos**, y se evita repetir el mismo aviso para la misma tarea y plazo.
 - Esta es una aplicación académica preparada para desarrollo local. **No la publiques en Internet sin revisar antes la configuración de seguridad, HTTPS y protección frente a abuso**.
 
 ## Documentación
 
-- [Hito 1 original](docs/hito1readme.md) (se conserva).
-- [Instalación y migración](docs/INSTALACION_Y_MIGRACION.md) — Docker, `.env` y datos anteriores.
-- [Funcionalidades y decisiones técnicas añadidas](docs/NUEVAS_FUNCIONALIDADES.md).
-- [Inventario completo de archivos nuevos y modificados](docs/INVENTARIO_CAMBIOS.md).
-- [Guía de pruebas del proyecto original](docs/testing.md) y documentación `docs/` previa.
+- [README del Hito 1](hito1readme.md) y [README del Hito 2](readme_hito2.md): versiones anteriores conservadas.
+- [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 3.
+- [Memoria del Hito 3 con capturas](HITO3.md): IaC, reconciliación y teardown.
+- [Docker y persistencia](docker.md), [Frontend](frontend.md), [API REST y Swagger](API_REST_SWAGGER.md), [Administración](ADMINISTRACION.md), [Pruebas](testing.md), [CI](ci.md) y [Health checks](health-checks.md).
+- [Diagrama de arquitectura](architecture.mmd), [Guía Terraform](../infra/terraform/aws/README.md) y [convención de commits](COMMIT_CONVENTION.md).
 
 **Repositorio:** https://github.com/MercheLorenzo/MiGaraje
 
-© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no incluye credenciales privadas ni datos de usuarios.
+© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no debe contener credenciales privadas ni datos personales reales; la copia de seguridad incluida se utiliza con datos ficticios de demostración.

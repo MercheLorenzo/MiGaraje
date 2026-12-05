@@ -3,11 +3,12 @@
 These models mirror the public payloads accepted by the business microservices.
 They do not introduce cross-service Python imports or database coupling.
 """
+
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, Field, model_validator
 
 
 class VehicleIn(BaseModel):
@@ -62,7 +63,9 @@ class RuleIn(BaseModel):
 
     @model_validator(mode="after")
     def at_least_one_interval(self):
-        if all(v is None for v in (self.interval_days, self.interval_months, self.interval_kilometers)):
+        if all(
+            v is None for v in (self.interval_days, self.interval_months, self.interval_kilometers)
+        ):
             raise ValueError("Debes indicar un intervalo de días, meses o kilómetros")
         return self
 

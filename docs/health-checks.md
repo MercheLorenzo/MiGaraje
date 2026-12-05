@@ -1,77 +1,112 @@
-## Comprobaciones de salud (Health Checks)
+# Comprobaciones de salud (*health checks*) — MiGaraje
 
-MiGaraje incorpora comprobaciones de salud para verificar que los servicios están funcionando correctamente y que las bases de datos están disponibles. Estas comprobaciones permiten a Docker identificar los contenedores que se encuentran operativos y detectar posibles problemas durante el arranque.
+> **Versión:** Hito 3, arquitectura de seis microservicios. Configuración de referencia: [`compose.yaml`](../compose.yaml) y los archivos `app/main.py` de cada servicio. Esta guía describe el entorno Docker Compose local, no garantiza que exista actualmente una instancia AWS activa.
 
-### Endpoints de salud del backend
+## 1. Objetivo
 
-Los tres microservicios backend exponen los siguientes endpoints:
+MiGaraje emplea comprobaciones HTTP de disponibilidad y condiciones de dependencia en Docker Compose para iniciar los contenedores en orden y detectar servicios que no estén preparados. **Una respuesta saludable no equivale por sí sola a una prueba funcional completa**: para comprobar registro, mantenimiento, autorización y estadísticas se utilizan los tests de [testing.md](testing.md).
 
-| Endpoint | Descripción |
-|---|---|
-| `/health` | Comprueba que el endpoint de salud responde correctamente. |
-| `/health/live` | Comprueba que el servicio está activo y responde a las peticiones. |
-| `/health/ready` | Comprueba que el servicio puede atender peticiones y que existe conexión con su base de datos. |
+## 2. Endpoints disponibles en los microservicios
 
-Los endpoints están disponibles en las siguientes direcciones:
+| Servicio | Puerto interno | `/health` | `/health/live` | `/health/ready` | ¿Se publica en el anfitrión? |
+|---|---:|---|---|---|---|
+| `vehicles-service` | 8000 | Sí | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8000` |
+| `maintenance-service` | 8001 | Sí | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8001` |
+| `maintenance-planning-service` | 8002 | Sí | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8002` |
+| `statistics-service` | 8003 | No | Sí | Sí, servicio sin BD propia | No, solo red de Compose |
+| `notifications-service` | 8004 | No | Sí | Sí, comprueba PostgreSQL | No, solo red de Compose |
+| `gateway-service` | 8090 | No | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8090` |
 
-| Servicio | URL |
-|---|---|
-| Vehicles Service | `http://localhost:8000/health` |
-| Maintenance Service | `http://localhost:8001/health` |
-| Maintenance Planning Service | `http://localhost:8002/health` |
+- **`/health`** es el endpoint simple heredado que conservan los tres primeros microservicios. No debe suponerse que esté disponible en los seis.
+- **`/health/live`** confirma que la aplicación responde; no demuestra que sus dependencias externas estén operativas.
+- **`/health/ready`** es el endpoint usado por los contenedores para comprobar su disponibilidad. En Vehicles, Maintenance, Planning, Notifications y Gateway se realiza una consulta sencilla a PostgreSQL (`SELECT 1`).
+- **Statistics** no utiliza base de datos propia: su `/health/ready` devuelve `{"status":"ok","mode":"stateless"}`. Por tanto, su respuesta no acredita que el resto de las API respondan ni que exista una conexión a PostgreSQL.
 
-Para comprobar la disponibilidad y conectividad con la base de datos, se puede acceder al endpoint `/health/ready` de cada servicio:
+Los códigos y cuerpos de error pueden variar entre microservicios: **no se garantiza un único HTTP `503`** para cualquier fallo de dependencia. El éxito esperado de un endpoint de salud es HTTP `200`.
 
-- Vehicles Service: `http://localhost:8000/health/ready`
-- Maintenance Service: `http://localhost:8001/health/ready`
-- Maintenance Planning Service: `http://localhost:8002/health/ready`
+## 3. Comprobaciones configuradas en Docker Compose
 
-Cuando el servicio y su base de datos están disponibles, el endpoint devuelve el código HTTP `200 OK`. Si no puede establecer la conexión con la base de datos, devuelve `503 Service Unavailable`.
+El archivo [`compose.yaml`](../compose.yaml) incorpora:
 
-### Health checks de Docker
+| Componente | Comprobación | Notas |
+|---|---|---|
+| PostgreSQL 17 (`db`) | `pg_isready` | Espera a que la base de datos acepte conexiones |
+| Seis microservicios backend | HTTP GET a `127.0.0.1:<puerto>/health/ready` **desde su propio contenedor** | No es necesario exponer Statistics ni Notifications al equipo |
+| `frontend` | GET HTTP al puerto 8080 dentro del contenedor Node.js | Desarrollo con `live-server` |
+| `frontend-production` | GET HTTP a Nginx por el puerto 80 interno | Puerto 8081 desde Windows |
+| `db-init` y cinco servicios `*-migrations` | Ejecución única | Terminan en `Exited (0)`, sin quedar como servicios permanentes |
 
-Se han configurado comprobaciones de salud en Docker Compose para los siguientes componentes:
+Las condiciones `service_healthy` y `service_completed_successfully` coordinan la secuencia de inicio: PostgreSQL, creación de bases de datos lógicas, migraciones Alembic, microservicios y frontend. Estas condiciones reducen errores por arranque prematuro, pero **no sustituyen la supervisión operativa de producción**.
 
-- **PostgreSQL:** comprueba la disponibilidad de la base de datos mediante `pg_isready`.
-- **Microservicios backend:** consultan sus respectivos endpoints `/health/ready` para verificar tanto la respuesta del servicio como la conexión con su base de datos.
-- **Frontend de desarrollo:** comprueba que el servidor web responde en el puerto `8080`.
-- **Frontend de producción:** comprueba que Nginx responde correctamente en el puerto `80` del contenedor, publicado en el puerto `8081` del equipo anfitrión.
+La configuración incluye reintentos, intervalos y tiempos iniciales diferentes según el servicio. La política `restart: unless-stopped` se utiliza en los servicios persistentes, pero **Docker no reinicia automáticamente un contenedor únicamente por quedar `unhealthy`**.
 
-Las comprobaciones tienen configurados intervalos, tiempos de espera, número de reintentos y, cuando corresponde, un periodo inicial para permitir que los servicios terminen de arrancar.
+## 4. Arranque y verificación desde PowerShell
 
-Además, las dependencias de Docker Compose utilizan condiciones como `service_healthy` y `service_completed_successfully` para controlar el orden de inicio de los servicios y asegurar que las migraciones de base de datos finalicen correctamente antes de iniciar los servicios dependientes.
-
-### Verificación
-
-Para validar la configuración y reconstruir los contenedores, ejecutar desde la raíz del proyecto:
+Primero, con Docker Desktop operativo y un archivo `.env` local configurado a partir de `.env.example`, ejecuta desde la **raíz del repositorio**:
 
 ```powershell
 docker compose config --quiet
-docker compose up -d --build
-docker compose ps
+docker compose up -d --build --wait --wait-timeout 300 frontend-production
+docker compose ps -a
 ```
 
-Para consultar el estado de salud de los contenedores:
+El comando de arranque inicia `frontend-production` junto con los servicios de los que depende. No es obligatorio iniciar el frontend de desarrollo. Para arrancarlo también:
 
 ```powershell
-docker inspect --format '{{.Name}}: {{if .State.Health}}{{.State.Health.Status}}{{else}}no healthcheck{{end}}' migaraje-frontend migaraje-frontend-production migaraje-vehicles-service migaraje-maintenance-service migaraje-maintenance-planning-service migaraje-postgres
+docker compose up -d --build frontend
 ```
 
-Para consultar los endpoints del backend desde PowerShell:
+Puedes observar los estados y el detalle de cada servicio con:
+
+```powershell
+docker compose ps
+docker compose ps -a
+docker compose logs --tail 80 gateway-service
+docker compose logs --tail 80 notifications-service
+docker compose logs --tail 80 db
+```
+
+Los contenedores auxiliares de migración que aparezcan como `Exited (0)` han terminado correctamente; no deben confundirse con un error.
+
+## 5. Comprobaciones HTTP desde Windows
+
+Los servicios publicados en el anfitrión pueden consultarse directamente:
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing http://localhost:8000/health/ready
 Invoke-WebRequest -UseBasicParsing http://localhost:8001/health/ready
 Invoke-WebRequest -UseBasicParsing http://localhost:8002/health/ready
-```
-
-Para comprobar los frontends:
-
-```powershell
-Invoke-WebRequest -UseBasicParsing http://localhost:8080/
+Invoke-WebRequest -UseBasicParsing http://localhost:8090/health/ready
 Invoke-WebRequest -UseBasicParsing http://localhost:8081/
 ```
 
-La verificación realizada confirmó que los endpoints del backend respondían con `200 OK`, que ambos frontends respondían correctamente en sus páginas principales y que Docker mostraba los seis contenedores principales como `healthy`.
+Si has arrancado el frontend de desarrollo, comprueba también:
 
-**Nota:** los health checks permiten detectar problemas de disponibilidad, pero no reinician automáticamente un contenedor solo por encontrarse en estado `unhealthy`. La política de reinicio configurada y las condiciones de dependencia de Docker Compose tienen un comportamiento distinto.
+```powershell
+Invoke-WebRequest -UseBasicParsing http://localhost:8080/
+```
+
+**No utilices `http://localhost:8003` o `http://localhost:8004` desde Windows:** esos puertos no están publicados al anfitrión en Compose. Para consultar esos servicios, ejecuta la comprobación dentro de sus contenedores con Python (ya incluido en las imágenes):
+
+```powershell
+docker compose exec -T statistics-service python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8003/health/ready', timeout=5).read().decode())"
+docker compose exec -T notifications-service python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8004/health/ready', timeout=5).read().decode())"
+```
+
+Esto comprueba la respuesta HTTP local de cada servicio dentro de la red de contenedores. Una respuesta 200 del frontend significa que Nginx sirve la aplicación; no demuestra por sí sola la autenticación o el funcionamiento de los formularios.
+
+## 6. Comprobaciones automatizadas y evidencia del Hito 3
+
+El workflow [`MiGaraje CI`](../.github/workflows/ci.yml) inicia un entorno PostgreSQL desechable con `docker compose up -d --build --wait --wait-timeout 300 frontend-production` y ejecuta tres conjuntos de pruebas HTTP: `scripts/integration_tests.py`, `scripts/e2e_gateway.py` y `scripts/e2e_admin.py`. De este modo, CI complementa los *health checks* con operaciones funcionales y permisos reales.
+
+En el **Hito 3**, la memoria [HITO3.md](HITO3.md) recoge capturas de la ejecución temporal en AWS, entre ellas [`compose_healthy.png`](evidencias_hito3/compose_healthy.png) y [`curl_pagina.png`](evidencias_hito3/curl_pagina.png). Tras la demostración se ejecutó `terraform destroy`, por lo que esas capturas son evidencias históricas y **no representan una instancia EC2 que deba seguir encendida**.
+
+## 7. Detener sin borrar datos locales
+
+```powershell
+docker compose down
+```
+
+Este comando detiene el entorno local y conserva el volumen de PostgreSQL `postgres_data`. **No añadas `-v`** si quieres conservar los datos. La eliminación de volúmenes con `docker compose down -v --remove-orphans` se utiliza en el entorno **desechable** del CI, no en una base de datos local con información que desees conservar.
+
+Para más información: [Docker](docker.md) · [Frontend](frontend.md) · [Pruebas](testing.md) · [Integración continua](ci.md).

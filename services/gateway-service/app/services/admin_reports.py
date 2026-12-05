@@ -3,10 +3,13 @@
 El acceso a estas funciones se limita a los endpoints que dependen de require_admin.
 No se incluyen contraseñas ni hashes en las respuestas.
 """
+
 from collections import defaultdict
 from decimal import Decimal
+
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
 from app.clients.services_client import call
 from app.models.account import User, VehicleOwner
 
@@ -37,10 +40,19 @@ def report_users(db: Session):
         uid = known_owners.get(r["vehicle_id"])
         mcounts[uid] += 1
         costs[uid] += Decimal(str(r["cost"]))
-    return [{"id": u.id, "full_name": u.full_name, "email": u.email,
-             "role": u.role, "created_at": u.created_at,
-             "vehicle_count": counts[u.id], "maintenance_count": mcounts[u.id],
-             "total_cost": money(costs[u.id])} for u in users]
+    return [
+        {
+            "id": u.id,
+            "full_name": u.full_name,
+            "email": u.email,
+            "role": u.role,
+            "created_at": u.created_at,
+            "vehicle_count": counts[u.id],
+            "maintenance_count": mcounts[u.id],
+            "total_cost": money(costs[u.id]),
+        }
+        for u in users
+    ]
 
 
 def report_vehicles(db: Session, user_id: int | None = None):
@@ -56,14 +68,22 @@ def report_vehicles(db: Session, user_id: int | None = None):
         if user_id is not None and uid != user_id:
             continue
         u = user_by_id.get(uid)
-        out.append({**v, "owner_id": uid, "owner_name": u.full_name if u else None,
-                    "owner_email": u.email if u else None,
-                    "maintenance_count": counts[v["id"]], "total_cost": money(totals[v["id"]])})
+        out.append(
+            {
+                **v,
+                "owner_id": uid,
+                "owner_name": u.full_name if u else None,
+                "owner_email": u.email if u else None,
+                "maintenance_count": counts[v["id"]],
+                "total_cost": money(totals[v["id"]]),
+            }
+        )
     return out
 
 
-def report_maintenances(db: Session, user_id: int | None = None,
-                        vehicle_id: int | None = None, year: int | None = None):
+def report_maintenances(
+    db: Session, user_id: int | None = None, vehicle_id: int | None = None, year: int | None = None
+):
     _, owner, user_by_id, vehicles, records = snapshot(db)
     vehicle_by_id = {v["id"]: v for v in vehicles}
     out = []
@@ -77,9 +97,17 @@ def report_maintenances(db: Session, user_id: int | None = None,
             continue
         u = user_by_id.get(uid)
         v = vehicle_by_id.get(r["vehicle_id"])
-        out.append({**r, "owner_id": uid, "owner_name": u.full_name if u else None,
-                    "owner_email": u.email if u else None,
-                    "vehicle_label": f"{v['brand']} {v['model']}" if v else f"Vehículo #{r['vehicle_id']}"})
+        out.append(
+            {
+                **r,
+                "owner_id": uid,
+                "owner_name": u.full_name if u else None,
+                "owner_email": u.email if u else None,
+                "vehicle_label": f"{v['brand']} {v['model']}"
+                if v
+                else f"Vehículo #{r['vehicle_id']}",
+            }
+        )
     return sorted(out, key=lambda row: (str(row["date"]), row["id"]), reverse=True)
 
 
@@ -104,8 +132,12 @@ def report_overview(db: Session, year: int | None = None):
         "maintenance_count": len(selected),
         "total_cost": money(total),
         "average_cost": money(total / len(selected)) if selected else 0.0,
-        "categories": [{"category": key, "count": v["count"], "total": money(v["total"])}
-                       for key, v in sorted(groups.items(), key=lambda x: x[1]["total"], reverse=True)],
-        "monthly": [{"month": key, "count": v["count"], "total": money(v["total"])}
-                    for key, v in sorted(months.items())],
+        "categories": [
+            {"category": key, "count": v["count"], "total": money(v["total"])}
+            for key, v in sorted(groups.items(), key=lambda x: x[1]["total"], reverse=True)
+        ],
+        "monthly": [
+            {"month": key, "count": v["count"], "total": money(v["total"])}
+            for key, v in sorted(months.items())
+        ],
     }

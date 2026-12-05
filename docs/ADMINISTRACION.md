@@ -1,107 +1,149 @@
-# MiGaraje · Panel de administración (solo lectura)
+# MiGaraje — Panel de administración (solo lectura)
 
-## Objetivo y alcance
+> **Versión documentada:** arquitectura actual de seis microservicios, API Gateway y frontend incluidos en el Hito 3 (curso 2026–2027). Esta funcionalidad ya forma parte del proyecto; **no hace falta crear una rama específica ni aplicar un ZIP de actualización**.
 
-Esta fase añade una **segunda experiencia de usuario** a MiGaraje sin alterar el acceso de los usuarios normales. Una cuenta ordinaria sigue viendo exclusivamente sus vehículos y mantenimientos. Una cuenta con rol `admin` ve además la opción **Administración → Panel global**, donde puede consultar:
+## 1. Objetivo y alcance
 
-- Número total de usuarios, vehículos y mantenimientos.
-- Gastos globales y coste medio, con filtro por año (o todos los años).
-- Evolución mensual y gastos por categoría.
-- Listado de todos los usuarios: nombre, correo, rol, cantidad de vehículos, mantenimientos y gastos históricos.
-- Listado de todos los vehículos: marca, modelo, matrícula, kilometraje, propietario, cantidad de intervenciones y gasto histórico.
-- Listado de todos los mantenimientos: fecha, vehículo, tipo, descripción, propietario y coste.
-- Filtros por usuario, vehículo, año y búsqueda textual.
+MiGaraje distingue entre cuentas normales (`user`) y cuentas administradoras (`admin`). Un usuario normal consulta y gestiona exclusivamente los vehículos y registros que le pertenecen. Una cuenta `admin` puede acceder, además, a **Administración → Panel global** para obtener una visión general de la instalación.
 
-**El panel administrativo es de solo lectura.** No existen rutas `POST`, `PUT`, `PATCH` o `DELETE` bajo `/api/admin`; un administrador puede modificar exclusivamente sus propios registros mediante las rutas ordinarias, igual que cualquier usuario. El navegador no determina los permisos: el Gateway verifica el rol en cada petición a `/api/admin`.
+El panel ofrece:
 
-Los vehículos anteriores que todavía no estén asignados a una cuenta aparecen como «Sin asignar». La sección de estadísticas siempre muestra los totales globales; los filtros de usuario/vehículo se aplican a los listados. El filtro de año afecta a estadísticas y a la lista de mantenimientos, mientras que los gastos históricos de usuarios y vehículos abarcan todo el periodo.
+- Totales globales de usuarios, vehículos, mantenimientos, gastos y coste medio.
+- Evolución mensual de gastos y distribución por tipo de mantenimiento.
+- Listado de usuarios: nombre, correo, rol, número de vehículos y mantenimientos, y gastos históricos.
+- Listado de vehículos: marca, modelo, matrícula, kilometraje, propietario, intervenciones y gastos históricos.
+- Listado de mantenimientos: fecha, vehículo, propietario, tipo, descripción y coste.
+- Filtros de usuario, vehículo, año y búsqueda textual, según la vista.
 
-## Requisitos
+**La administración es estrictamente de consulta.** Las rutas `/api/admin/...` solo admiten `GET`. Un administrador tampoco puede utilizar las rutas ordinarias para modificar registros de otras personas: las comprobaciones de propiedad se siguen aplicando en el Gateway.
 
-- Versión de MiGaraje que ya incluye Gateway, seis microservicios, frontend y Docker Compose.
-- Una cuenta registrada **previamente** con contraseña propia.
-- Acceso a la terminal del ordenador que ejecuta Docker.
-- Una copia de seguridad de PostgreSQL antes de aplicar migraciones, especialmente si contiene datos reales.
+Los vehículos antiguos sin propietario asignado se muestran como **«Sin asignar»**. Las estadísticas globales abarcan todos los usuarios, mientras que los filtros de usuario y vehículo afectan a sus respectivos listados. El filtro por año afecta a las estadísticas y al listado de mantenimientos; las métricas históricas de usuarios y vehículos no se limitan a un único año.
 
-## Instalación paso a paso
+## 2. Arquitectura y seguridad
 
-**1. Trabaja desde la nueva rama**, después de haber fusionado la fase anterior:
+- El **Gateway** (`gateway-service`, puerto `8090`) centraliza autenticación JWT y autorización por rol.
+- La cuenta se registra siempre con rol `user`. El cliente no puede otorgarse privilegios enviando `role: "admin"` en el registro.
+- Solo una persona con acceso autorizado a la terminal del servidor puede promover o degradar cuentas usando el comando interno `app.scripts.set_admin`.
+- El menú administrativo se muestra únicamente a cuentas `admin`, pero la seguridad **no depende del menú**: la dependencia `require_admin` del Gateway valida el rol en cada solicitud.
+- Los informes obtienen la información de vehículos y mantenimientos mediante **las API REST de los microservicios**; el Gateway no consulta directamente las tablas privadas de esas otras bases de datos.
+- Los hashes de contraseñas no aparecen en los informes.
+- Las API internas están protegidas mediante `INTERNAL_API_KEY`. Esta clave no debe introducirse en Swagger ni en el frontend.
+
+Las respuestas habituales son **401** si falta un JWT válido, **403** si el usuario autenticado no tiene rol administrador y **405** si se intenta utilizar un método no permitido en una ruta `/api/admin`.
+
+## 3. Requisitos y puesta en marcha
+
+Para utilizar el panel necesitas el repositorio MiGaraje actualizado, Docker con Docker Compose, el archivo `.env` configurado y una cuenta previamente registrada.
+
+En una instalación nueva, desde la raíz de MiGaraje, ejecuta en PowerShell:
 
 ```powershell
-git switch main
-git pull --ff-only origin main
-git switch -c feature/panel-administracion
-git push -u origin feature/panel-administracion
+Copy-Item .env.example .env
+notepad .env
 ```
 
-**2. Copia los archivos del ZIP de actualización** sobre el repositorio. Conserva `.git`, `.env`, volúmenes y carpetas de datos. No ejecutes `docker compose down -v`.
+Configura una contraseña propia de PostgreSQL y asegúrate de que coincida con las URL `*_DATABASE_URL`. Configura también valores distintos y aleatorios para `JWT_SECRET` e `INTERNAL_API_KEY`. **Si ya tienes un `.env` y datos locales, no los sobrescribas.**
 
-**3. Reconstruye el Gateway y el frontend:**
+Para iniciar la versión de producción y sus dependencias:
 
 ```powershell
-docker compose up -d --build gateway-service frontend frontend-production
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 300 frontend-production
 docker compose ps -a
-docker compose logs --tail=80 gateway-migrations
 ```
 
-La migración nueva `002_admin_role.py` añade `users.role` con valor `user` por defecto, **sin borrar las cuentas existentes**. Los contenedores de migración deben terminar con `Exited (0)`.
+El servicio `gateway-migrations` ejecuta `alembic upgrade head` antes del arranque del Gateway. Si procedes de una instalación antigua, la migración `002_admin_role.py` añade `users.role` a las cuentas existentes. El mecanismo de versión del token ya forma parte del modelo de autenticación. Los contenedores de migración que terminan con **`Exited (0)`** han completado correctamente su función.
 
-**4. Registra tu cuenta normal** en `http://localhost:8081` (si ya existe, no hace falta registrarla de nuevo). Después, desde PowerShell en la carpeta MiGaraje:
+Para comprobar los registros si hay problemas:
 
 ```powershell
-docker compose exec gateway-service python -m app.scripts.set_admin --email TU_CORREO@EJEMPLO.COM
+docker compose logs --tail 80 gateway-migrations
+docker compose logs --tail 80 gateway-service
 ```
 
-La utilidad debe indicar que el rol se ha actualizado. Cierra sesión y vuelve a iniciar sesión. Esto es necesario porque, por seguridad, los tokens anteriores se revocan al modificar el rol.
+El frontend está disponible en `http://localhost:8081` y el Swagger público del Gateway en `http://localhost:8090/docs`.
 
-**5. Abre `http://localhost:8081`**. La opción «Administración → Panel global» aparecerá en el menú. También puedes probar en Swagger (`http://localhost:8090/docs`), utilizando **Authorize** con el token de la nueva sesión.
+## 4. Promover y retirar permisos de administrador
 
-**6. Para retirar los permisos de administrador:**
+1. Registra una cuenta normal desde el frontend (o mediante `POST /api/auth/register`). No se crea ninguna cuenta administradora por defecto.
+2. Desde la raíz de MiGaraje, en el ordenador que ejecuta Docker, promueve la cuenta existente:
+
+   ```powershell
+   docker compose exec gateway-service python -m app.scripts.set_admin --email usuario@example.com
+   ```
+
+3. El comando debe indicar `Rol actualizado: ... -> admin`. Si la cuenta ya tenía ese rol, indicará que no necesita cambios.
+4. **Cierra sesión y vuelve a entrar**. Cambiar el rol incrementa `token_version`, invalidando los JWT emitidos anteriormente.
+5. En el menú lateral aparecerá **Administración → Panel global**.
+
+Para retirar el rol administrativo:
 
 ```powershell
-docker compose exec gateway-service python -m app.scripts.set_admin --email TU_CORREO@EJEMPLO.COM --role user
+docker compose exec gateway-service python -m app.scripts.set_admin --email usuario@example.com --role user
 ```
 
-Cierra sesión y vuelve a entrar tras retirar el rol.
+Vuelve a iniciar sesión para que el navegador reciba un token actualizado. Estas operaciones requieren acceso al contenedor; **no existe una API pública para cambiar roles**.
 
-> No existe una cuenta administradora predeterminada ni una contraseña de administrador publicada. El registro público siempre crea cuentas `user`, aunque se intente enviar el campo `role` en el JSON.
+## 5. Endpoints administrativos del Gateway
 
-## Rutas nuevas de Swagger
+Todas las rutas siguientes requieren `Authorization: Bearer <JWT_DE_ADMIN>`:
 
-Todas requieren `Authorization: Bearer <token>` con una cuenta cuyo rol sea `admin`:
-
-| Método | Ruta | Función |
+| Método | Ruta | Contenido |
 |---|---|---|
-| GET | `/api/admin/overview?year=2026` | Totales globales, categorías y meses; `year` opcional |
-| GET | `/api/admin/users` | Usuarios y métricas históricas por persona |
-| GET | `/api/admin/vehicles?user_id=2` | Todos los vehículos o los de un usuario |
-| GET | `/api/admin/maintenances?user_id=2&vehicle_id=5&year=2026` | Historial global, filtros opcionales |
+| `GET` | `/api/admin/overview` | Usuarios, vehículos, mantenimientos, totales, coste medio, distribución por categoría y por mes. Parámetro opcional `year`. |
+| `GET` | `/api/admin/users` | Usuarios y sus métricas históricas. |
+| `GET` | `/api/admin/vehicles` | Vehículos, propietarios y métricas. Filtro opcional `user_id`. |
+| `GET` | `/api/admin/maintenances` | Intervenciones y propietarios. Filtros opcionales `user_id`, `vehicle_id` y `year`. |
 
-Una sesión normal devuelve `403 Forbidden`; una petición sin sesión devuelve `401 Unauthorized`. Los hashes de las contraseñas no se incluyen en las respuestas. Las APIs internas de vehículos y mantenimientos siguen protegidas por la clave interna: el Gateway consulta esos servicios, no sus tablas SQL.
+Por ejemplo:
 
-## Guion breve para demostración de correcto funcionamiento
+```text
+GET /api/admin/overview?year=2026
+GET /api/admin/vehicles?user_id=2
+GET /api/admin/maintenances?user_id=2&vehicle_id=5&year=2026
+```
 
-1. Registrar «Persona A» y «Persona B» con datos ficticios.
-2. Con «Persona A», crear dos vehículos y registrar dos mantenimientos. Con «Persona B», crear otro vehículo y un mantenimiento.
-3. Mostrar que «Persona A» no ve el vehículo de «Persona B», ni en el frontend ni llamando a `/api/vehicles` con su token.
-4. Promover una tercera cuenta de demostración a `admin` desde Docker y volver a iniciar sesión con ella.
-5. Mostrar el panel global: tres vehículos, tres intervenciones, sumas de costes y listados con propietario.
-6. Filtrar por usuario, año y vehículo. Comprobar la misma información con los endpoints `/api/admin/...` de Swagger.
-7. Mostrar que el panel **no tiene botones de edición ni borrado**; intentar llamar a `/api/admin/overview` con un token normal y comprobar el código `403`.
+Los identificadores anteriores son ilustrativos. Las operaciones de gestión ordinarias (`/api/vehicles`, `/api/maintenances`, etc.) siguen limitadas a los recursos pertenecientes a la cuenta autenticada, también si tiene rol `admin`.
 
-## Validación automatizada
+Consulta [API REST y Swagger](API_REST_SWAGGER.md) para el procedimiento completo de autenticación en Swagger.
+
+## 6. Guion de demostración
+
+Utiliza **solo datos ficticios** y un entorno de desarrollo o laboratorio:
+
+1. Registra dos cuentas normales y un tercer usuario que se promoverá a administrador.
+2. Crea vehículos y mantenimientos de demostración desde las dos cuentas normales.
+3. Verifica que una cuenta no puede ver ni consultar registros de la otra.
+4. Promueve la tercera cuenta a `admin` mediante el comando anterior y vuelve a iniciar sesión.
+5. Abre el panel global, comprueba los totales y filtra listados por usuario, vehículo o año.
+6. Accede con el token de administrador a los cuatro endpoints `/api/admin/...` mediante Swagger.
+7. Comprueba que una cuenta normal recibe **403** al consultar el panel, y una solicitud sin token recibe **401**.
+8. Confirma que no hay botones para editar o eliminar datos ajenos ni rutas administrativas de escritura.
+
+## 7. Pruebas automatizadas
+
+En el directorio del Gateway, con las dependencias de desarrollo instaladas:
 
 ```powershell
 cd services/gateway-service
 python -m pytest -q
 ```
 
-GitHub Actions ejecuta los tests de los seis servicios y, en su entorno de PostgreSQL **desechable**, el script `python -m scripts.e2e_admin`, que cubre registro, promoción, revocación de JWT antiguos, acceso global, seguridad entre usuarios y limpieza de vehículos temporales. Este script **no se debe ejecutar contra tu base de datos real**, ya que crea cuentas de prueba y el mecanismo de limpieza solo elimina los vehículos, no las cuentas.
+En GitHub Actions, `MiGaraje CI` ejecuta las pruebas de todos los microservicios y una integración real con PostgreSQL **desechable**. En particular, el paso administrativo ejecuta:
 
-## Limitaciones y consideraciones
+```powershell
+python -m scripts.e2e_admin
+```
 
-- Este panel está orientado a instalaciones pequeñas y demostración. Para grandes cantidades de datos sería conveniente incorporar paginación, búsquedas en servidor y auditoría de accesos administrativos.
-- Utiliza datos ficticios en la demostración. En una instalación real habría que informar a los usuarios de quién accede a sus registros y con qué finalidad; revisar los requisitos aplicables de privacidad y protección de datos.
-- Las métricas globales se obtienen consultando los servicios REST existentes, sin compartir tablas de datos entre microservicios.
-- Un administrador no puede cambiar roles desde el navegador; solo desde una terminal autorizada en el servidor.
-- `main` debe permanecer estable: trabaja en `feature/panel-administracion` hasta que Docker, las pruebas manuales y GitHub Actions pasen correctamente.
+El script exige la variable `MIGARAJE_E2E_ALLOW_WRITES=1` y **solo debe ejecutarse en una instalación desechable**: crea cuentas, cambia roles y genera datos de prueba; aunque elimina los vehículos temporales, las cuentas creadas permanecen en la base de datos. El propio workflow crea una base de pruebas temporal y elimina sus volúmenes al terminar.
+
+Consulta [Pruebas](testing.md) y [CI](ci.md) para conocer el resto de comprobaciones.
+
+## 8. Limitaciones y consideraciones
+
+- El panel está orientado al alcance académico y a instalaciones pequeñas. Para mayores volúmenes serían aconsejables paginación en servidor, auditoría de accesos y consultas más eficientes.
+- La vista global puede mostrar información de otros usuarios a los administradores autorizados. En instalaciones con personas reales es necesario revisar las obligaciones de privacidad y protección de datos.
+- La comunicación entre microservicios no utiliza transacciones distribuidas; realiza copias de seguridad antes de operaciones delicadas sobre datos valiosos.
+- El rol de administrador se gestiona desde una terminal autorizada, nunca desde un botón del navegador.
+
+**Documentación complementaria:** [Frontend](frontend.md) · [API REST y Swagger](API_REST_SWAGGER.md) · [Docker](docker.md) · [Pruebas](testing.md).

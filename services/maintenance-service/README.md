@@ -2,6 +2,8 @@
 
 Microservicio de gestión de mantenimientos y reparaciones de **MiGaraje**, una aplicación cloud-native destinada a registrar las intervenciones realizadas en los vehículos y facilitar el seguimiento de sus costes e historial.
 
+> **Versión Hito 3:** MiGaraje dispone de **seis microservicios**, con un **Gateway** que autentica a los usuarios con JWT y aplica la separación de datos por propietario. `maintenance-service` ofrece una API **interna**, protegida por `X-Internal-Key` en Docker Compose; para las operaciones de usuario se emplea el [Swagger público del Gateway](../../docs/API_REST_SWAGGER.md).
+
 ## Índice
 
 - [Descripción](#descripción)
@@ -38,17 +40,17 @@ El servicio persiste sus propios datos en PostgreSQL y se comunica con `vehicles
 - Verificar la existencia del vehículo asociado mediante `vehicles-service`.
 - Comprobar la disponibilidad del servicio y su conexión con la base de datos.
 
-Las validaciones contemplan, entre otros aspectos, la ausencia de productos cuando estos son obligatorios según el modelo y la prohibición de valores negativos para el kilometraje y el coste.
+Las validaciones contemplan, entre otros aspectos, la prohibición de valores negativos para el kilometraje y los costes, así como la existencia del vehículo asociado. `products_used`, `workshop`, `parts_cost`, `labor_cost`, `part_brand`, `part_model` y `notes` son **opcionales** en el esquema actual.
 
 ## Tecnologías utilizadas
 
 | Tecnología | Finalidad |
 |---|---|
-| Python | Lenguaje de programación. |
+| Python 3.12 | Lenguaje de programación. |
 | FastAPI | Desarrollo de la API REST. |
 | Pydantic | Validación de datos. |
 | SQLAlchemy | Acceso y persistencia de datos mediante ORM. |
-| PostgreSQL | Base de datos relacional. |
+| PostgreSQL 17 | Base de datos relacional. |
 | Alembic | Gestión versionada de migraciones de la base de datos. |
 | HTTP y JSON | Comunicación entre microservicios mediante API REST. |
 | Pytest | Ejecución de pruebas automatizadas. |
@@ -68,13 +70,15 @@ La aplicación separa las responsabilidades en capas:
 
 Esta organización facilita el mantenimiento y permite evolucionar el servicio sin concentrar toda la lógica en los endpoints.
 
+En Docker Compose utiliza la base lógica **`migaraje_maintenance`**, separada de las de vehículos, planificación, cuentas y notificaciones. El Gateway es responsable de comprobar la identidad y la **propiedad del vehículo** antes de exponer los mantenimientos mediante `/api/maintenances`. Las rutas internas usan `X-Internal-Key` cuando `INTERNAL_API_KEY` está configurada.
+
 ## Comunicación con otros microservicios
 
 `maintenance-service` depende de `vehicles-service` para verificar la existencia de un vehículo antes de asociarle una intervención.
 
 La comunicación se realiza mediante peticiones HTTP a la API REST de vehículos, sin consultar directamente sus tablas de PostgreSQL.
 
-La URL base del servicio de vehículos se configura mediante la variable de entorno correspondiente definida en el proyecto. En el entorno local, si se utilizan los puertos predeterminados, la API de vehículos está disponible en `http://localhost:8000`.
+La URL base de vehículos se configura exactamente mediante **`VEHICLES_SERVICE_URL`**. En Docker Compose vale `http://vehicles-service:8000`, utilizando el DNS interno de Docker. En una ejecución directa desde el anfitrión suele ser `http://localhost:8000`, siempre que el servicio de vehículos esté iniciado.
 
 En Docker Compose, los microservicios deben comunicarse utilizando el nombre del servicio y el puerto interno configurado en la red de Docker, no necesariamente la dirección `localhost`.
 
@@ -103,7 +107,7 @@ Instalar las dependencias:
 pip install -r requirements.txt
 ```
 
-Configurar `DATABASE_URL` para que apunte a la base de datos de mantenimientos y configurar la URL de `vehicles-service` según el nombre de la variable utilizada en el código.
+Configurar **`DATABASE_URL`** para apuntar a la base de datos de mantenimientos, **`VEHICLES_SERVICE_URL`** para localizar Vehicles y **`INTERNAL_API_KEY`** para proteger las rutas internas. Fuera de Docker, estas variables deben definirse en el entorno local o en el `.env` leído desde el directorio de ejecución. El archivo `.env` de la raíz no se carga automáticamente al arrancar manualmente desde `services/maintenance-service`. En Compose, `MAINTENANCE_DATABASE_URL` se asigna a la variable `DATABASE_URL` del contenedor.
 
 La base de datos debe existir y tener aplicadas las migraciones correspondientes. Una vez preparada la configuración, iniciar el servidor:
 
@@ -117,7 +121,7 @@ El servidor estará disponible en `http://localhost:8001`.
 
 ## Ejecución con Docker
 
-MiGaraje utiliza Docker Compose para coordinar los microservicios y la infraestructura necesaria.
+MiGaraje utiliza Docker Compose para coordinar los seis microservicios, PostgreSQL, el Gateway y los frontends. `db-init` crea las bases lógicas que falten y el contenedor **`maintenance-migrations`** ejecuta `alembic upgrade head` antes de iniciar Maintenance. La imagen `production` se ejecuta con un usuario sin privilegios.
 
 Desde el directorio raíz del proyecto:
 
@@ -147,7 +151,7 @@ No se recomienda eliminar volúmenes de datos al detener o reconstruir los conte
 
 ## Acceso a la API
 
-Con el servicio ejecutándose y el puerto publicado en la configuración de Docker Compose, están disponibles las siguientes direcciones:
+Con el servicio ejecutándose y el puerto `127.0.0.1:8001` publicado para diagnóstico local, estas son sus rutas. **Las rutas distintas de `/health...`, incluidas `/docs` y `/openapi.json`, requieren `X-Internal-Key` cuando está configurada `INTERNAL_API_KEY`**. Para probar operaciones de usuario desde Swagger, utiliza `http://localhost:8090/docs` y autentícate con un JWT; no introduzcas la clave interna en el navegador.
 
 | Recurso | URL | Descripción |
 |---|---|---|
@@ -171,11 +175,11 @@ La API permite realizar las siguientes operaciones sobre las intervenciones:
 | `PUT` | `/maintenances/{maintenance_id}` | Actualizar una intervención. |
 | `DELETE` | `/maintenances/{maintenance_id}` | Eliminar una intervención. |
 
-Para consultar las rutas exactas, sus parámetros y los códigos de respuesta, accede a `http://localhost:8001/docs`. Esta documentación interactiva refleja los endpoints registrados por FastAPI.
+Las rutas anteriores son **internas**, y el Gateway expone sus equivalentes de usuario bajo `/api/maintenances`, previa comprobación de propiedad. Consulta los parámetros, los cuerpos de solicitud y las respuestas en el [Swagger del Gateway](../../docs/API_REST_SWAGGER.md); no dependas de acceder directamente al Swagger protegido del microservicio.
 
 ## Base de datos y migraciones
 
-Este microservicio utiliza PostgreSQL para almacenar las intervenciones de mantenimiento. La conexión se configura mediante la variable de entorno `DATABASE_URL`.
+Este microservicio utiliza PostgreSQL 17 y la base lógica `migaraje_maintenance` para almacenar las intervenciones. La conexión de la aplicación utiliza **`DATABASE_URL`**; en Compose se obtiene de `MAINTENANCE_DATABASE_URL` del `.env` raíz. Los datos se conservan en el volumen persistente `postgres_data`.
 
 Alembic permite gestionar los cambios del esquema de la base de datos de manera versionada.
 
@@ -194,7 +198,7 @@ Alembic permite gestionar los cambios del esquema de la base de datos de manera 
    python -m alembic upgrade head
    ```
 
-Este paso debe realizarse antes de iniciar el microservicio en un entorno nuevo.
+Este paso debe realizarse antes de iniciar el microservicio en un entorno nuevo **si se ejecuta manualmente fuera de Compose**. En Docker Compose, `maintenance-migrations` aplica el esquema automáticamente; no es necesario repetirlo tras un arranque correcto.
 
 ### Generación de nuevas migraciones
 
@@ -254,7 +258,7 @@ python -m pytest -v
 
 Las pruebas de migraciones verifican que una base de datos nueva puede inicializarse mediante Alembic sin modificar la base de datos de desarrollo.
 
-El servicio cuenta con **30 pruebas automatizadas que pasan correctamente** en la última ejecución documentada.
+La suite se ejecuta en [GitHub Actions](../../.github/workflows/ci.yml) con **pytest, Ruff lint y formato obligatorios**. Los totales de tests son variables al añadir casos nuevos, por lo que la ejecución CI vigente es la referencia. Consulta [Pruebas](../../docs/testing.md).
 
 ## Calidad del código
 
@@ -279,3 +283,8 @@ ruff format .
 ```
 
 Estas comprobaciones complementan las pruebas automatizadas y ayudan a mantener la calidad y legibilidad del código.
+## Documentación relacionada
+
+- [API REST pública y Swagger del Gateway](../../docs/API_REST_SWAGGER.md).
+- [Docker Compose, persistencia y seguridad](../../docs/docker.md).
+- [Pruebas e integración continua](../../docs/testing.md).

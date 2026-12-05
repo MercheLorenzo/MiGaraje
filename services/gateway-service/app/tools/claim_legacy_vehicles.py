@@ -4,6 +4,7 @@ Uso por operador local, DENTRO del contenedor:
 python -m app.tools.claim_legacy_vehicles --email tu@correo.es --vehicle-ids 1 2
 No toma vehículos ya asignados a otras cuentas.
 """
+
 import argparse
 
 from sqlalchemy import select
@@ -21,9 +22,13 @@ def assign(db: Session, email: str, vehicle_ids: list[int]):
     actual_ids = {v["id"] for v in call("vehicles", "GET", "/vehicles")}
     if not vehicle_ids or any(vid not in actual_ids or vid <= 0 for vid in vehicle_ids):
         raise ValueError("Alguno de los identificadores no corresponde a un vehículo existente")
-    already_owned = db.scalars(select(VehicleOwner).where(VehicleOwner.vehicle_id.in_(vehicle_ids))).all()
+    already_owned = db.scalars(
+        select(VehicleOwner).where(VehicleOwner.vehicle_id.in_(vehicle_ids))
+    ).all()
     if already_owned:
-        raise ValueError("Al menos uno de los vehículos ya está asignado a una cuenta. No se modificará nada")
+        raise ValueError(
+            "Al menos uno de los vehículos ya está asignado a una cuenta. No se modificará nada"
+        )
     for vid in vehicle_ids:
         db.add(VehicleOwner(vehicle_id=vid, user_id=user.id))
     db.commit()
