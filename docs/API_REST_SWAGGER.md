@@ -1,4 +1,4 @@
-# MiGaraje — guía de pruebas de la API REST y Swagger
+# MiGaraje - guía de pruebas de la API REST y Swagger
 
 Esta guía describe la API pública del **Gateway** y cómo usarla con el frontend sin acceder directamente a las bases de datos ni a las API internas.
 
@@ -104,8 +104,8 @@ Admiten el parámetro opcional `year`, y las cuatro primeras también `vehicle_i
 
 ### Salud
 
-- `GET /health/live` — proceso activo.
-- `GET /health/ready` — proceso preparado y base de datos conectada.
+- `GET /health/live` - proceso activo.
+- `GET /health/ready` - proceso preparado y base de datos conectada.
 
 ## Ejemplos para Swagger
 
