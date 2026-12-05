@@ -1,6 +1,6 @@
-# MiGaraje — Guía paso a paso Hito 3 en AWS (Estocolmo)
+# MiGaraje - Guía paso a paso Hito 3 en AWS (Estocolmo)
 
-**Estado:** **Hito 3 ejecutado y documentado** (20 recursos creados, pruebas completadas y `terraform destroy`: 20 recursos destruidos). Esta guía permite reproducir las operaciones, pero **no hay una EC2 activa** tras el teardown; se conserva solo el bucket S3 del backend. Véase [memoria y evidencias](../../../docs/HITO3.md).  
+**Estado:** **Hito 3 ejecutado y documentado** (20 recursos creados, pruebas completadas y `terraform destroy`: 20 recursos destruidos). Esta guía permite reproducir las operaciones, pero **no hay una EC2 activa** tras el teardown, se conserva solo el bucket S3 del backend. Véase [memoria y evidencias](../../../docs/HITO3.md).  
 **Plan del laboratorio:** AWS Free Plan con créditos promocionales. Las comprobaciones y gastos deben verificarse siempre antes de redesplegar.  
 **Región única:** `eu-north-1` (Stockholm / Estocolmo, Suecia, UE).  
 **Rama de trabajo:** `feature/hito3-terraform`.
@@ -15,11 +15,11 @@
 - PostgreSQL con 5 bases de datos lógicas y 6 APIs FastAPI + Nginx dentro de Docker Compose. La subred privada no aloja la BD en esta fase.
 - S3 privado/versiónado para `terraform.tfstate` y `.tflock` con `use_lockfile=true` (bloqueo). Este bucket se gestiona **por fuera de Terraform**, para impedir que el estado se destruya a sí mismo.
 
-Las variables usadas por defecto limitan `aws_region` a `eu-north-1`; cualquier intento de usar Madrid debe fallar en validación. No uses secretos ni contraseñas de tu Windows en AWS: el bootstrap genera claves diferentes dentro de EC2, en el EBS cifrado.
+Las variables usadas por defecto limitan `aws_region` a `eu-north-1`, cualquier intento de usar Madrid debe fallar en validación. No uses secretos ni contraseñas de tu Windows en AWS: el bootstrap genera claves diferentes dentro de EC2, en el EBS cifrado.
 
 ---
 
-## Paso 0 — Preparación (sin crear recursos)
+## Paso 0 - Preparación (sin crear recursos)
 
 ### 0.1. Comprobar herramientas en PowerShell
 
@@ -86,13 +86,13 @@ cd C:\Users\ASUS\Documents\MiGaraje\infra\terraform\aws
 .\scripts\preflight-free-plan.ps1 -Profile migaraje-lab -Region eu-north-1 -InstanceType m7i-flex.large
 ```
 
-Debe poder ejecutar AWS STS, verificar la región, confirmar `FreeTierEligible = True` y comprobar que el tipo aparece en la región. **Esto no asegura stock en una zona de disponibilidad ni permisos IAM/EC2 para crear.** Si falla, detente y analiza el error; no cambies a un tipo de instancia no elegible para sortear el problema. La otra candidata admitida por esta plantilla es `c7i-flex.large` (4 GiB, menos adecuada para construir todos los contenedores).
+Debe poder ejecutar AWS STS, verificar la región, confirmar `FreeTierEligible = True` y comprobar que el tipo aparece en la región. **Esto no asegura stock en una zona de disponibilidad ni permisos IAM/EC2 para crear.** Si falla, detente y analiza el error, no cambies a un tipo de instancia no elegible para sortear el problema. La otra candidata admitida por esta plantilla es `c7i-flex.large` (4 GiB, menos adecuada para construir todos los contenedores).
 
-**Comprobación Terraform sin cloud:** puedes ejecutar `terraform init -backend=false` y `terraform validate` después de configurar `terraform.tfvars`; esto no crea recursos, pero descargará el plugin de Terraform. Se recomienda esperar a Paso 2 para inicializar una sola vez con backend remoto.
+**Comprobación Terraform sin cloud:** puedes ejecutar `terraform init -backend=false` y `terraform validate` después de configurar `terraform.tfvars`, esto no crea recursos, pero descargará el plugin de Terraform. Se recomienda esperar a Paso 2 para inicializar una sola vez con backend remoto.
 
 ---
 
-## Paso 1 — Crear backend S3 privado (primera acción que crea recursos)
+## Paso 1 - Crear backend S3 privado (primera acción que crea recursos)
 
 El bucket S3 consume créditos según objetos/operaciones. Solo continúa cuando hayas comprobado la cuenta, el presupuesto y el preflight.
 
@@ -114,11 +114,11 @@ aws s3api get-bucket-versioning --bucket $bucket
 aws s3api get-bucket-encryption --bucket $bucket
 ```
 
-Si AWS rechaza la creación por las restricciones del proyecto Free Plan o por permisos, **no crees recursos en otra región ni actives Paid Plan**. Guarda el error para revisarlo. El archivo `backend-state-iam-policy.example.json` ilustra el mínimo privilegio para S3; su aplicación efectiva dependerá de las restricciones y la identidad del proyecto.
+Si AWS rechaza la creación por las restricciones del proyecto Free Plan o por permisos, **no crees recursos en otra región ni actives Paid Plan**. Guarda el error para revisarlo. El archivo `backend-state-iam-policy.example.json` ilustra el mínimo privilegio para S3, su aplicación efectiva dependerá de las restricciones y la identidad del proyecto.
 
 **Si ya existe `backend.hcl` o un estado anterior:** revisa su región y contenido antes de ejecutar el bootstrap. No cambies un backend con recursos existentes por otro sin una migración del estado explícita.
 
-## Paso 2 — Inicializar, validar y planificar
+## Paso 2 - Inicializar, validar y planificar
 
 ```powershell
 Copy-Item terraform.tfvars.example terraform.tfvars
@@ -146,7 +146,7 @@ terraform show terraform.tfplan
 
 **Punto de control imprescindible:** revisa los recursos y costes de EC2, discos, IPv4 pública, S3 y tráfico. Terraform **no proporciona una estimación de precio fiable con `plan`**: usa también AWS Pricing Calculator y el estado de créditos de tu cuenta. Si el plan falla por denegación del Free Plan, no intentes evitar los controles. Guarda salida/capturas de `validate` y del plan. No publiques `terraform.tfplan` ni el estado remoto.
 
-## Paso 3 — Aplicar, SOLO tras comprobar créditos/permisos/costes
+## Paso 3 - Aplicar, SOLO tras comprobar créditos/permisos/costes
 
 ```powershell
 terraform apply terraform.tfplan
@@ -177,7 +177,7 @@ curl -f http://127.0.0.1:8081/
 curl -f http://127.0.0.1:8090/health/ready
 ```
 
-El data-root de Docker debe ser `/mnt/migaraje-data/docker`; así PostgreSQL queda en el EBS cifrado. El servidor comienza con BBDD vacías: **no migramos tu base de Windows automáticamente**. Si falla el bootstrap, guarda el log, no borres el volumen ni reintentes `apply` a ciegas. Si SSM rechaza conexión, revisar IAM/SSM agent y políticas de tu proyecto.
+El data-root de Docker debe ser `/mnt/migaraje-data/docker`, así PostgreSQL queda en el EBS cifrado. El servidor comienza con BBDD vacías: **no migramos tu base de Windows automáticamente**. Si falla el bootstrap, guarda el log, no borres el volumen ni reintentes `apply` a ciegas. Si SSM rechaza conexión, revisar IAM/SSM agent y políticas de tu proyecto.
 
 ### 3.2. Acceder desde navegador sin exponer puertos
 
@@ -198,7 +198,7 @@ aws ssm start-session --target $id --region eu-north-1 --document-name AWS-Start
 
 Abre `http://localhost:18090/docs`. Se usan 18081/18090 para no interferir con Docker local 8081/8090. Prueba login, un vehículo ficticio, un mantenimiento, estadísticas y permisos de admin (sin datos reales). **No abras HTTP público sin HTTPS**.
 
-## Paso 4 — Experimento de drift (Reconciler Pattern)
+## Paso 4 - Experimento de drift (Reconciler Pattern)
 
 1. **Estado deseado:** `modules/compute/main.tf` declara `DriftDemo = "terraform-managed"`. Verifica en AWS EC2 → Instances → Tags y guarda captura `01-aws-estado-inicial.png`.
 2. **Drift manual:** cambia SOLO la etiqueta a `modificado-manualmente` desde consola EC2 → Tags → Manage tags. Captura `02-drift-manual.png`.
@@ -220,7 +220,7 @@ Abre `http://localhost:18090/docs`. Se usan 18081/18090 para no interferir con D
 
 **Nota técnica:** Terraform no vigila continuamente la infraestructura; el patrón de reconciliación se demuestra al invocar `plan` y `apply`.
 
-## Paso 5 — Demostrar bloqueo de estado remoto
+## Paso 5 - Demostrar bloqueo de estado remoto
 
 Tras inducir nuevamente un cambio seguro de etiqueta, abre dos terminales autenticadas en el MISMO directorio con el MISMO backend.
 
@@ -238,9 +238,9 @@ Mantén el plan esperando la confirmación sin escribir `yes`.
 terraform plan -var-file=terraform.tfvars -lock-timeout=5s
 ```
 
-Si se mantiene el lock, la segunda verá un error de adquisición. Captura el resultado real. En terminal 1 escribe `no` para liberar el bloqueo y luego ejecuta un único `terraform apply` para reconciliar. Si Terraform no mantuvo el lock durante la pregunta, **no afirmes que lo demostraste**; vuelve a intentar en un experimento controlado. Nunca uses `-lock=false` ni fuerces un unlock por conveniencia.
+Si se mantiene el lock, la segunda verá un error de adquisición. Captura el resultado real. En terminal 1 escribe `no` para liberar el bloqueo y luego ejecuta un único `terraform apply` para reconciliar. Si Terraform no mantuvo el lock durante la pregunta, **no afirmes que lo demostraste**, vuelve a intentar en un experimento controlado. Nunca uses `-lock=false` ni fuerces un unlock por conveniencia.
 
-## Paso 6 — Teardown (obligatorio, sin dejar recursos consumiendo créditos)
+## Paso 6 - Teardown (obligatorio, sin dejar recursos consumiendo créditos)
 
 **Aviso:** `terraform destroy` elimina EC2 y el EBS. Primero exporta los datos si necesitas conservarlos. Si tienes sesiones SSM abiertas, cierra los túneles. En la sesión Linux:
 
@@ -266,11 +266,11 @@ El estado debe estar vacío. Guarda `Destroy complete!` y capturas de EC2/VPC/EB
 
 S3 **NO** se destruye con Terraform. Tras guardar evidencias y cuando no vayas a usar ese backend en otra sesión, en la consola S3 selecciona el bucket, elimina todos los objetos **y todas sus versiones/delete markers** y finalmente elimina el bucket. Verifica que ha desaparecido. Revisa Billing/Free Tier en AWS Settings. Si piensas continuar con Hito 4, puedes conservar el backend, pero recuerda que el almacenamiento puede consumir crédito mientras exista.
 
-## Paso 7 — Evidencias para la entrega
+## Paso 7 - Evidencias para la entrega
 
 La [bitácora ya registra los resultados reales](evidence/observaciones.md) y la [memoria incluye capturas](../../../docs/HITO3.md). Para una nueva ejecución, aporta nuevas evidencias. Capturas mínimas: configuración de backend S3 privado, `validate`, `apply`, VPC/subredes/SG, EC2/EBS y Docker saludable, etiqueta antes/después, `plan` detectando drift, reconciliación, locking, `destroy` y recursos ya eliminados. Ocultar en todas las capturas datos sensibles, tokens y contenidos del `.env`.
 
-Los experimentos #22–#27 están realizados y documentados. Antes del PR `feature/hito3-terraform` → `main`, revisa los enlaces, preserva el README del Hito 2 y confirma los workflows CI. No es necesario repetir `apply` ni crear recursos AWS para el merge.
+Los experimentos #22–#27 están realizados y documentados.
 
 ## Referencias oficiales
 
