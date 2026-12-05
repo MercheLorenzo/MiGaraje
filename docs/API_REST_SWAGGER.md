@@ -27,7 +27,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Sustituye los valores de ejemplo por contraseñas y claves propias. La contraseña PostgreSQL debe coincidir con la incluida en las URL `*_DATABASE_URL`; `JWT_SECRET` e `INTERNAL_API_KEY` deben ser diferentes. El archivo `.env` no debe subirse a GitHub.
+Sustituye los valores de ejemplo por contraseñas y claves propias. La contraseña PostgreSQL debe coincidir con la incluida en las URL `*_DATABASE_URL`, `JWT_SECRET` e `INTERNAL_API_KEY` deben ser diferentes. El archivo `.env` no debe subirse a GitHub.
 
 Inicia el frontend de producción y los servicios dependientes:
 
@@ -39,7 +39,7 @@ docker compose ps -a
 
 Docker Compose prepara PostgreSQL 17, crea las bases de datos que falten y ejecuta las migraciones Alembic antes de arrancar los servicios. Abre luego `http://localhost:8090/docs`.
 
-**Advertencia:** Swagger ejecuta operaciones reales. Para practicar altas y borrados, usa una cuenta y registros ficticios; no ejecutes las acciones de esta guía sobre datos que quieras conservar.
+**Advertencia:** Swagger ejecuta operaciones reales. Para practicar altas y borrados, usa una cuenta y registros ficticios, no ejecutes las acciones de esta guía sobre datos que quieras conservar.
 
 ## 3. Autenticarse en Swagger
 
@@ -82,7 +82,7 @@ La contraseña debe tener entre **10 y 128 caracteres**. El registro no permite 
 
 | Método | Ruta | Acción |
 |---|---|---|
-| `GET` | `/api/maintenances` | Listar intervenciones propias; filtro opcional `vehicle_id` |
+| `GET` | `/api/maintenances` | Listar intervenciones propias, filtro opcional `vehicle_id` |
 | `POST` | `/api/maintenances` | Crear una intervención |
 | `GET` | `/api/maintenances/{record_id}` | Consultarla |
 | `PUT` | `/api/maintenances/{record_id}` | Actualizarla |
@@ -92,7 +92,7 @@ La contraseña debe tener entre **10 y 128 caracteres**. El registro no permite 
 
 | Método | Ruta | Acción |
 |---|---|---|
-| `GET` | `/api/rules` | Listar reglas propias; filtro opcional `vehicle_id` |
+| `GET` | `/api/rules` | Listar reglas propias, filtro opcional `vehicle_id` |
 | `POST` | `/api/rules` | Crear regla |
 | `GET` | `/api/rules/{record_id}` | Consultarla |
 | `PUT` | `/api/rules/{record_id}` | Actualizarla |
@@ -105,14 +105,14 @@ Una regla debe incluir al menos un intervalo positivo: `interval_days`, `interva
 
 | Método | Ruta | Acción |
 |---|---|---|
-| `GET` | `/api/tasks` | Listar tareas; filtros opcionales `vehicle_id` y `status` |
+| `GET` | `/api/tasks` | Listar tareas, filtros opcionales `vehicle_id` y `status` |
 | `POST` | `/api/tasks` | Crear tarea |
 | `GET` | `/api/tasks/{record_id}` | Consultarla |
 | `PUT` | `/api/tasks/{record_id}` | Actualizarla |
 | `DELETE` | `/api/tasks/{record_id}` | Eliminarla |
 | `PATCH` | `/api/tasks/{task_id}/complete` | Marcar como completada |
 
-El filtro `status` admite **`pending`**, **`upcoming`**, **`overdue`** y **`completed`**. Para crear una tarea debe indicarse `due_date`, `due_mileage` o ambos; su clasificación puede depender de la fecha y del kilometraje actual del vehículo.
+El filtro `status` admite **`pending`**, **`upcoming`**, **`overdue`** y **`completed`**. Para crear una tarea debe indicarse `due_date`, `due_mileage` o ambos, su clasificación puede depender de la fecha y del kilometraje actual del vehículo.
 
 ### 4.6. Estadísticas
 
@@ -145,10 +145,10 @@ Estas rutas están reservadas a cuentas con rol `admin`:
 
 | Método | Ruta | Acción |
 |---|---|---|
-| `GET` | `/api/admin/overview` | Estadísticas globales; `year` opcional |
+| `GET` | `/api/admin/overview` | Estadísticas globales, `year` opcional |
 | `GET` | `/api/admin/users` | Usuarios y métricas históricas |
-| `GET` | `/api/admin/vehicles` | Todos los vehículos; filtro opcional `user_id` |
-| `GET` | `/api/admin/maintenances` | Mantenimientos globales; filtros `user_id`, `vehicle_id`, `year` |
+| `GET` | `/api/admin/vehicles` | Todos los vehículos, filtro opcional `user_id` |
+| `GET` | `/api/admin/maintenances` | Mantenimientos globales, filtros `user_id`, `vehicle_id`, `year` |
 
 Un usuario normal recibe **403** y una solicitud sin autenticación recibe **401**. **No existen rutas administrativas de escritura**: un administrador no puede modificar vehículos ajenos a través de estas operaciones. Para asignar o retirar el rol, consulta [Panel de administración](ADMINISTRACION.md).
 
@@ -273,7 +273,7 @@ Estas consultas solo funcionan con un token administrativo válido.
 5. Crea una regla o tarea desde Swagger y comprueba las vistas **Reglas periódicas**, **Próximas tareas** y **Calendario**.
 6. Con una cuenta `admin`, consulta el panel global y verifica en Swagger las rutas `/api/admin/...`.
 
-El frontend de producción envía sus peticiones a `/api/`; Nginx las reenvía al Gateway mediante `frontend/nginx.conf`. En desarrollo (`localhost:8080`), el JavaScript utiliza `http://localhost:8090/api` con CORS configurado en el Gateway.
+El frontend de producción envía sus peticiones a `/api/`, Nginx las reenvía al Gateway mediante `frontend/nginx.conf`. En desarrollo (`localhost:8080`), el JavaScript utiliza `http://localhost:8090/api` con CORS configurado en el Gateway.
 
 ## 7. Códigos HTTP y diagnóstico
 

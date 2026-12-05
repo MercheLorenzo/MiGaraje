@@ -16,18 +16,18 @@ Se ha utilizado **Amazon Web Services (AWS)** en **Estocolmo, Suecia (`eu-north-
 
 | Aspecto | Resultado real |
 |---|---|
-| Inicialización y validación | Terraform `v1.17.2`; proveedor AWS `v5.100.0`; `terraform validate` correcto |
+| Inicialización y validación | Terraform `v1.17.2`, proveedor AWS `v5.100.0`, `terraform validate` correcto |
 | Plan inicial | `20 to add, 0 to change, 0 to destroy` |
 | Aprovisionamiento | `Apply complete! Resources: 20 added, 0 changed, 0 destroyed` |
 | Servidor | EC2 `m7i-flex.large`, Ubuntu, `eu-north-1a`, estado `running` |
-| Aplicación | Frontend Nginx y seis microservicios; contenedores `healthy` |
+| Aplicación | Frontend Nginx y seis microservicios, contenedores `healthy` |
 | Persistencia | PostgreSQL 17 y Docker sobre volumen EBS gp3 cifrado |
-| Pruebas HTTP | Frontend `200 OK`; gateway `/health/ready` devuelve `{"status":"ok","database":"ok"}` |
+| Pruebas HTTP | Frontend `200 OK`, gateway `/health/ready` devuelve `{"status":"ok","database":"ok"}` |
 | Estado remoto | S3 privado con SSE-S3, versionado y `use_lockfile = true` |
 | Bloqueo | Segundo proceso rechazado con `Error acquiring the state lock` y error S3 HTTP 412 |
-| Reconciliación | Etiqueta modificada manualmente; `apply` revierte un cambio y `plan` final indica `No changes` |
+| Reconciliación | Etiqueta modificada manualmente, `apply` revierte un cambio y `plan` final indica `No changes` |
 | Teardown (Issue #27) | `Plan: 0 to add, 0 to change, 20 to destroy` y `Destroy complete! Resources: 20 destroyed` |
-| Verificación de limpieza | Estado Terraform vacío; plan de destrucción sin objetos; EC2 `terminated`; sin volúmenes EBS, VPC ni SG del laboratorio en las consultas realizadas |
+| Verificación de limpieza | Estado Terraform vacío, plan de destrucción sin objetos, EC2 `terminated`, sin volúmenes EBS, VPC ni SG del laboratorio en las consultas realizadas |
 | Backend después de destruir | Bucket S3 privado conservado deliberadamente para reutilizar el estado remoto en los hitos 4 y 5 |
 
 **Figura 1.** Terraform valida la configuración HCL y el esquema de los proveedores.
@@ -54,7 +54,7 @@ flowchart TD
     WIN[Windows / navegador] -->|túnel SSM| EC2
 ```
 
-**Decisiones de diseño:** una sola VM y zona de disponibilidad para limitar complejidad; una subred pública con Internet Gateway y una privada sin NAT; Security Group sin reglas entrantes; acceso administrativo por Systems Manager; almacenamiento cifrado separado; sin RDS, NAT Gateway ni balanceador. Es una **arquitectura de laboratorio, no de alta disponibilidad**.
+**Decisiones de diseño:** una sola VM y zona de disponibilidad para limitar complejidad, una subred pública con Internet Gateway y una privada sin NAT, Security Group sin reglas entrantes, acceso administrativo por Systems Manager, almacenamiento cifrado separado, sin RDS, NAT Gateway ni balanceador. Es una **arquitectura de laboratorio, no de alta disponibilidad**.
 
 ## 3. Issue #22 - Estructura Terraform y validación
 
@@ -91,7 +91,7 @@ La validación automática está **acreditada mediante las ejecuciones satisfact
 
 ## 4. Issue #23 - Red y seguridad
 
-La red desplegada tiene **VPC `10.42.0.0/16`**, subred **pública `10.42.10.0/24`** y subred **privada `10.42.20.0/24`**, ambas en `eu-north-1a`. La subred pública está asociada a una tabla con ruta `0.0.0.0/0` hacia el Internet Gateway; la privada **solo tiene ruta local** `10.42.0.0/16`, por lo que no se le ha configurado salida directa a Internet.
+La red desplegada tiene **VPC `10.42.0.0/16`**, subred **pública `10.42.10.0/24`** y subred **privada `10.42.20.0/24`**, ambas en `eu-north-1a`. La subred pública está asociada a una tabla con ruta `0.0.0.0/0` hacia el Internet Gateway, la privada **solo tiene ruta local** `10.42.0.0/16`, por lo que no se le ha configurado salida directa a Internet.
 
 **Figura 2.** Mapa de recursos de la VPC: subredes, tablas de rutas e Internet Gateway.
 
@@ -115,7 +115,7 @@ El Security Group **`migaraje-lab-sg`** se creó con **cero reglas de entrada**.
 
 ![Reglas de salida del Security Group](evidencias_hito3/reglas_salida.png)
 
-**Resultado #23:** red y seguridad desplegadas de acuerdo con el modelo de mínimo acceso entrante. La subred privada se mantiene vacía en este hito; no se debe presentar como base de datos gestionada ni como arquitectura de alta disponibilidad.
+**Resultado #23:** red y seguridad desplegadas de acuerdo con el modelo de mínimo acceso entrante. La subred privada se mantiene vacía en este hito, no se debe presentar como base de datos gestionada ni como arquitectura de alta disponibilidad.
 
 ## 5. Issue #24 - Cómputo, aplicación y persistencia
 
@@ -133,7 +133,7 @@ Terraform creó **20 recursos** en el primer `apply` y devolvió los identificad
 
 ### 5.2. Despliegue automático con Docker Compose
 
-El arranque automatizado instaló Docker, clonó el repositorio y ejecutó Docker Compose. Este puso en marcha **PostgreSQL 17 primero**; después, el servicio `db-init` creó las bases de datos lógicas que faltaban y los contenedores de Alembic aplicaron sus migraciones. Una vez satisfechas las dependencias y las comprobaciones de salud, arrancaron los seis servicios FastAPI (vehículos, mantenimiento, planificación, estadísticas, notificaciones y gateway) y el frontend Nginx de producción. En la comprobación de `sudo docker compose ps -a`, los servicios persistentes constan como **`Up (healthy)`** y las tareas de inicialización/migración como **`Exited (0)`**, que es el resultado esperado para trabajos de ejecución única.
+El arranque automatizado instaló Docker, clonó el repositorio y ejecutó Docker Compose. Este puso en marcha **PostgreSQL 17 primero**, después, el servicio `db-init` creó las bases de datos lógicas que faltaban y los contenedores de Alembic aplicaron sus migraciones. Una vez satisfechas las dependencias y las comprobaciones de salud, arrancaron los seis servicios FastAPI (vehículos, mantenimiento, planificación, estadísticas, notificaciones y gateway) y el frontend Nginx de producción. En la comprobación de `sudo docker compose ps -a`, los servicios persistentes constan como **`Up (healthy)`** y las tareas de inicialización/migración como **`Exited (0)`**, que es el resultado esperado para trabajos de ejecución única.
 
 **Figura 9.** Contenedores de MiGaraje y resultado de las migraciones.
 
@@ -154,7 +154,7 @@ curl -i http://127.0.0.1:8090/health/ready
 
 ![Pruebas HTTP y persistencia](evidencias_hito3/curl_pagina.png)
 
-Para acceder al navegador Windows se utilizó **SSM Port Forwarding** con puerto local `18081` hacia el puerto remoto `8081`, sin abrir reglas entrantes. Se comprobó que aparece la pantalla de inicio de sesión. **La captura acredita acceso al frontend; no constituye por sí sola una prueba de extremo a extremo de registro, vehículos y mantenimientos.**
+Para acceder al navegador Windows se utilizó **SSM Port Forwarding** con puerto local `18081` hacia el puerto remoto `8081`, sin abrir reglas entrantes. Se comprobó que aparece la pantalla de inicio de sesión. **La captura acredita acceso al frontend, no constituye por sí sola una prueba de extremo a extremo de registro, vehículos y mantenimientos.**
 
 **Figura 11.** Interfaz de MiGaraje a través del túnel SSM.
 
@@ -180,7 +180,7 @@ findmnt /mnt/migaraje-data
 
 ![Cifrado de EBS](evidencias_hito3/cifrado_volumen.png)
 
-**Resultado #24:** infraestructura EC2 y persistencia operativas; el frontend, gateway y contenedores están saludables, con Docker sobre EBS. **Limitación:** la persistencia estaba ligada al volumen EBS, eliminado posteriormente con `terraform destroy` durante la Issue #27; no se implementó alta disponibilidad ni base de datos administrada.
+**Resultado #24:** infraestructura EC2 y persistencia operativas, el frontend, gateway y contenedores están saludables, con Docker sobre EBS. **Limitación:** la persistencia estaba ligada al volumen EBS, eliminado posteriormente con `terraform destroy` durante la Issue #27, no se implementó alta disponibilidad ni base de datos administrada.
 
 ## 6. Issue #25 - Estado remoto S3 y bloqueo concurrente
 
@@ -230,7 +230,7 @@ Con la modificación de la etiqueta `DriftDemo` aún pendiente de corregir, se a
 
 ![Prueba de bloqueo remoto](evidencias_hito3/lock_bloqueado.png)
 
-**Resultado #25:** el estado remoto S3 queda protegido frente a operaciones Terraform concurrentes, y la configuración de privacidad, cifrado y versionado está demostrada. Esta prueba valida el bloqueo funcional; no implica que se haya auditado una política IAM de mínimo privilegio de producción.
+**Resultado #25:** el estado remoto S3 queda protegido frente a operaciones Terraform concurrentes, y la configuración de privacidad, cifrado y versionado está demostrada. Esta prueba valida el bloqueo funcional, no implica que se haya auditado una política IAM de mínimo privilegio de producción.
 
 ## 7. Issue #26 - Detección y reconciliación de drift
 
@@ -242,7 +242,7 @@ El experimento modifica **solo una etiqueta de EC2**, para no alterar conectivid
 | 2. Cambio externo | En AWS EC2, `DriftDemo`: `terraform-managed` → `modificado-manualmente` | Diferencia deliberada respecto al código |
 | 3. Detección | Nuevo `terraform plan` | `0 to add, 1 to change, 0 to destroy` |
 | 4. Reconciliación | `terraform apply` | `0 added, 1 changed, 0 destroyed` |
-| 5. Verificación | Etiqueta AWS y último `terraform plan` | `terraform-managed`; `No changes` |
+| 5. Verificación | Etiqueta AWS y último `terraform plan` | `terraform-managed`, `No changes` |
 
 **Figura 18.** Cambio manual introducido en la consola EC2.
 
@@ -264,7 +264,7 @@ El experimento modifica **solo una etiqueta de EC2**, para no alterar conectivid
 
 ![Terraform sin drift](evidencias_hito3/nodrift.png)
 
-**Interpretación:** Terraform **no es un reconciliador continuo por sí solo**; al ejecutar `plan` detecta divergencias entre configuración y recursos reales, y mediante `apply` restablece el estado deseado. Se ha demostrado el patrón de reconciliación de forma controlada, sin sustituir ni recrear la instancia.
+**Interpretación:** Terraform **no es un reconciliador continuo por sí solo**, al ejecutar `plan` detecta divergencias entre configuración y recursos reales, y mediante `apply` restablece el estado deseado. Se ha demostrado el patrón de reconciliación de forma controlada, sin sustituir ni recrear la instancia.
 
 ## 8. Issue #27 - Teardown controlado, verificación y cierre
 
@@ -288,7 +288,7 @@ sudo umount /mnt/migaraje-data
 findmnt /mnt/migaraje-data
 ```
 
-La captura muestra **`[+] down 15/15`**, con contenedores y red Compose retirados, seguida de una tabla vacía al ejecutar `docker compose ps -a`. La comprobación final `findmnt /mnt/migaraje-data` **no devolvió ningún montaje**. En el registro se observa también un segundo intento de `umount` que devolvió `not mounted`; por ello se documenta el **estado final desmontado comprobado**, sin atribuir a ese segundo intento el desmontaje.
+La captura muestra **`[+] down 15/15`**, con contenedores y red Compose retirados, seguida de una tabla vacía al ejecutar `docker compose ps -a`. La comprobación final `findmnt /mnt/migaraje-data` **no devolvió ningún montaje**. En el registro se observa también un segundo intento de `umount` que devolvió `not mounted`, por ello se documenta el **estado final desmontado comprobado**, sin atribuir a ese segundo intento el desmontaje.
 
 **Figura 23.** Parada de los contenedores Docker y verificación del punto de montaje EBS.
 
@@ -329,7 +329,7 @@ terraform state list
 terraform plan -destroy -var-file ".\terraform.tfvars"
 ```
 
-`terraform state list` **no devolvió recursos** y el segundo comando mostró **`No changes. No objects need to be destroyed.`**. Esto acredita que el estado actual de la infraestructura administrada por Terraform ha quedado vacío; el archivo de estado y sus versiones pueden permanecer en el backend S3.
+`terraform state list` **no devolvió recursos** y el segundo comando mostró **`No changes. No objects need to be destroyed.`**. Esto acredita que el estado actual de la infraestructura administrada por Terraform ha quedado vacío, el archivo de estado y sus versiones pueden permanecer en el backend S3.
 
 **Figura 26.** Estado vacío y nuevo plan de destrucción sin recursos pendientes.
 
@@ -339,7 +339,7 @@ Se realizaron además comprobaciones de solo lectura contra AWS en `eu-north-1` 
 
 | Recurso comprobado | Resultado observado después de destruir |
 |---|---|
-| EC2 de MiGaraje | Aparece como **`terminated`** en el historial; no está en ejecución |
+| EC2 de MiGaraje | Aparece como **`terminated`** en el historial, no está en ejecución |
 | Volúmenes EBS con etiqueta `Project=migaraje` | Consulta sin resultados |
 | VPC con nombre `migaraje-lab-vpc` | Consulta sin resultados |
 | Security Group con nombre `migaraje-lab-sg` | Consulta sin resultados |
@@ -356,39 +356,39 @@ Estas comprobaciones acreditan la ausencia de los recursos buscados mediante dic
 
 El bucket, sus versiones del archivo `terraform.tfstate` y otras versiones almacenadas **pueden seguir consumiendo créditos**. Se recomienda supervisar AWS Billing y el almacenamiento del bucket. Al finalizar los siguientes hitos, su eliminación requerirá una operación separada y el tratamiento de todas las versiones de objetos. **No se afirma que la cuenta completa haya quedado sin costes ni que el bucket se haya eliminado.**
 
-**Resultado #27:** se acredita la parada ordenada de MiGaraje, la comprobación del volumen desmontado, la destrucción de 20 recursos, el estado Terraform vacío y las consultas sin recursos residuales del laboratorio; se conserva intencionadamente el backend S3 para próximas entregas.
+**Resultado #27:** se acredita la parada ordenada de MiGaraje, la comprobación del volumen desmontado, la destrucción de 20 recursos, el estado Terraform vacío y las consultas sin recursos residuales del laboratorio, se conserva intencionadamente el backend S3 para próximas entregas.
 
 ## 9. Trazabilidad por issue y evidencias
 
 | Issue | Requisito | Evidencia principal | Estado acreditado |
 |---|---|---|---|
-| **#22** | Estructura modular IaC y validación | `terraform_validate.png`, estructura del repositorio | Validación local correcta; workflow definido |
+| **#22** | Estructura modular IaC y validación | `terraform_validate.png`, estructura del repositorio | Validación local correcta, workflow definido |
 | **#23** | VPC, subredes, rutas, SG | `vpc.png`, `rutas_public.png`, `rutas_private.png`, `reglas_entrada.png`, `reglas_salida.png` | Infraestructura y reglas verificadas |
 | **#24** | EC2, Docker, PostgreSQL, persistencia | `evidencia_20added.png`, `instancia_migaraje.png`, `compose_healthy.png`, `db_volume.png`, `cifrado_volumen.png`, `curl_pagina.png`, `migaraje_18081.png` | Despliegue y salud técnica verificados |
 | **#25** | Estado remoto, versionado, cifrado y bloqueo | `control_versiones_bucket.png`, `bloquear_acceso_publico_bucket.png`, `cifrado.png`, `lock_bloqueado.png` | Protección y bloqueo concurrente demostrados |
 | **#26** | Drift, plan, apply, estado final | `etiquetas.png`, `evidencia_drift.png`, `update_drift.png`, `vuelve_terraform-managed.png`, `nodrift.png` | Reconciliación completada |
-| **#27** | Parada, desmontaje, destrucción y limpieza | `compose_down.png`, `20toDestroy.png`, `20destroyed.png`, `vacio.png`, `no_resultados.png` | Teardown realizado: 20 destruidos; estado vacío; S3 conservado intencionadamente |
+| **#27** | Parada, desmontaje, destrucción y limpieza | `compose_down.png`, `20toDestroy.png`, `20destroyed.png`, `vacio.png`, `no_resultados.png` | Teardown realizado: 20 destruidos, estado vacío, S3 conservado intencionadamente |
 
-La captura complementaria `lista_control_acceso.png` documenta el tratamiento de ACL de S3; no sustituye a `bloquear_acceso_publico_bucket.png`.
+La captura complementaria `lista_control_acceso.png` documenta el tratamiento de ACL de S3, no sustituye a `bloquear_acceso_publico_bucket.png`.
 
 ## 10. Seguridad, costes y limitaciones
 
-- **Credenciales:** autenticación con `aws login` y credenciales temporales; perfil local `migaraje-terraform` configurado mediante `credential_process`. No se incorporaron claves a Git ni al backend Terraform.
-- **Acceso:** administración y visualización mediante SSM; las reglas de entrada del SG están vacías. El frontend escucha en el puerto de la VM, pero no queda publicado hacia Internet por el Security Group.
-- **Datos:** el despliegue comenzó con bases de datos nuevas; la captura del login y los `health checks` no prueban por sí solos la funcionalidad completa de usuario final.
+- **Credenciales:** autenticación con `aws login` y credenciales temporales, perfil local `migaraje-terraform` configurado mediante `credential_process`. No se incorporaron claves a Git ni al backend Terraform.
+- **Acceso:** administración y visualización mediante SSM, las reglas de entrada del SG están vacías. El frontend escucha en el puerto de la VM, pero no queda publicado hacia Internet por el Security Group.
+- **Datos:** el despliegue comenzó con bases de datos nuevas, la captura del login y los `health checks` no prueban por sí solos la funcionalidad completa de usuario final.
 - **Persistencia:** durante la ejecución, PostgreSQL utilizó EBS cifrado y una sola EC2, sin alta disponibilidad. En la Issue #27 se destruyeron EC2 y EBS, por lo que esa base de datos de laboratorio dejó de estar disponible.
-- **Costes y recursos restantes:** el Free Plan disponía de créditos, pero EC2, EBS, S3 e IPv4 pueden consumirlos. Tras el teardown no quedan los recursos EC2/EBS/VPC/SG comprobados; **S3 permanece** para los hitos 4 y 5 y su almacenamiento puede consumir créditos. No se afirma consumo de 0 USD ni disponibilidad gratuita indefinida.
+- **Costes y recursos restantes:** el Free Plan disponía de créditos, pero EC2, EBS, S3 e IPv4 pueden consumirlos. Tras el teardown no quedan los recursos EC2/EBS/VPC/SG comprobados, **S3 permanece** para los hitos 4 y 5 y su almacenamiento puede consumir créditos. No se afirma consumo de 0 USD ni disponibilidad gratuita indefinida.
 - **Privacidad de evidencias:** antes de subir capturas a un repositorio público, conviene ocultar identificadores de cuenta, IP pública, nombres de sesión y otros metadatos operativos innecesarios. No subir `.env`, estados Terraform, planes binarios ni credenciales.
 
 ## 11. Conclusiones y siguientes hitos
 
-Se ha implementado, verificado y posteriormente destruido de forma controlada una infraestructura reproducible para MiGaraje en AWS, mediante pruebas reales. Se ha demostrado la separación de red, el acceso administrativo sin SSH, el despliegue de contenedores con estado saludable, la persistencia cifrada y la protección del estado remoto Terraform. El experimento de *drift* ha confirmado que `plan` identifica la modificación externa y `apply` restaura la configuración declarada; la prueba concurrente confirma el bloqueo de estado mediante S3.
+Se ha implementado, verificado y posteriormente destruido de forma controlada una infraestructura reproducible para MiGaraje en AWS, mediante pruebas reales. Se ha demostrado la separación de red, el acceso administrativo sin SSH, el despliegue de contenedores con estado saludable, la persistencia cifrada y la protección del estado remoto Terraform. El experimento de *drift* ha confirmado que `plan` identifica la modificación externa y `apply` restaura la configuración declarada, la prueba concurrente confirma el bloqueo de estado mediante S3.
 
-**Cierre del Hito 3:** la Issue #27 se ha completado con evidencias: `terraform destroy` eliminó **20 recursos**, el estado remoto no contiene recursos activos en la última comprobación y AWS muestra la antigua EC2 como `terminated` sin volúmenes EBS, VPC ni SG del laboratorio en las consultas utilizadas. **Se conserva voluntariamente el bucket S3 privado** (fuera de esos 20 recursos) para reutilizar el backend remoto durante los hitos 4 y 5; se debe vigilar su almacenamiento y el saldo promocional.
+**Cierre del Hito 3:** la Issue #27 se ha completado con evidencias: `terraform destroy` eliminó **20 recursos**, el estado remoto no contiene recursos activos en la última comprobación y AWS muestra la antigua EC2 como `terminated` sin volúmenes EBS, VPC ni SG del laboratorio en las consultas utilizadas. **Se conserva voluntariamente el bucket S3 privado** (fuera de esos 20 recursos) para reutilizar el backend remoto durante los hitos 4 y 5, se debe vigilar su almacenamiento y el saldo promocional.
 
 **Próximos hitos:** construir el despliegue continuo desde GitHub Actions y continuar la observabilidad y las pruebas de carga. Para volver a desplegar, será necesario generar un nuevo `terraform plan` y ejecutar `apply` utilizando el backend S3 conservado.
 
-**Validación automática posterior:** se verificó [Terraform Validation en GitHub Actions](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206) con resultado `success` y [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649) también con resultado `success`. Esta comprobación de CI es independiente de las capturas del despliegue AWS del 25 de noviembre de 2026; no se ha redesplegado la infraestructura para validarla.
+**Validación automática posterior:** se verificó [Terraform Validation en GitHub Actions](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206) con resultado `success` y [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649) también con resultado `success`. Esta comprobación de CI es independiente de las capturas del despliegue AWS del 25 de noviembre de 2026, no se ha redesplegado la infraestructura para validarla.
 
 ---
 

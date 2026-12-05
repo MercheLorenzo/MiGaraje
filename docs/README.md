@@ -16,10 +16,10 @@ La información de un vehículo suele estar repartida entre facturas, anotacione
 | Módulo | Funcionalidades implementadas |
 |---|---|
 | **Cuentas y perfil** | Registro, inicio de sesión, edición del nombre, cambio de contraseña con invalidación de sesiones anteriores, cierre de sesión, datos separados por cuenta. |
-| **Mi garaje** | Crear, consultar, editar, buscar y eliminar vehículos; marca, modelo, año, tipo, matrícula, combustible, fecha de matriculación, kilometraje, apodo y notas. |
-| **Historial** | Crear, consultar, filtrar, editar y borrar intervenciones; fecha, kilómetros, categoría, descripción, taller, productos, pieza, costes de piezas/mano de obra y coste total. |
-| **Reglas periódicas** | Crear, editar y eliminar reglas con intervalos en días, meses o km; generar la siguiente tarea calculada y evitar duplicados activos. |
-| **Tareas** | Crear tareas manuales o generadas por regla, editarlas, completarlas y eliminarlas; vencimientos por fecha o kilometraje; actualización de la regla al completar una tarea vinculada. |
+| **Mi garaje** | Crear, consultar, editar, buscar y eliminar vehículos, marca, modelo, año, tipo, matrícula, combustible, fecha de matriculación, kilometraje, apodo y notas. |
+| **Historial** | Crear, consultar, filtrar, editar y borrar intervenciones, fecha, kilómetros, categoría, descripción, taller, productos, pieza, costes de piezas/mano de obra y coste total. |
+| **Reglas periódicas** | Crear, editar y eliminar reglas con intervalos en días, meses o km, generar la siguiente tarea calculada y evitar duplicados activos. |
+| **Tareas** | Crear tareas manuales o generadas por regla, editarlas, completarlas y eliminarlas, vencimientos por fecha o kilometraje, actualización de la regla al completar una tarea vinculada. |
 | **Calendario** | Vista mensual de tareas pendientes con fecha, navegación entre meses y exportación manual a `.ics`. |
 | **Estadísticas** | Resumen de gastos, número de intervenciones, coste medio, desglose por categoría, evolución mensual y comparativa entre vehículos, con filtro por año/vehículo. |
 | **Notificaciones** | Alertas internas próximas y vencidas, marcarlas como leídas, preferencias de 90/30/7/1 días y envío por correo *opcional* con SMTP. Escaneo periódico mientras el servidor permanece activo. |
@@ -44,7 +44,7 @@ La arquitectura vigente contiene **seis microservicios FastAPI**: los tres origi
 | `frontend-production` | 8081 | SPA servida por Nginx con proxy inverso `/api/` |
 | `db` | 5432 | PostgreSQL 17 con cinco bases de datos lógicas |
 
-**Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX, JWT y `hashlib.scrypt`; HTML/CSS/JavaScript sin framework ni compilación; Nginx, Node.js y Docker Compose. Cada servicio mantiene carpetas `app/api`, `app/services`, `app/models`, `app/clients`/`repositories` y `tests` cuando corresponden.
+**Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX, JWT y `hashlib.scrypt`, HTML/CSS/JavaScript sin framework ni compilación, Nginx, Node.js y Docker Compose. Cada servicio mantiene carpetas `app/api`, `app/services`, `app/models`, `app/clients`/`repositories` y `tests` cuando corresponden.
 
 ```text
 Navegador (localhost:8081)
@@ -63,7 +63,7 @@ Navegador (localhost:8081)
                   gateway | notificaciones
 ```
 
-Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**; Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. Para exponer MiGaraje a Internet hacen falta medidas adicionales (HTTPS, endurecimiento y limitación de peticiones).
+Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**, Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. Para exponer MiGaraje a Internet hacen falta medidas adicionales (HTTPS, endurecimiento y limitación de peticiones).
 
 ## Cómo arrancar la aplicación (Windows / PowerShell)
 
@@ -140,11 +140,11 @@ Pop-Location
 
 **Las pruebas automatizadas de los seis servicios han pasado en GitHub Actions.** En CI se ejecuta una integración end-to-end con Docker Compose y PostgreSQL desechable. Además, en el Hito 3 se verificó un despliegue en AWS con Docker y PostgreSQL saludables, y la instancia del laboratorio fue destruida al finalizar las pruebas. Consulta [las evidencias de IaC](HITO3.md) y [CI](ci.md).
 
-El workflow de GitHub Actions comprueba los seis servicios, **siete Dockerfiles y siete imágenes**, el frontend y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**; véanse [CI](ci.md) y [Pruebas](testing.md). En `feature/**`, la publicación de imágenes GHCR se omite intencionadamente: solo está habilitada sobre `main`.
+El workflow de GitHub Actions comprueba los seis servicios, **siete Dockerfiles y siete imágenes**, el frontend y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**, véanse [CI](ci.md) y [Pruebas](testing.md). En `feature/**`, la publicación de imágenes GHCR se omite intencionadamente: solo está habilitada sobre `main`.
 
 ## Infraestructura del Hito 3 y evidencias
 
-Terraform define la VPC, las subredes, la seguridad, una instancia EC2 para los contenedores y un volumen EBS cifrado para los datos. El estado remoto se gestiona en un bucket S3 privado con bloqueo. La [memoria del Hito 3](HITO3.md) documenta el despliegue, la inducción manual de *drift*, su detección y reconciliación y la destrucción de los **20 recursos gestionados por Terraform**. En la fecha de esta entrega no se mantiene una EC2 activa del laboratorio; el backend S3 se conserva para posteriores hitos.
+Terraform define la VPC, las subredes, la seguridad, una instancia EC2 para los contenedores y un volumen EBS cifrado para los datos. El estado remoto se gestiona en un bucket S3 privado con bloqueo. La [memoria del Hito 3](HITO3.md) documenta el despliegue, la inducción manual de *drift*, su detección y reconciliación y la destrucción de los **20 recursos gestionados por Terraform**. En la fecha de esta entrega no se mantiene una EC2 activa del laboratorio, el backend S3 se conserva para posteriores hitos.
 
 Para el procedimiento técnico de aprovisionamiento y los requisitos de AWS, consulta [Guía Terraform](../infra/terraform/aws/README.md). La validación CI de Terraform no ejecuta `apply` ni requiere una infraestructura AWS encendida.
 
@@ -173,4 +173,4 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 
 **Repositorio:** https://github.com/MercheLorenzo/MiGaraje
 
-© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no debe contener credenciales privadas ni datos personales reales; la copia de seguridad incluida se utiliza con datos ficticios de demostración.
+© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no debe contener credenciales privadas ni datos personales reales, la copia de seguridad incluida se utiliza con datos ficticios de demostración.
