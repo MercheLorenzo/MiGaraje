@@ -1,4 +1,4 @@
-# Pruebas automatizadas — MiGaraje
+# Pruebas automatizadas - MiGaraje
 
 MiGaraje incorpora pruebas automatizadas para verificar el funcionamiento de los **seis microservicios backend**, la interfaz web y la integración de la aplicación con PostgreSQL. El proyecto combina **pytest** y **FastAPI TestClient** (pruebas independientes), pruebas HTTP reales con Docker Compose, comprobaciones del frontend con Node.js y validaciones estáticas de la infraestructura Terraform del Hito 3.
 
@@ -33,7 +33,7 @@ Las pruebas comprueban, entre otros aspectos:
 
 ### 2.1. Pruebas unitarias y de API
 
-Se utiliza **pytest** para ejecutar pruebas de funciones y servicios. Las pruebas que necesitan persistencia utilizan bases **SQLite** independientes o temporales; las pruebas de API pueden utilizar **FastAPI TestClient** y sustituciones de dependencias, mientras que los clientes HTTP externos se simulan cuando corresponde.
+Se utiliza **pytest** para ejecutar pruebas de funciones y servicios. Las pruebas que necesitan persistencia utilizan bases **SQLite** independientes o temporales, las pruebas de API pueden utilizar **FastAPI TestClient** y sustituciones de dependencias, mientras que los clientes HTTP externos se simulan cuando corresponde.
 
 Este enfoque permite validar la lógica sin tener que arrancar todos los microservicios ni alterar los datos de PostgreSQL del proyecto.
 
@@ -130,7 +130,7 @@ Las comprobaciones de **Ruff son obligatorias**: no utilizan `continue-on-error`
 
 El pipeline utiliza contraseñas **exclusivas para el entorno desechable de CI** y elimina los contenedores y volúmenes de prueba al finalizar. Esos valores no deben reutilizarse en despliegues reales.
 
-Los resultados están disponibles en [GitHub Actions — MiGaraje](https://github.com/MercheLorenzo/MiGaraje/actions) y el historial específico en [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml).
+Los resultados están disponibles en [GitHub Actions - MiGaraje](https://github.com/MercheLorenzo/MiGaraje/actions) y el historial específico en [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml).
 
 ## 6. Pruebas de la interfaz web
 
@@ -170,7 +170,7 @@ python scripts/test_hito3_structure.py
 - **Pruebas aisladas:** verifican lógica, APIs, validaciones y errores sin requerir el despliegue completo.
 - **Pruebas de integración:** verifican comunicación real y funcionamiento conjunto con PostgreSQL, usando un entorno temporal desechable.
 - **Validación Terraform:** comprueba formato, configuración y estructura, pero no aprovisiona ni destruye infraestructura.
-- **Publicación GHCR:** no se ejecuta en ramas `feature/**` ni en pull requests; que el job aparezca como *skipped* en esos casos es el comportamiento esperado.
+- **Publicación GHCR:** no se ejecuta en ramas `feature/**` ni en pull requests, y que el job aparezca como *skipped* en esos casos es el comportamiento esperado.
 
 La ejecución satisfactoria de las pruebas reduce el riesgo de regresiones, pero no garantiza por sí sola el funcionamiento de todos los escenarios posibles. Para revisar los detalles de cualquier fallo, GitHub Actions permite consultar los pasos y registros de cada job.
 
