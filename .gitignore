@@ -69,3 +69,7 @@ docker-compose.override.yml
 **/crash.log
 **/crash.*.log
 # Versionar .terraform.lock.hcl, fija las versiones de proveedores
+
+# Permitir el modulo Terraform de almacenamiento EBS
+!infra/terraform/aws/modules/storage/
+!infra/terraform/aws/modules/storage/*.tf
