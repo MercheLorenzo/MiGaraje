@@ -1,4 +1,4 @@
-# MiGaraje - Bitácora de resultados reales del Hito 3 (issues #22–#27)
+# MiGaraje - Bitácora de resultados reales del Hito 3 (issues #22-#27)
 
 > Registro resumido de las pruebas efectuadas. La memoria completa y las **capturas originales** están en [`docs/HITO3.md`](../../../../docs/HITO3.md) y [`docs/evidencias_hito3/`](../../../../docs/evidencias_hito3/). No contiene contraseñas ni claves.
 
