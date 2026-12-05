@@ -8,6 +8,8 @@ on:
     paths:
       - 'infra/terraform/**'
       - 'scripts/test_hito3_structure.py'
+      - 'docs/HITO3.md'
+      - 'docs/HITO3_evidencias.md'
       - '.github/workflows/terraform.yml'
   pull_request:
     branches:
@@ -15,6 +17,8 @@ on:
     paths:
       - 'infra/terraform/**'
       - 'scripts/test_hito3_structure.py'
+      - 'docs/HITO3.md'
+      - 'docs/HITO3_evidencias.md'
       - '.github/workflows/terraform.yml'
   workflow_dispatch:
 
@@ -30,12 +34,12 @@ jobs:
         working-directory: infra/terraform/aws
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
-          terraform_version: '1.11.4'
+          terraform_version: '1.17.2'
 
       - name: Check formatting
         run: terraform fmt -check -recursive
