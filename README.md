@@ -1,4 +1,4 @@
-# MiGaraje — Gestión inteligente del mantenimiento de vehículos
+# MiGaraje - Gestión inteligente del mantenimiento de vehículos
 
 [![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
 [![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
