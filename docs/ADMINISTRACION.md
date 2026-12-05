@@ -104,4 +104,4 @@ GitHub Actions ejecuta los tests de los seis servicios y, en su entorno de Postg
 - Utiliza datos ficticios en la demostración. En una instalación real habría que informar a los usuarios de quién accede a sus registros y con qué finalidad; revisar los requisitos aplicables de privacidad y protección de datos.
 - Las métricas globales se obtienen consultando los servicios REST existentes, sin compartir tablas de datos entre microservicios.
 - Un administrador no puede cambiar roles desde el navegador; solo desde una terminal autorizada en el servidor.
-- `main` debe permanecer estable: trabaja en `feature/panel-administracion` hasta que Docker, las pruebas manuales y GitHub Actions pasen correctamente.
+- El panel de administración se integró en el desarrollo del proyecto y se verificó mediante tests y GitHub Actions. Las nuevas modificaciones deben realizarse en ramas y revisarse mediante Pull Request antes de incorporarlas a `main`.

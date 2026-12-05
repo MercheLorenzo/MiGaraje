@@ -1,7 +1,7 @@
 # MiGaraje — Guía paso a paso Hito 3 en AWS (Estocolmo)
 
-**Estado:** código preparado y revisado; **el despliegue AWS y las evidencias están pendientes de ejecutarse**.  
-**Cuenta:** nuevo AWS Free Plan, proyecto «Array of Sunshine».  
+**Estado:** **Hito 3 ejecutado y documentado** (20 recursos creados, pruebas completadas y `terraform destroy`: 20 recursos destruidos). Esta guía permite reproducir las operaciones, pero **no hay una EC2 activa** tras el teardown; se conserva solo el bucket S3 del backend. Véase [memoria y evidencias](../../../docs/HITO3.md).  
+**Plan del laboratorio:** AWS Free Plan con créditos promocionales. Las comprobaciones y gastos deben verificarse siempre antes de redesplegar.  
 **Región única:** `eu-north-1` (Stockholm / Estocolmo, Suecia, UE).  
 **Rama de trabajo:** `feature/hito3-terraform`.
 
@@ -40,10 +40,16 @@ Ya autenticada la cuenta con `aws login` (sin SSO). Si la sesión caduca, repite
 ```powershell
 aws login --profile migaraje-lab
 aws configure set region eu-north-1 --profile migaraje-lab
-$env:AWS_PROFILE = 'migaraje-lab'
+aws sts get-caller-identity --profile migaraje-lab
+
+# El proveedor hashicorp/aws 5.x requiere un perfil compatible con
+# credential_process para consumir las credenciales temporales de aws login.
+aws configure set credential_process 'aws configure export-credentials --profile migaraje-lab --format process' --profile migaraje-terraform
+aws configure set region eu-north-1 --profile migaraje-terraform
+$env:AWS_PROFILE = 'migaraje-terraform'
 $env:AWS_DEFAULT_REGION = 'eu-north-1'
-aws sts get-caller-identity
-aws configure get region --profile migaraje-lab
+aws sts get-caller-identity --profile migaraje-terraform
+aws configure get region --profile migaraje-terraform
 ```
 
 El resultado de la región debe ser **`eu-north-1`**. No pegues tokens, claves privadas ni URLs temporales de autenticación en el repositorio.
@@ -55,7 +61,7 @@ git branch --show-current
 git status
 ```
 
-Debe ser `feature/hito3-terraform`. Copia la actualización del ZIP, revisa con `git diff` y `git status`. Antes de desplegar, publica la rama y usa `repository_ref = "feature/hito3-terraform"` en tu `terraform.tfvars`: EC2 **clona GitHub**, no los archivos locales. Si los cambios no están en GitHub, el servidor descargará una versión anterior o fallará.
+Para reproducir el Hito 3 usa una rama publicada (originalmente `feature/hito3-terraform`). Después del merge, también puedes seleccionar `repository_ref = "main"` en `terraform.tfvars` **cuando esa rama tenga ya el código deseado**. EC2 clona GitHub, no los archivos locales. Valida `git status` y publica antes los cambios.
 
 ```powershell
 git add .gitignore README.md docs/HITO3.md infra/terraform/aws .github/workflows/terraform.yml scripts/test_hito3_structure.py
@@ -92,7 +98,7 @@ El bucket S3 consume créditos según objetos/operaciones. Solo continúa cuando
 
 ```powershell
 cd C:\Users\ASUS\Documents\MiGaraje\infra\terraform\aws
-$env:AWS_PROFILE = 'migaraje-lab'
+$env:AWS_PROFILE = 'migaraje-terraform'
 $env:AWS_DEFAULT_REGION = 'eu-north-1'
 $account = (aws sts get-caller-identity --query Account --output text).Trim()
 $bucket = "migaraje-hito3-state-${account}-eu-north-1"
@@ -179,7 +185,7 @@ Abre **otra ventana PowerShell local**, sin cerrar el túnel:
 
 ```powershell
 cd C:\Users\ASUS\Documents\MiGaraje\infra\terraform\aws
-$env:AWS_PROFILE = 'migaraje-lab'
+$env:AWS_PROFILE = 'migaraje-terraform'
 $id = terraform output -raw instance_id
 aws ssm start-session --target $id --region eu-north-1 --document-name AWS-StartPortForwardingSession --parameters 'portNumber=8081,localPortNumber=18081'
 ```
@@ -262,9 +268,9 @@ S3 **NO** se destruye con Terraform. Tras guardar evidencias y cuando no vayas a
 
 ## Paso 7 — Evidencias para la entrega
 
-Completar [`evidence/observaciones.md`](evidence/observaciones.md) con fechas y comandos **realmente ejecutados**. Capturas mínimas: configuración de backend S3 privado, `validate`, `apply`, VPC/subredes/SG, EC2/EBS y Docker saludable, etiqueta antes/después, `plan` detectando drift, reconciliación, locking, `destroy` y recursos ya eliminados. Ocultar en todas las capturas datos sensibles, tokens y contenidos del `.env`.
+La [bitácora ya registra los resultados reales](evidence/observaciones.md) y la [memoria incluye capturas](../../../docs/HITO3.md). Para una nueva ejecución, aporta nuevas evidencias. Capturas mínimas: configuración de backend S3 privado, `validate`, `apply`, VPC/subredes/SG, EC2/EBS y Docker saludable, etiqueta antes/después, `plan` detectando drift, reconciliación, locking, `destroy` y recursos ya eliminados. Ocultar en todas las capturas datos sensibles, tokens y contenidos del `.env`.
 
-Al cerrar los experimentos y documentar resultados, cerrar las issues #22–#27. Abrir PR `feature/hito3-terraform` → `main` solo cuando `terraform validate` y las verificaciones reales estén completadas.
+Los experimentos #22–#27 están realizados y documentados. Antes del PR `feature/hito3-terraform` → `main`, revisa los enlaces, preserva el README del Hito 2 y confirma los workflows CI. No es necesario repetir `apply` ni crear recursos AWS para el merge.
 
 ## Referencias oficiales
 

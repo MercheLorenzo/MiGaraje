@@ -1,44 +1,63 @@
-# Bitácora de experimentos (PENDIENTE DE REALIZACIÓN)
+# MiGaraje — Bitácora de resultados reales del Hito 3 (issues #22–#27)
 
-> Sustituir los campos `[PENDIENTE]` solo después de ejecutar cada acción en tu AWS. No presentar como evidencia un comando que no se haya ejecutado.
+> Registro resumido de las pruebas efectuadas. La memoria completa y las **capturas originales** están en [`docs/HITO3.md`](../../../../docs/HITO3.md) y [`docs/evidencias_hito3/`](../../../../docs/evidencias_hito3/). No contiene contraseñas ni claves.
 
-- Fecha y hora (Europe/Madrid, hora de la alumna): [PENDIENTE]
-- Región y zona: eu-north-1 / [zona AZ pendiente]
-- Rama y commit desplegado: [PENDIENTE]
-- Cuenta cloud (sin incluir secretos): [PENDIENTE]
-- Bucket state (opcional, anonimizado): [PENDIENTE]
+- **Fecha de pruebas AWS:** 25 de noviembre de 2026 (según trazas y memoria).
+- **Proveedor y región:** AWS, `eu-north-1` (zona de EC2 `eu-north-1a`).
+- **Rama desplegada:** `feature/hito3-terraform`.
+- **Recursos Terraform:** 20 creados y, al finalizar, 20 destruidos.
+- **Estado remoto:** S3 cifrado SSE-S3, versionado y bloqueo con `use_lockfile = true`.
+- **Saldo:** créditos promocionales de AWS Free Plan (no implica coste cero).
 
-## Estado inicial
+## 1. Estado inicial y despliegue
 
-Comandos `terraform init -backend-config=backend.hcl`, `terraform validate`, `terraform plan -out=...`, `terraform apply ...`, `terraform output`: [TRAZAS SANITIZADAS PENDIENTES]
+- `terraform init -backend-config=".\backend.hcl"` y `terraform validate` correctos.
+- `terraform plan`: `20 to add, 0 to change, 0 to destroy`.
+- `terraform apply`: `Apply complete! Resources: 20 added, 0 changed, 0 destroyed`.
+- EC2 Ubuntu `m7i-flex.large` activa, SSM `Online`; EBS cifrado y montado en `/mnt/migaraje-data`.
+- Docker Compose: PostgreSQL 17, frontend y microservicios `Healthy`; migraciones `Exited (0)`.
+- HTTP 200 para frontend y gateway `/health/ready` (base de datos OK).
 
-Capturas: `01-terraform-validate.png`, `02-apply-inicial.png`, `03-aws-ec2-antes.png`.
+**Evidencias:** `terraform_validate.png`, `evidencia_20added.png`, `instancia_migaraje.png`, `compose_healthy.png`, `curl_pagina.png`.
 
-## Drift inducido
+## 2. Drift inducido y detección
 
-- Recurso: etiqueta `DriftDemo` de EC2
-- Esperado (`main.tf`/módulo): `terraform-managed`
-- Valor manual: `modificado-manualmente`
-- Procedimiento usado: [AWS Console / AWS CLI y prueba de modificación]
-- Captura: `04-aws-drift-manual.png`
+1. Estado deseado: etiqueta EC2 `DriftDemo = terraform-managed`.
+2. Cambio desde AWS Console: `DriftDemo = modificado-manualmente`.
+3. `terraform plan`: `0 to add, 1 to change, 0 to destroy`, mostrando explícitamente la restauración de la etiqueta.
 
-## Detección
+**Evidencias:** `etiquetas.png` y `evidencia_drift.png`.
 
-`terraform plan` sin `-refresh=false` debe mostrar `DriftDemo = "modificado-manualmente" -> "terraform-managed"` para la EC2. Incluir salida REAL y explicación de qué atributo cambió. Captura: `05-plan-drift.png`.
+## 3. Bloqueo concurrente del estado
 
-## Reconciliación
+En la **terminal A**, `terraform apply` conservó el bloqueo mientras esperaba confirmación. En la **terminal B**, `terraform plan -lock-timeout=5s` devolvió **`Error acquiring the state lock`**, error S3 `412 PreconditionFailed`. El `apply` en espera se canceló mediante `no`, liberando el bloqueo normalmente.
 
-`terraform apply` sobre plan nuevo y verificación desde AWS Console. Capturas: `06-apply-reconcile.png`, `07-aws-ec2-despues.png`.
+**Evidencia:** `lock_bloqueado.png`. No se utilizó `-lock=false` ni `force-unlock`.
 
-## Bloqueo del estado
+## 4. Reconciliación
 
-Prueba de dos terminales (una sesión `apply` reteniendo bloqueo durante la confirmación y otra `plan -lock-timeout=5s`). Anotar resultado real y cómo se liberó el bloqueo: [PENDIENTE]. Captura `08-locking.png`.
+- `terraform apply` corrigió únicamente la etiqueta: `0 added, 1 changed, 0 destroyed`.
+- La consola AWS confirmó `DriftDemo = terraform-managed`.
+- `terraform plan` posterior: `No changes`.
 
-## Destroy y coste
+**Evidencias:** `update_drift.png`, `vuelve_terraform-managed.png`, `nodrift.png`.
 
-- Comando: `terraform destroy -var-file=terraform.tfvars`.
-- Resultado: [PENDIENTE]
-- `terraform state list` (debe ser vacío): [PENDIENTE]
-- Comprobación AWS EC2/VPC/EBS: [PENDIENTE]
-- Recursos residuales: bucket S3/versiones de estado; [otros si los hay]
-- Capturas: `09-destroy.png`, `10-sin-recursos.png`.
+## 5. Destrucción y limpieza
+
+- `sudo docker compose down` eliminó los contenedores; Docker se detuvo y el EBS fue desmontado (comprobación `findmnt` vacía).
+- `terraform plan -destroy`: `0 to add, 0 to change, 20 to destroy`.
+- `terraform destroy`: `Destroy complete! Resources: 20 destroyed`.
+- `terraform state list`: sin objetos; `terraform plan -destroy` posterior: `No changes`.
+- EC2 en `terminated`; consultas sin volúmenes EBS, VPC ni Security Group del laboratorio.
+
+**Evidencias:** `compose_down.png`, `20toDestroy.png`, `20destroyed.png`, `vacio.png`, `no_resultados.png`.
+
+**Recurso conservado expresamente:** bucket privado S3 del backend. Se creó fuera del estado Terraform y queda disponible para los hitos 4–5; **puede seguir consumiendo créditos**. No se afirma que la cuenta AWS completa haya quedado libre de costes.
+
+## 6. Verificaciones del repositorio
+
+- Prueba estructural `python scripts/test_hito3_structure.py`: **7/7**.
+- [Terraform Validation](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206): **success**.
+- [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649): **success** con Ruff como comprobación obligatoria.
+
+**Nota:** Terraform no es un reconciler que se ejecute permanentemente; las operaciones `plan` y `apply` demuestran observación y restauración en este ejercicio.

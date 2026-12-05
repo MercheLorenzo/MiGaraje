@@ -5,7 +5,7 @@
 **Autora:** Mercedes Lorenzo Aragón  
 **Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras · Máster Universitario en Ingeniería Informática · Universidad de Granada (2026–2027).
 
-> Esta versión amplía los tres microservicios originales del proyecto y sustituye la página estática de acceso a Swagger por una aplicación web interactiva. La [documentación original del Hito 1](docs/hito1readme.md) se conserva sin modificaciones.
+> Esta versión amplía los tres microservicios originales del proyecto y sustituye la página estática de acceso a Swagger por una aplicación web interactiva. La [documentación original del Hito 1](hito1readme.md) se conserva sin modificaciones.
 
 ## ¿Qué problema resuelve?
 
@@ -77,7 +77,7 @@ Copy-Item .env.example .env
 notepad .env
 ```
 
-Si ya tenías `.env`, **no lo sobrescribas**: conserva la contraseña existente y añade las nuevas variables mostradas en `.env.example` (ver [migración de una instalación anterior](docs/INSTALACION_Y_MIGRACION.md)).
+Si ya tenías `.env`, **no lo sobrescribas**: conserva la contraseña existente y añade las nuevas variables mostradas en `.env.example` (ver [guía de Docker y persistencia](docker.md)).
 
 **3. Edita `.env`:** reemplaza `change_me_locally` por **la misma contraseña** en `POSTGRES_PASSWORD` y las **cinco** URL de bases de datos (además de la URL heredada `DATABASE_URL`, si la conservas). Sustituye `JWT_SECRET` e `INTERNAL_API_KEY` por **dos cadenas largas, distintas y aleatorias**. Puedes generarlas con Python:
 
@@ -113,7 +113,7 @@ docker compose down
 
 **No ejecutes `docker compose down -v`**, ya que eliminaría el volumen de PostgreSQL y sus datos.
 
-La guía completa y la recuperación de vehículos preexistentes están en **[INSTALACION_Y_MIGRACION.md](docs/INSTALACION_Y_MIGRACION.md)**.
+La guía de contenedores y persistencia se encuentra en **[docker.md](docker.md)**. Si ya tenías una instalación previa, conserva el archivo `.env` y los volúmenes de datos antes de actualizar.
 
 ## Desarrollo y pruebas
 
@@ -127,9 +127,9 @@ pip install -r requirements-dev.txt
 python -m pytest -q
 ```
 
-En las verificaciones realizadas para esta entrega, **las pruebas automatizadas de los seis servicios han pasado y también una prueba de integración HTTP entre los seis procesos, usando SQLite local**. Las cinco migraciones se ejecutaron correctamente contra SQLite de prueba. **No se ha ejecutado Docker Compose con PostgreSQL en este entorno**, por lo que ese arranque debe comprobarse en el ordenador de destino.
+**Las pruebas unitarias de los seis servicios han pasado.** En CI se ejecuta una integración end-to-end real con Docker Compose y PostgreSQL desechable. Además, en el Hito 3 se verificó un despliegue en AWS con Docker y PostgreSQL saludables; la instancia del laboratorio fue destruida al finalizar las pruebas. Consulta [las evidencias de IaC](HITO3.md) y [CI](ci.md).
 
-El workflow de GitHub Actions amplía sus matrices de pruebas e imágenes para los nuevos servicios; Ruff y su formato quedan temporalmente en modo *informativo*, mientras se normaliza el estilo de las nuevas incorporaciones.
+El workflow de GitHub Actions comprueba los seis servicios, las imágenes Docker y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**; véase [CI](ci.md).
 
 ## Avisos por correo
 
@@ -148,11 +148,10 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 
 ## Documentación
 
-- [Hito 1 original](docs/hito1readme.md) (se conserva).
-- [Instalación y migración](docs/INSTALACION_Y_MIGRACION.md) — Docker, `.env` y datos anteriores.
-- [Funcionalidades y decisiones técnicas añadidas](docs/NUEVAS_FUNCIONALIDADES.md).
-- [Inventario completo de archivos nuevos y modificados](docs/INVENTARIO_CAMBIOS.md).
-- [Guía de pruebas del proyecto original](docs/testing.md) y documentación `docs/` previa.
+- [README del Hito 1](hito1readme.md) y [README del Hito 2](readme_hito2.md): versiones anteriores conservadas.
+- [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 3.
+- [Memoria del Hito 3 con capturas](HITO3.md): IaC, reconciliación y teardown.
+- [Docker y persistencia](docker.md), [API REST y Swagger](API_REST_SWAGGER.md), [administración](ADMINISTRACION.md), [pruebas](testing.md) y [CI](ci.md).
 
 **Repositorio:** https://github.com/MercheLorenzo/MiGaraje
 

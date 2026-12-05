@@ -1,22 +1,22 @@
-# Evidencias reales del Hito 3
+# Evidencias del Hito 3 — índices de resultados reales
 
-**No son resultados ejecutados ni capturas de ejemplo.** Rellenar tras operar en la cuenta cloud propia.
+**Estado: pruebas realizadas y documentadas.** Los resultados y capturas no se guardan duplicados en esta subcarpeta, sino en una ubicación única para evitar inconsistencias:
 
-Colocar aquí imágenes PNG de la consola de AWS y las trazas de Terraform **revisadas para no incluir credenciales, nombres de cuentas privadas ni contenido sensible del estado**.
+- **[Memoria oficial del Hito 3 (issues #22–#27)](../../../../docs/HITO3.md)** — relato completo de Terraform, AWS, S3, drift, reconciliación y teardown.
+- **[Capturas reales del Hito 3](../../../../docs/evidencias_hito3/)** — 28 imágenes de la sesión y la consola AWS; 27 están referenciadas directamente en la memoria.
+- **[Bitácora de experimentos](observaciones.md)** — trazas resumidas de los resultados observados.
 
-Propuesta de nombres:
+## Índice rápido
 
-1. `01-terraform-validate.png` — validación local.
-2. `02-apply-inicial.png` — creación de recursos.
-3. `03-aws-ec2-antes.png` — etiqueta `DriftDemo=terraform-managed`.
-4. `04-aws-drift-manual.png` — edición manual de esa etiqueta a `modificado-manualmente`.
-5. `05-plan-drift.png` — diferencia detectada por `terraform plan`.
-6. `06-apply-reconcile.png` — corrección aplicada.
-7. `07-aws-ec2-despues.png` — etiqueta restaurada.
-8. `08-locking.png` — bloqueo real del backend S3.
-9. `09-destroy.png` — `Destroy complete!`.
-10. `10-sin-recursos.png` — comprobación en AWS de recursos gestionados eliminados.
+| Experimento | Capturas destacadas |
+|---|---|
+| `terraform validate` y primer `apply` | `terraform_validate.png`, `evidencia_20added.png` |
+| Red, seguridad y cómputo | `vpc.png`, `rutas_public.png`, `rutas_private.png`, `reglas_entrada.png`, `db_volume.png` |
+| Docker, PostgreSQL, acceso SSM | `compose_healthy.png`, `curl_pagina.png`, `migaraje_18081.png` |
+| Seguridad y locking S3 | `control_versiones_bucket.png`, `bloquear_acceso_publico_bucket.png`, `cifrado.png`, `lock_bloqueado.png` |
+| Drift y reconciliación | `etiquetas.png`, `evidencia_drift.png`, `update_drift.png`, `nodrift.png` |
+| Parada y teardown | `compose_down.png`, `20toDestroy.png`, `20destroyed.png`, `vacio.png`, `no_resultados.png` |
 
-Guardar extractos saneados de la salida en `observaciones.md` (plantilla inferior) y anotar la fecha exacta, zona, identificadores anonimizados si procede, y qué demuestra cada figura.
+**Resultado:** `terraform destroy` eliminó 20 recursos, y las consultas posteriores no encontraron la VPC, EBS ni SG del laboratorio. El **bucket S3 privado** se conserva fuera de ese estado Terraform para los hitos 4–5.
 
-**No versionar** archivos `.tfstate`, `.tfplan`, `.env`, claves, `backend.hcl` ni `terraform.tfvars`.
+No se deben versionar `.env`, `backend.hcl`, `*.tfvars`, `*.tfstate`, planes binarios ni credenciales. Antes de publicar capturas en repositorios públicos, revisar los metadatos personales visibles.

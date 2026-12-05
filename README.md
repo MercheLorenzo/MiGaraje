@@ -1,491 +1,212 @@
 # MiGaraje — Gestión inteligente del mantenimiento de vehículos
 
-[![CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
+[![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
 [![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
-![Docker](https://img.shields.io/badge/Docker-passing-2496ED?logo=docker&logoColor=white)
-![GHCR](https://img.shields.io/badge/GHCR-published-181717?logo=github&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-used-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E?logo=amazonwebservices&logoColor=white)
 
-> Si quieres consultar el README entregado originalmente para el Hito 1, puedes acceder a él [aquí](docs/hito1readme.md).
+> **Versiones anteriores para evaluación:** [README del Hito 1](docs/hito1readme.md) · [README del Hito 2](docs/readme_hito2.md). Esta portada describe la versión del **Hito 3**. Se conservan las entregas previas para facilitar su revisión por la profesora.
 
 <p align="center">
-  <img src="MiGaraje.png" alt="Logo de MiGaraje" width="200">
+  <img src="MiGaraje.png" alt="Logo de MiGaraje" width="190">
 </p>
 
 **Autora:** Mercedes Lorenzo Aragón  
 **Asignatura:** Cloud Computing: Fundamentos e Infraestructuras  
 **Titulación:** Máster Universitario en Ingeniería Informática  
-**Curso académico:** 2026-2027  
-**Universidad:** Universidad de Granada (UGR)
-
----
+**Curso:** 2026–2027 · **Universidad:** Universidad de Granada (UGR)
 
 ## Índice
 
-1. [Descripción del proyecto](#1-descripción-del-proyecto)
-2. [Funcionalidades y alcance](#2-funcionalidades-y-alcance)
-3. [Arquitectura Cloud Native](#3-arquitectura-cloud-native)
-4. [Tecnologías utilizadas](#4-tecnologías-utilizadas)
-5. [Contenerización y orquestación](#5-contenerización-y-orquestación)
-6. [Configuración y ejecución local](#6-configuración-y-ejecución-local)
-7. [Pruebas y validación](#7-pruebas-y-validación)
-8. [Integración continua y publicación de imágenes](#8-integración-continua-y-publicación-de-imágenes)
-9. [Documentación adicional](#9-documentación-adicional)
-10. [Evolución del proyecto](#10-evolución-del-proyecto)
-11. [Referencias](#11-referencias)
+1. [Descripción y evolución](#1-descripción-y-evolución)
+2. [Funcionalidades de MiGaraje](#2-funcionalidades-de-migaraje)
+3. [Arquitectura de microservicios](#3-arquitectura-de-microservicios)
+4. [API REST y permisos](#4-api-rest-y-permisos)
+5. [Tecnologías y ejecución local](#5-tecnologías-y-ejecución-local)
+6. [Hito 3: infraestructura como código en AWS](#6-hito-3-infraestructura-como-código-en-aws)
+7. [Verificación e integración continua](#7-verificación-e-integración-continua)
+8. [Documentación y referencias](#8-documentación-y-referencias)
 
 ---
 
-## 1. Descripción del proyecto
+## 1. Descripción y evolución
 
-**MiGaraje** es una aplicación web cloud-native destinada a facilitar la gestión de vehículos personales y la planificación de sus mantenimientos.
+**MiGaraje** centraliza los vehículos personales, sus mantenimientos, el historial y los costes de intervención, las reglas de revisiones futuras y las notificaciones. Se desarrolla con una arquitectura **cloud native**, seis microservicios Python/FastAPI, interfaz web adaptable y PostgreSQL.
 
-El mantenimiento de un vehículo implica realizar numerosas tareas a lo largo de su vida útil: cambios de aceite y filtros, revisiones de frenos y neumáticos, sustitución de líquidos, inspecciones técnicas periódicas (ITV) y reparaciones de distinta naturaleza.
+La evolución se documenta sin sobrescribir las entregas anteriores:
 
-Habitualmente, esta información se encuentra dispersa entre facturas, notas, hojas de cálculo y recordatorios independientes. Esta situación dificulta consultar el historial completo de un vehículo, recordar las próximas revisiones y controlar los gastos asociados a su mantenimiento.
+| Entrega | Alcance | Documentación histórica |
+|---|---|---|
+| **Hito 1** | Definición del problema, requisitos y arquitectura inicial | [README Hito 1](docs/hito1readme.md) |
+| **Hito 2** | Microservicios iniciales, Docker Compose, pruebas y CI/GHCR | [README Hito 2 (versión conservada de `main`)](docs/readme_hito2.md) |
+| **Hito 3** | Terraform en AWS, estado remoto S3, drift, reconciliación y `destroy` | [Memoria Hito 3 con capturas](docs/HITO3.md) · [Guía técnica Terraform](infra/terraform/aws/README.md) |
 
-MiGaraje propone centralizar esta información en una aplicación que permita registrar vehículos, almacenar sus intervenciones y planificar las tareas de mantenimiento.
+**Estado actual de la nube:** la infraestructura temporal desplegada para el Hito 3 fue **destruida controladamente** tras las pruebas (`20 destroyed`). La instancia EC2 y el volumen EBS de laboratorio ya no están activos. Se mantiene **únicamente el bucket privado S3 del backend**, fuera de esos 20 recursos, para reutilizarlo en los hitos siguientes. En consecuencia, no se ofrece ahora una URL pública de AWS: la demostración puede reproducirse mediante Terraform.
 
-El proyecto se desarrolla mediante una **arquitectura basada en microservicios independientes**, utilizando APIs REST, contenedores Docker y PostgreSQL. Su diseño está orientado a aplicar los principios de Cloud Computing y facilitar su posterior despliegue en una infraestructura cloud.
+## 2. Funcionalidades de MiGaraje
 
-### 1.1. Objetivos
-
-Los principales objetivos del proyecto son:
-
-- Facilitar la gestión de uno o varios vehículos personales.
-- Mantener un historial de reparaciones y operaciones de mantenimiento.
-- Planificar tareas periódicas según fechas y kilometraje.
-- Detectar tareas próximas a vencer o que ya han superado su plazo.
-- Registrar los gastos asociados a cada vehículo.
-- Desarrollar una arquitectura distribuida mediante microservicios.
-- Contenerizar los componentes y proporcionar un entorno local reproducible.
-- Automatizar la validación del código y la construcción y publicación de imágenes Docker.
-
-## 2. Funcionalidades y alcance
-
-MiGaraje contempla las siguientes áreas funcionales:
-
-| Área | Descripción |
+| Área | Funcionalidad implementada |
 |---|---|
-| Gestión de vehículos | Registro, consulta, modificación y eliminación de vehículos. |
-| Mantenimientos | Registro de reparaciones e intervenciones realizadas. |
-| Planificación | Definición de reglas y generación de tareas de mantenimiento. |
-| Historial | Consulta de las intervenciones asociadas a cada vehículo. |
-| Gastos | Registro de los costes relacionados con los mantenimientos. |
+| **Usuarios** | Registro, inicio de sesión con JWT, perfil y cambio de contraseña con invalidación de sesiones anteriores |
+| **Vehículos** | Alta, listado, edición, borrado, kilometraje, atributos y notas; datos aislados por propietario |
+| **Mantenimientos** | Historial de intervenciones, fechas, taller, piezas, costes de material y mano de obra |
+| **Planificación** | Reglas por días, meses o kilómetros; creación y finalización de tareas; clasificación por vencimiento |
+| **Estadísticas** | Resúmenes, gastos mensuales, categorías y comparativas por vehículo |
+| **Notificaciones** | Avisos internos, estado leído/no leído, preferencias y correo opcional mediante SMTP |
+| **Frontend** | Aplicación responsive con modos claro/oscuro, vistas de vehículos, tareas, histórico, calendario y estadísticas |
+| **Administración** | Panel **solo lectura** para cuentas con rol `admin`: usuarios, vehículos por propietario, mantenimientos y estadísticas globales; filtros y acceso restringido por RBAC |
+| **Exportaciones** | Descargas locales CSV, JSON e ICS donde corresponda |
 
-La implementación se realiza de forma progresiva. Actualmente, el proyecto dispone de los tres primeros microservicios backend y de una página web estática que presenta la aplicación y permite acceder a la documentación interactiva de sus APIs.
+El panel administrativo **no permite modificar ni eliminar los registros de otros usuarios**. Sus permisos se comprueban en el gateway. Véase [Administración](docs/ADMINISTRACION.md).
 
-La interfaz gráfica todavía no implementa todas las operaciones de gestión funcionales. Estas operaciones se exponen a través de las APIs REST y pueden probarse mediante Swagger UI.
+## 3. Arquitectura de microservicios
 
-## 3. Arquitectura Cloud Native
+| Componente | Puerto | Responsabilidad |
+|---|---:|---|
+| `vehicles-service` | 8000 | CRUD de vehículos |
+| `maintenance-service` | 8001 | Intervenciones e historial de gastos |
+| `maintenance-planning-service` | 8002 | Reglas, tareas y vencimientos |
+| `statistics-service` | 8003 | Consultas y agregaciones estadísticas |
+| `notifications-service` | 8004 | Avisos y preferencias; correo opcional |
+| `gateway-service` | 8090 | Autenticación JWT, autorización, propiedad de recursos y API pública |
+| `frontend` | 8080 | Interfaz de desarrollo |
+| `frontend-production` | 8081 | Interfaz publicada localmente por Nginx |
+| `db` | 5432 | PostgreSQL 17; cinco bases de datos lógicas |
 
-MiGaraje sigue una arquitectura de microservicios en la que cada servicio mantiene una responsabilidad funcional diferenciada y puede construirse y ejecutarse de manera independiente.
-
-### 3.1. Componentes principales
-
-| Componente | Responsabilidad | Puerto |
-|---|---|---:|
-| Frontend | Página web y acceso a las APIs. | 8080 / 8081 |
-| Vehicles Service | Gestión de vehículos. | 8000 |
-| Maintenance Service | Gestión de intervenciones y mantenimientos. | 8001 |
-| Maintenance Planning Service | Reglas y tareas de planificación. | 8002 |
-| PostgreSQL | Persistencia de los datos de los microservicios. | 5432 |
-
-Los tres microservicios backend están desarrollados con FastAPI y exponen sus operaciones mediante APIs REST.
-
-Aunque los tres microservicios utilizan una misma instancia de PostgreSQL, cada uno dispone de una base de datos independiente: `migaraje_vehicles`, `migaraje_maintenance` y `migaraje_planning`. Esta separación lógica permite mantener la propiedad de los datos y las responsabilidades de cada servicio sin necesidad de desplegar una instancia de PostgreSQL por microservicio.
-
-### 3.2. Comunicación entre componentes
-
-La comunicación entre los contenedores backend se realiza mediante una red interna de Docker Compose. Los servicios utilizan los nombres de los contenedores definidos en la configuración para localizarse entre sí.
-
-El frontend se ejecuta de forma independiente y puede acceder a las APIs mediante las direcciones publicadas en el equipo anfitrión.
-
-Los microservicios incorporan middleware CORS para permitir las peticiones desde los dos orígenes locales del frontend:
-
-- `http://localhost:8080`
-- `http://localhost:8081`
-
-### 3.3. Persistencia
-
-PostgreSQL 17 se ejecuta en un contenedor independiente y proporciona una instancia compartida por los tres microservicios backend. Cada servicio utiliza su propia base de datos lógica, evitando compartir directamente sus tablas y manteniendo la separación de responsabilidades.
-
-Los datos se almacenan en el volumen persistente `postgres_data`, de manera que no dependen del ciclo de vida del contenedor.
-
-La inicialización de las tres bases de datos se realiza mediante el servicio auxiliar `db-init`, que comprueba cuáles existen y crea únicamente las que faltan. Posteriormente, los servicios auxiliares de migraciones aplican los cambios de esquema correspondientes a cada microservicio mediante Alembic.
-
-### 3.4. Diagrama de arquitectura
+El navegador se comunica principalmente con el **Gateway** a través de `/api/`. Los microservicios de negocio se comunican mediante la red de Docker y una clave interna, sin exponerla al navegador. El gateway aplica permisos a cada usuario y a la administración. Las bases de datos lógicas (`migaraje_vehicles`, `migaraje_maintenance`, `migaraje_planning`, `migaraje_gateway` y `migaraje_notifications`) comparten un PostgreSQL pero separan la persistencia por contexto.
 
 ```mermaid
-flowchart TB
-    U[Usuario / Navegador]
-
-    subgraph Frontend
-        FD[Frontend desarrollo<br/>Node.js + live-server<br/>8080]
-        FP[Frontend producción<br/>Nginx<br/>8081]
-    end
-
-    subgraph Backend
-        V[Vehicles Service<br/>FastAPI<br/>8000]
-        M[Maintenance Service<br/>FastAPI<br/>8001]
-        P[Maintenance Planning Service<br/>FastAPI<br/>8002]
-    end
-
-    subgraph Persistence
-        DB[(PostgreSQL 17<br/>Volumen persistente)]
-        INIT[Inicialización de bases de datos]
-        MIG[Aplicación de migraciones]
-    end
-
-    U --> FD
-    U --> FP
-    U --> V
-    U --> M
-    U --> P
-
-    V --> DB
-    M --> DB
-    P --> DB
-
-    INIT --> DB
-    MIG --> DB
-
-    M -. Consulta de vehículos .-> V
-    P -. Consulta de vehículos .-> V
+flowchart TD
+  U[Usuario / Administrador] --> F[Frontend HTML, CSS y JavaScript]
+  F --> G[API Gateway: JWT + RBAC]
+  G --> V[Vehículos]
+  G --> M[Mantenimientos]
+  G --> P[Planificación]
+  G --> S[Estadísticas]
+  G --> N[Notificaciones]
+  V --> DB[(PostgreSQL 17)]
+  M --> DB
+  P --> DB
+  G --> DB
+  N --> DB
+  S --> V
+  S --> M
 ```
 
-El diagrama representa la organización lógica de los componentes. Docker Compose coordina su ejecución y establece las dependencias necesarias para el arranque.
+La arquitectura real, variables, Dockerfiles, migraciones Alembic y pruebas están descritos en [Docker](docs/docker.md), [API REST](docs/API_REST_SWAGGER.md) y [documentación general](docs/README.md).
 
-## 4. Tecnologías utilizadas
+## 4. API REST y permisos
 
-| Tecnología | Utilización |
+**Puntos de acceso locales:** frontend `http://localhost:8081` y Swagger del gateway `http://localhost:8090/docs`. Swagger permite registrar una cuenta, obtener un token JWT y probar las rutas protegidas. La API principal expone:
+
+| Grupo | Rutas principales del gateway |
 |---|---|
-| Python 3.12 | Lenguaje de programación de los microservicios. |
-| FastAPI | Desarrollo de las APIs REST. |
-| Pydantic | Validación y gestión de datos. |
-| SQLAlchemy | Acceso y gestión de la persistencia. |
-| PostgreSQL 17 | Sistema gestor de bases de datos. |
-| Alembic | Gestión de migraciones de base de datos. |
-| HTML y CSS | Desarrollo de la interfaz web. |
-| Node.js 22 Alpine | Entorno de desarrollo del frontend. |
-| Nginx Alpine | Servidor web del frontend de producción. |
-| Docker | Construcción y ejecución de contenedores. |
-| Docker Compose | Orquestación del entorno local. |
-| Git y GitHub | Control de versiones y gestión del proyecto. |
-| GitHub Actions | Automatización de integración continua. |
-| Ruff | Análisis estático y formato del código Python. |
-| pytest | Ejecución de pruebas automatizadas. |
-| Hadolint | Análisis de los Dockerfiles. |
-| GitHub Container Registry | Almacenamiento y distribución de imágenes Docker. |
+| Autenticación | `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/auth/me`, `POST /api/auth/change-password` |
+| Vehículos | `GET/POST /api/vehicles`, `GET/PUT/DELETE /api/vehicles/{vehicle_id}` |
+| Mantenimientos | `GET/POST /api/maintenances`, `GET/PUT/DELETE /api/maintenances/{record_id}` |
+| Reglas | `GET/POST /api/rules`, `GET/PUT/DELETE /api/rules/{record_id}`, `POST /api/rules/{rule_id}/generate` |
+| Tareas | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{record_id}`, `PATCH /api/tasks/{task_id}/complete` |
+| Estadísticas | `GET /api/statistics/summary`, `/monthly`, `/categories`, `/comparison`, `/vehicles/{vehicle_id}` |
+| Notificaciones | `GET /api/notifications`, `POST /api/notifications/scan`, `GET/PUT /api/notifications/preferences`, `PATCH /api/notifications/{notification_id}/read`, `POST /api/notifications/test` |
+| **Administración (rol admin)** | `GET /api/admin/overview`, `/users`, `/vehicles`, `/maintenances` |
+| Estado | `GET /health/live`, `GET /health/ready` |
 
-## 5. Contenerización y orquestación
+Las operaciones de administración exigen el rol `admin`; una cuenta normal recibe `403`. Los usuarios ordinarios solo acceden a vehículos y registros autorizados. Para el catálogo completo de parámetros y ejemplos, consulta [API REST y Swagger](docs/API_REST_SWAGGER.md).
 
-Los componentes de MiGaraje se empaquetan en imágenes Docker independientes.
+## 5. Tecnologías y ejecución local
 
-Los tres microservicios backend utilizan Dockerfiles con construcción multi-stage, separación entre dependencias y código fuente y ejecución mediante un usuario sin privilegios.
+**Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX y JWT; HTML/CSS/JavaScript, Nginx y Node.js; Docker y Docker Compose; Git/GitHub, GitHub Actions, GHCR, pytest, Ruff y Hadolint. Para IaC se utiliza **Terraform 1.17.2** con el proveedor AWS 5.x y **AWS CLI v2**.
 
-El frontend dispone de dos objetivos de construcción:
-
-- **Development:** utiliza Node.js y `live-server`, con montaje del código local para facilitar el desarrollo.
-- **Production:** utiliza Nginx para servir los archivos estáticos sin incorporar herramientas de desarrollo.
-
-La configuración del frontend, las URLs de acceso, los puertos y los detalles de comunicación con las APIs se describen en [**docs/frontend.md**](docs/frontend.md).
-
-Docker Compose coordina los contenedores, sus variables de entorno, las redes internas, los puertos publicados, las comprobaciones de salud y los volúmenes persistentes.
-
-### 5.1. Construcción de imágenes Docker
-
-Cada componente dispone de su propia configuración de construcción, lo que permite generar imágenes independientes y mantener la separación entre los servicios.
-
-Los tres microservicios backend utilizan Dockerfiles con construcción multi-stage (*multi-stage builds*). Este enfoque permite separar las etapas necesarias para preparar la aplicación de la imagen final de ejecución, evitando incorporar herramientas y dependencias innecesarias en producción.
-
-Se aplican distintas buenas prácticas de contenerización:
-
-- Uso de imágenes base ligeras para reducir el tamaño de las imágenes.
-- Separación de las dependencias y del código de la aplicación.
-- Optimización del orden de las instrucciones para favorecer la reutilización de la caché de Docker.
-- Ejecución de los servicios mediante usuarios sin privilegios de administrador (*non-root*).
-- Exposición de los puertos necesarios para cada servicio.
-
-### 5.2. Orquestación mediante Docker Compose
-
-El archivo `compose.yaml` coordina el entorno local completo. Además de los tres microservicios backend, define los dos targets del frontend y los servicios auxiliares de inicialización y migraciones.
-
-La infraestructura utiliza:
-
-- La red interna `migaraje-network` para la comunicación entre contenedores.
-- El volumen nombrado `postgres_data` para conservar los datos de PostgreSQL.
-- El servicio `db-init` para crear las bases de datos lógicas que todavía no existen.
-- Tres servicios de migraciones Alembic, uno por microservicio.
-- Healthchecks y dependencias de arranque para controlar la disponibilidad de los componentes.
-
-La instancia PostgreSQL 17 contiene tres bases de datos independientes: `migaraje_vehicles`, `migaraje_maintenance` y `migaraje_planning`.
-
-La configuración completa de los Dockerfiles y de los servicios de Compose se encuentra en [**docs/docker.md**](docs/docker.md).
-
-## 6. Configuración y ejecución local
-
-### 6.1. Requisitos previos
-
-Para ejecutar el entorno local se necesita:
-
-- Docker Desktop con Docker Compose.
-- Git para clonar el repositorio.
-- Un sistema operativo compatible con Docker.
-
-No es necesario instalar PostgreSQL ni Python en el equipo anfitrión para ejecutar el entorno completo mediante contenedores.
-
-### 6.2. Clonar el repositorio
-
-```bash
-git clone https://github.com/MercheLorenzo/MiGaraje.git
-cd MiGaraje
-```
-
-### 6.3. Configurar las variables de entorno
-
-El proyecto utiliza un archivo `.env` para configurar PostgreSQL y las conexiones de los microservicios.
-
-Crear el archivo local a partir de la plantilla:
+Requisitos locales: Git y Docker Desktop con Docker Compose v2. El despliegue local no necesita que AWS tenga una EC2 activa.
 
 ```powershell
-Copy-Item .env.example .env
-```
-
-Editar `.env` y configurar los valores correspondientes al entorno local.
-
-**Importante:** no se debe sobrescribir un archivo `.env` existente sin conservar previamente su configuración. El archivo contiene credenciales locales y no debe subirse al repositorio.
-
-La plantilla `.env.example` recoge las variables necesarias para configurar el entorno local. Incluye las credenciales de PostgreSQL, las URLs de conexión a las tres bases de datos lógicas y las direcciones internas utilizadas para la comunicación entre microservicios.
-
-Las URLs utilizan los nombres de los servicios definidos en Docker Compose, de forma que los contenedores puedan localizarse a través de la red interna. El archivo `.env.example` contiene valores de ejemplo que deben adaptarse al entorno local, mientras que las credenciales reales se mantienen en el archivo `.env`, excluido del control de versiones.
-
-### 6.4. Construir e iniciar el entorno
-
-Desde la raíz del proyecto:
-
-```bash
+# Desde la raíz del repositorio
+Copy-Item .env.example .env  # Solo si aún no existe .env
+notepad .env
+# Configura contraseñas de PostgreSQL, JWT_SECRET e INTERNAL_API_KEY distintos,
+# sin dejar valores de ejemplo; no subas .env a Git.
 docker compose config --quiet
 docker compose up -d --build
+docker compose ps -a
 ```
 
-El primer comando valida la configuración de Compose. El segundo construye las imágenes necesarias y arranca los servicios definidos.
+Acceso: `http://localhost:8081` (web), `http://localhost:8090/docs` (gateway). Los demás servicios tienen puertos internos o limitados a `127.0.0.1`. Para detener contenedores **sin perder el volumen PostgreSQL**:
 
-### 6.5. Acceso a los componentes
-
-Una vez iniciados los contenedores, los servicios están disponibles en las siguientes direcciones:
-
-| Componente | Dirección |
-|---|---|
-| Frontend de desarrollo | http://localhost:8080 |
-| Frontend de producción | http://localhost:8081 |
-| Vehicles Service - Swagger | http://localhost:8000/docs |
-| Maintenance Service - Swagger | http://localhost:8001/docs |
-| Maintenance Planning Service - Swagger | http://localhost:8002/docs |
-
-### 6.6. Inspección y gestión del entorno
-
-Consultar el estado de los contenedores:
-
-```bash
-docker compose ps
-```
-
-Consultar los registros:
-
-```bash
-docker compose logs -f
-```
-
-Consultar los registros de un servicio concreto:
-
-```bash
-docker compose logs -f vehicles-service
-```
-
-Detener el entorno:
-
-```bash
+```powershell
 docker compose down
 ```
 
-Este último comando detiene y elimina los contenedores y la red creada por Compose, pero conserva los datos almacenados en los volúmenes persistentes.
+No utilices `docker compose down -v` salvo que quieras eliminar deliberadamente la base de datos. Para detalles de arranque, configuración y seguridad, consulta [docs/README.md](docs/README.md) y [.env.example](.env.example).
 
-**No utilizar `docker compose down -v` si se desea conservar la información de PostgreSQL.**
+## 6. Hito 3: infraestructura como código en AWS
 
-## 7. Pruebas y validación
+El [guion oficial de la profesora](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md) exige Terraform modular, red segura, cómputo, persistencia, estado remoto, demostración empírica del **Reconciler Pattern** y **teardown**. Se ha realizado en **AWS Europa (Estocolmo, `eu-north-1`)** dentro del Free Plan. La infraestructura del laboratorio estuvo compuesta por:
 
-MiGaraje incorpora pruebas automatizadas para comprobar el comportamiento de los tres microservicios backend.
+| Recurso o mecanismo | Implementación |
+|---|---|
+| **Red** | VPC `10.42.0.0/16`, subred pública `10.42.10.0/24`, privada aislada `10.42.20.0/24`, Internet Gateway, tablas de rutas y Security Group |
+| **Seguridad** | Cero reglas de entrada por defecto, salida HTTP/HTTPS/DNS, acceso a Ubuntu mediante **AWS Systems Manager (SSM)** sin SSH |
+| **Cómputo** | EC2 `m7i-flex.large`, Ubuntu 24.04, instalación automática por `cloud-init`, Docker Compose |
+| **Persistencia** | Volumen EBS **gp3 de 20 GiB, cifrado**, para Docker y PostgreSQL; volumen raíz también cifrado |
+| **Estado remoto** | Bucket S3 privado con cifrado, versionado y `use_lockfile = true`; credenciales temporales de AWS CLI y ficheros locales excluidos de Git |
+| **Reconciler** | Cambio manual de etiqueta EC2 `DriftDemo`, `terraform plan` detectó la diferencia, `terraform apply` restauró `terraform-managed` |
+| **Bloqueo** | Dos terminales: una operación retuvo el lock y la otra recibió el error esperado de adquisición en S3 |
+| **Teardown** | `terraform destroy`: **20 recursos eliminados**; estado Terraform vacío y verificaciones EC2/EBS/VPC/SG sin recursos del laboratorio |
 
-Las pruebas unitarias y de API utilizan `pytest`, `FastAPI TestClient` y bases de datos SQLite independientes, evitando modificar los datos almacenados en PostgreSQL.
+**El bucket S3 permanece conservado intencionadamente** porque se creó fuera del estado Terraform para reutilizarlo en los siguientes hitos. Su almacenamiento puede consumir créditos, incluso con EC2 eliminada.
 
-Para ejecutar las pruebas de un microservicio, instalar sus dependencias de desarrollo y ejecutar:
+### Evidencia resumida del Reconciler Pattern y el teardown
 
-```bash
-python -m pytest -v
-```
+El resultado real del experimento, sin repetir despliegues AWS, fue:
 
-Para ejecutar las pruebas de forma independiente, es necesario situarse en el directorio de cada microservicio y utilizar su entorno virtual correspondiente:
+1. **Estado deseado:** `terraform apply` creó 20 recursos; la etiqueta EC2 era `DriftDemo=terraform-managed`.
+2. **Drift inducido:** se modificó manualmente en la consola de AWS a `DriftDemo=modificado-manualmente`.
+3. **Observación:** `terraform plan` detectó la discrepancia: `0 to add, 1 to change, 0 to destroy`.
+4. **Reconciliación:** `terraform apply` devolvió la etiqueta a `terraform-managed`; el nuevo `terraform plan` indicó `No changes`.
+5. **Teardown:** `terraform destroy` eliminó 20 recursos; `terraform state list` no devolvió objetos. **S3 quedó fuera de esa destrucción por decisión explícita**.
+
+![Terraform detecta el drift manual de la etiqueta](docs/evidencias_hito3/evidencia_drift.png)
+
+![Terraform restaura el valor deseado de la etiqueta](docs/evidencias_hito3/update_drift.png)
+
+![Terraform destroy: 20 recursos eliminados](docs/evidencias_hito3/20destroyed.png)
+
+La [memoria de evidencias](docs/HITO3.md) presenta las 27 figuras de la práctica, el bloqueo concurrente de S3 y las consultas posteriores de limpieza.
+
+**Documentación y evidencias:** [Memoria completa del Hito 3, issues #22–#27, con 27 figuras](docs/HITO3.md) · [Guía de comandos Terraform](infra/terraform/aws/README.md) · [Bitácora de resultados reales](infra/terraform/aws/evidence/observaciones.md). Las capturas se encuentran en `docs/evidencias_hito3/`.
+
+Para reproducir el aprovisionamiento es necesario configurar AWS CLI y `backend.hcl` localmente, comprobar cuotas y créditos y seguir la guía de Terraform. **No se debe ejecutar `terraform apply` innecesariamente**, ya que crea recursos y consume créditos. Los experimentos anteriores ya están documentados.
+
+## 7. Verificación e integración continua
+
+El repositorio contiene dos workflows: [MiGaraje CI](.github/workflows/ci.yml) y [Terraform Validation](.github/workflows/terraform.yml). En el commit de revisión del Hito 3 se han verificado las comprobaciones siguientes:
+
+- **CI general:** pruebas `pytest` por cada uno de los seis servicios, análisis de Ruff y formato **obligatorios**, Hadolint, construcción de imágenes, comprobación del frontend e integración end-to-end con PostgreSQL en un entorno desechable. La publicación GHCR se ejecuta en `main`, no en ramas `feature/`.
+- **Terraform CI:** `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` y siete pruebas estructurales. La validación no requiere credenciales AWS ni inicia EC2.
+
+Resultados verificables: [CI general verde](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649) y [Terraform Validation verde](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206). Las pruebas del Hito 3 realizadas en AWS constan en la [memoria](docs/HITO3.md), no se ejecutan automáticamente en GitHub Actions para evitar gastos.
+
+Para repetir localmente la revisión de estructura:
 
 ```powershell
-$services = @(
-    "vehicles-service",
-    "maintenance-service",
-    "maintenance-planning-service"
-)
-
-foreach ($service in $services) {
-    Write-Host "`n=== Tests de $service ===" -ForegroundColor Cyan
-
-    Push-Location ".\services\$service"
-
-    try {
-        & ".\.venv\Scripts\python.exe" -m pytest -v
-
-        if ($LASTEXITCODE -ne 0) {
-            Write-Host "Hay tests fallidos en $service" -ForegroundColor Red
-        }
-    }
-    finally {
-        Pop-Location
-    }
-}
+python scripts/test_hito3_structure.py
 ```
 
-En la última ejecución de las pruebas automatizadas se obtuvieron los siguientes resultados:
-
-| Microservicio | Tests superados |
-|---|---:|
-| `vehicles-service` | 17 |
-| `maintenance-service` | 30 |
-| `maintenance-planning-service` | 45 |
-| **Total** | **92** |
-
-Todas las pruebas finalizaron correctamente, sin fallos.
-
-Además de estas pruebas, el proyecto dispone de un script de integración que realiza peticiones HTTP reales contra los servicios desplegados mediante Docker Compose. Su ejecución automatizada se realiza desde el workflow de GitHub Actions.
-
-Estas pruebas verifican la disponibilidad de los servicios, la creación de recursos y la validación de las relaciones entre vehículos, mantenimientos, reglas y tareas.
-
-La documentación detallada de las pruebas está disponible en [**docs/testing.md**](docs/testing.md).
-
-### 7.1. Comprobaciones de salud
-
-Los tres microservicios exponen endpoints de salud:
-
-| Endpoint | Finalidad |
-|---|---|
-| `/health` | Comprobación básica de disponibilidad. |
-| `/health/live` | Comprobación de que el proceso está activo. |
-| `/health/ready` | Comprobación de disponibilidad y conexión con la base de datos. |
-
-Docker Compose incorpora health checks para PostgreSQL, los microservicios y ambos frontends.
-
-Los detalles y comandos de verificación se encuentran en [**docs/health-checks.md**](docs/health-checks.md).
-
-## 8. Integración continua y publicación de imágenes
-
-El proyecto utiliza **GitHub Actions** para automatizar la validación del código y la construcción y publicación de imágenes Docker.
-
-El workflow está definido en:
-
-```text
-.github/workflows/ci.yml
-```
-
-Se ejecuta ante los siguientes eventos:
-
-- `push` a la rama `main`.
-- `pull_request` dirigido a `main`.
-- Ejecución manual mediante `workflow_dispatch`.
-
-El pipeline se organiza en cinco jobs:
-
-| Job | Función |
-|---|---|
-| `test` | Ejecuta Ruff y pytest en los tres microservicios. |
-| `lint-dockerfiles` | Analiza los cuatro Dockerfiles mediante Hadolint. |
-| `build-images` | Construye las cuatro imágenes utilizando el target `production`. |
-| `integration-tests` | Levanta el entorno backend con Docker Compose y ejecuta las pruebas de integración. |
-| `publish-images` | Publica las imágenes de producción en GHCR cuando las validaciones anteriores han finalizado correctamente. |
-
-### 8.1. Publicación en GitHub Container Registry
-
-Las imágenes se publican en **GitHub Container Registry (GHCR)** utilizando el token automático `GITHUB_TOKEN` de GitHub Actions.
-
-Cada imagen se etiqueta con el identificador completo del commit que la ha generado, siguiendo el formato:
-
-```text
-sha-<identificador-del-commit>
-```
-
-Las imágenes publicadas son:
-
-| Componente | Imagen |
-|---|---|
-| Vehicles Service | `ghcr.io/merchelorenzo/migaraje-vehicles-service` |
-| Maintenance Service | `ghcr.io/merchelorenzo/migaraje-maintenance-service` |
-| Maintenance Planning Service | `ghcr.io/merchelorenzo/migaraje-maintenance-planning-service` |
-| Frontend | `ghcr.io/merchelorenzo/migaraje-frontend` |
-
-Ejemplo de descarga de una imagen:
-
-```bash
-docker pull ghcr.io/merchelorenzo/migaraje-vehicles-service:sha-eb36fe05e5f5d1fae6f92f3dd556b8c6629afd80
-```
-
-La publicación está limitada a los cambios enviados a `main` y a las ejecuciones manuales realizadas desde esa rama. Los Pull Requests ejecutan las validaciones, pero no publican imágenes.
-
-### 8.2. Consulta de resultados
-
-La ejecución del workflow correspondiente a la validación del Hito 2 finalizó correctamente, con **16 de 16 jobs superados**.
-
-Puede consultarse el historial de ejecuciones en [GitHub Actions — MiGaraje](https://github.com/MercheLorenzo/MiGaraje/actions).
-
-También se puede consultar el [repositorio de imágenes publicadas en GitHub Packages](https://github.com/MercheLorenzo?tab=packages).
-
-Para obtener más información sobre los jobs, sus herramientas y las validaciones realizadas, consulta [**docs/ci.md**](docs/ci.md).
-
-## 9. Documentación adicional
-
-El repositorio contiene documentación técnica complementaria:
+## 8. Documentación y referencias
 
 | Documento | Contenido |
 |---|---|
-| [`docs/docker.md`](docs/docker.md) | Dockerfiles, construcción multi-stage, optimización de imágenes y Docker Compose. |
-| [`docs/frontend.md`](docs/frontend.md) | Frontend de desarrollo y producción, acceso a las APIs y configuración CORS. |
-| [`docs/health-checks.md`](docs/health-checks.md) | Endpoints de salud y comprobaciones de Docker. |
-| [`docs/testing.md`](docs/testing.md) | Pruebas unitarias, aislamiento y pruebas de integración. |
-| [`docs/ci.md`](docs/ci.md) | GitHub Actions, validaciones y publicación de imágenes en GHCR. |
+| [README Hito 1](docs/hito1readme.md) | Entrega histórica inicial |
+| [README Hito 2](docs/readme_hito2.md) | Snapshot del README principal de `main` antes del Hito 3 |
+| [HITO3.md](docs/HITO3.md) | Memoria de IaC, reconciliación, bloqueo y teardown con capturas |
+| [Terraform README](infra/terraform/aws/README.md) | Instalación, backend, `plan`, `apply`, experimentos y destrucción |
+| [API REST y Swagger](docs/API_REST_SWAGGER.md) | Contrato del Gateway, rutas y pruebas |
+| [Panel de administración](docs/ADMINISTRACION.md) | Modelo de roles, seguridad y uso |
+| [Documentación general](docs/README.md) | Arquitectura y guía de ejecución |
+| [Contenedores](docs/docker.md) · [CI](docs/ci.md) · [Pruebas](docs/testing.md) | Documentación técnica complementaria |
 
-## 10. Evolución del proyecto
-
-El desarrollo de MiGaraje se organiza en cinco hitos progresivos dentro de la asignatura Cloud Computing, que permiten evolucionar desde la definición inicial de la aplicación hasta su despliegue, operación y evaluación final.
-
-- ✅ **Hito 1 — Definición del proyecto, modelo de negocio y arquitectura de referencia:** definición del problema, funcionalidades, propuesta de valor y diseño inicial de la arquitectura.
-- ✅ **Hito 2 — Empaquetado Cloud Native, entorno local e integración continua:** contenerización de los componentes, orquestación mediante Docker Compose, pruebas automatizadas y publicación de imágenes en GHCR.
-- 🔵 **Hito 3 — Infraestructura como código y patrón reconciliador:** incorporación de mecanismos para definir y gestionar la infraestructura mediante código y verificar el patrón reconciliador.
-- ⏳ **Hito 4 — Despliegue continuo, reconciliación automatizada y seguridad:** evolución del proceso de despliegue, automatización de la convergencia del sistema hacia el estado deseado e incorporación de aspectos de seguridad.
-- ⏳ **Hito 5 — Observabilidad, pruebas de carga y release final:** incorporación de mecanismos de observabilidad, evaluación del comportamiento de la aplicación mediante pruebas de carga y preparación de la versión final del proyecto.
-
-> **Estado actual:** Hitos 1 y 2 completados. Actualmente, el desarrollo se encuentra en el Hito 3.
-
-La implementación de las funcionalidades y de la infraestructura continuará evolucionando conforme a los objetivos y criterios de evaluación de cada hito.
-
-Las descripciones detalladas de los requisitos de cada entrega se encuentran en el [repositorio docente de la asignatura](https://github.com/cvillalonga/CC-26-27/tree/main/hitos):
-
-- [Hito 1](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito1.md)
-- [Hito 2](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito2.md)
-- [Hito 3](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md)
-- [Hito 4](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md)
-- [Hito 5](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito5.md)
-
-## 11. Referencias
-
-- Mell, P. y Grance, T. (2011). *The NIST Definition of Cloud Computing*. NIST Special Publication 800-145. National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.800-145
-- Liu, F., Tong, J., Mao, J., Bohn, R., Messina, J., Badger, L. y Leaf, D. (2011). *NIST Cloud Computing Reference Architecture*. NIST Special Publication 500-292. National Institute of Standards and Technology. https://doi.org/10.6028/NIST.SP.500-292
-- Villalonga, C. (s. f.). *CC-26-27* [Repositorio docente de GitHub]. GitHub. https://github.com/cvillalonga/CC-26-27/tree/main
+Guiones oficiales: [Hito 1](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito1.md) · [Hito 2](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito2.md) · [Hito 3](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md).

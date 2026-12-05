@@ -386,7 +386,7 @@ Se ha implementado, verificado y posteriormente destruido de forma controlada un
 
 **Próximos hitos:** construir el despliegue continuo desde GitHub Actions y continuar la observabilidad y las pruebas de carga. Para volver a desplegar, será necesario generar un nuevo `terraform plan` y ejecutar `apply` utilizando el backend S3 conservado.
 
-**Evidencia complementaria opcional:** captura de GitHub Actions con el workflow de validación Terraform finalizado correctamente; la definición del workflow existe, pero aquí no se afirma su resultado de ejecución.
+**Validación automática posterior:** se verificó [Terraform Validation en GitHub Actions](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206) con resultado `success` y [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649) también con resultado `success`. Esta comprobación de CI es independiente de las capturas del despliegue AWS del 25 de noviembre de 2026; no se ha redesplegado la infraestructura para validarla.
 
 ---
 
