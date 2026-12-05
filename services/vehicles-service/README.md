@@ -2,6 +2,8 @@
 
 Microservicio de gestión de vehículos de **MiGaraje**, una aplicación cloud-native destinada a facilitar el registro y la gestión de vehículos personales, así como el seguimiento de su mantenimiento.
 
+> **Versión Hito 3 (2026–2027):** este servicio forma parte de una arquitectura de **seis microservicios**. Su API de negocio es **interna** y se protege con `X-Internal-Key` en Docker Compose. Para registrar usuarios y gestionar sus vehículos desde Swagger se utiliza la **[API pública del Gateway](../../docs/API_REST_SWAGGER.md)**, accesible en `http://localhost:8090/docs`.
+
 ## Índice
 
 - [Descripción](#descripción)
@@ -31,6 +33,7 @@ Proporciona una API REST para realizar operaciones sobre los vehículos y persis
 - Eliminar un vehículo.
 - Validar los datos recibidos antes de persistirlos.
 - Comprobar la disponibilidad del servicio y su conexión con la base de datos.
+- Guardar atributos adicionales como tipo de vehículo, combustible, fecha de matriculación, kilometraje, apodo y notas.
 
 Entre las validaciones contempladas se encuentran la matrícula, el año del vehículo y el kilometraje, así como la prevención de matrículas duplicadas.
 
@@ -38,11 +41,11 @@ Entre las validaciones contempladas se encuentran la matrícula, el año del veh
 
 | Tecnología | Finalidad |
 |---|---|
-| Python | Lenguaje de programación. |
+| Python 3.12 | Lenguaje de programación. |
 | FastAPI | Desarrollo de la API REST. |
 | Pydantic | Validación de datos. |
 | SQLAlchemy | Acceso y persistencia de datos mediante ORM. |
-| PostgreSQL | Base de datos relacional. |
+| PostgreSQL 17 | Base de datos relacional. |
 | Alembic | Gestión versionada de migraciones de la base de datos. |
 | Pytest | Ejecución de pruebas automatizadas. |
 | Ruff | Análisis estático, comprobación de estilo y detección de errores potenciales en el código Python. |
@@ -60,6 +63,15 @@ La aplicación se organiza en capas para separar las responsabilidades:
 - **Persistencia:** conexión e interacción con la base de datos.
 
 La separación en capas facilita el mantenimiento, las pruebas y la evolución independiente del servicio.
+
+### Integración y control de acceso
+
+- El **Gateway** (`gateway-service`) es el punto de entrada público de MiGaraje: autentica con JWT y garantiza que cada persona accede únicamente a sus vehículos.
+- `vehicles-service` mantiene la API REST interna y su propia base lógica, **`migaraje_vehicles`**, dentro de PostgreSQL 17.
+- En el entorno Compose, las solicitudes a rutas de negocio necesitan la cabecera **`X-Internal-Key`** con el valor `INTERNAL_API_KEY`. Los endpoints `/health...` no la requieren.
+- Aunque Compose publique el puerto **`127.0.0.1:8000`** para diagnóstico, el puerto no está expuesto por defecto a otros equipos de la red, y el servicio no debe ofrecerse directamente a Internet.
+
+La comunicación interna se realiza por nombre de servicio (`http://vehicles-service:8000`) en la red Docker. No se debe incorporar `INTERNAL_API_KEY` al frontend ni compartirla en capturas o documentación.
 
 ## Ejecución local
 
@@ -84,7 +96,9 @@ Instalar las dependencias:
 pip install -r requirements.txt
 ```
 
-Configurar la variable de entorno `DATABASE_URL` para que apunte a la base de datos de vehículos. La base de datos debe existir y tener aplicadas las migraciones correspondientes.
+Configurar **`DATABASE_URL`** para que apunte a la base de datos de vehículos. Si se ejecuta fuera de Docker, la aplicación lee variables de entorno o un `.env` situado en el **directorio desde el que se inicia**; el `.env` de la raíz del proyecto no se carga automáticamente al iniciar desde `services/vehicles-service`. Configurar también `INTERNAL_API_KEY` en los entornos que requieran protección de las rutas internas.
+
+La base de datos debe existir y tener aplicadas las migraciones correspondientes. En Docker Compose, el valor de `VEHICLES_DATABASE_URL` del `.env` raíz se transmite al contenedor con el nombre **`DATABASE_URL`**.
 
 Una vez preparada la base de datos, iniciar el servidor:
 
@@ -98,7 +112,7 @@ El servidor estará disponible en `http://localhost:8000`.
 
 ## Ejecución con Docker
 
-MiGaraje utiliza Docker Compose para coordinar sus servicios y la infraestructura necesaria.
+MiGaraje utiliza Docker Compose para coordinar los **seis** microservicios, PostgreSQL, el Gateway y las dos variantes del frontend. El contenedor `db-init` comprueba las bases lógicas y `vehicles-migrations` ejecuta **`alembic upgrade head`** antes del arranque del servicio; no es necesario aplicar las migraciones manualmente después de un arranque correcto de Compose.
 
 Desde el directorio raíz del proyecto:
 
@@ -128,7 +142,7 @@ No se recomienda eliminar volúmenes de datos al detener o reconstruir los conte
 
 ## Acceso a la API
 
-Con el servicio ejecutándose y el puerto publicado en la configuración de Docker Compose, están disponibles las siguientes direcciones:
+Con el servicio ejecutándose y el puerto ligado a `127.0.0.1` por Docker Compose, las siguientes direcciones identifican sus rutas. **Importante:** en el entorno protegido con `INTERNAL_API_KEY`, también `/docs` y `/openapi.json` pueden responder `401` si se consultan directamente sin la cabecera interna. La documentación interactiva recomendada para la profesora es la del **Gateway** (`http://localhost:8090/docs`), que utiliza JWT.
 
 | Recurso | URL | Descripción |
 |---|---|---|
@@ -151,11 +165,11 @@ La API permite realizar las siguientes operaciones sobre los vehículos:
 | `PUT` | `/vehicles/{vehicle_id}` | Actualizar un vehículo. |
 | `DELETE` | `/vehicles/{vehicle_id}` | Eliminar un vehículo. |
 
-Las rutas anteriores describen las operaciones de la API; los parámetros, los códigos de respuesta y los esquemas concretos pueden consultarse en `/docs`.
+Las rutas de negocio requieren `X-Internal-Key` cuando el servicio tiene configurada `INTERNAL_API_KEY`. Su equivalente **público y autorizado por propietario** se expone como `/api/vehicles` y `/api/vehicles/{vehicle_id}` a través del Gateway. Los parámetros, cuerpos de solicitud y esquemas de esas operaciones se pueden consultar en [Swagger del Gateway](../../docs/API_REST_SWAGGER.md) sin revelar la clave interna.
 
 ## Base de datos y migraciones
 
-Este microservicio utiliza PostgreSQL para almacenar los vehículos. La configuración de conexión se realiza mediante la variable de entorno `DATABASE_URL`.
+Este microservicio utiliza PostgreSQL 17 y la base lógica `migaraje_vehicles` para almacenar los vehículos. La conexión de la aplicación se configura mediante `DATABASE_URL` (en Compose procede de `VEHICLES_DATABASE_URL` del `.env` raíz). La instancia PostgreSQL y el volumen nombrado `postgres_data` se comparten físicamente con los demás servicios que requieren persistencia, pero cada servicio tiene su base lógica.
 
 Este microservicio utiliza [Alembic](https://alembic.sqlalchemy.org/) para gestionar los cambios en el esquema de la base de datos y mantener un historial de las migraciones aplicadas.
 
@@ -165,7 +179,7 @@ Alembic permite versionar los cambios del esquema de la base de datos y aplicar 
 
 Para inicializar la base de datos en un entorno nuevo, sigue estos pasos:
 
-1. Configurar la variable de entorno `DATABASE_URL` en el archivo `.env` del servicio, indicando la URL de conexión a la base de datos correspondiente.
+1. Configurar `DATABASE_URL` en el entorno de ejecución o en un `.env` local del servicio, indicando la URL de la base `migaraje_vehicles`. Si se utiliza el `compose.yaml` de la raíz, el contenedor `vehicles-migrations` realiza estos pasos automáticamente.
 
 2. Instalar las dependencias:
 
@@ -241,7 +255,7 @@ python -m pytest -v
 
 Las pruebas de migraciones verifican que una base de datos nueva puede inicializarse mediante Alembic sin depender de la base de datos de desarrollo.
 
-El servicio cuenta con **17 pruebas automatizadas que pasan correctamente** en la última ejecución documentada.
+La suite se ejecuta también en **GitHub Actions**, junto con `ruff check .` y `ruff format --check .`. Los totales de pruebas pueden variar al incorporar casos nuevos; el resultado vigente debe comprobarse en el [workflow CI](../../.github/workflows/ci.yml) y en [la documentación de pruebas](../../docs/testing.md).
 
 ## Calidad del código
 
@@ -266,3 +280,8 @@ ruff format .
 ```
 
 Estas comprobaciones complementan las pruebas automatizadas y ayudan a mantener la calidad y legibilidad del código.
+## Documentación relacionada
+
+- [API pública REST y Swagger del Gateway](../../docs/API_REST_SWAGGER.md).
+- [Docker Compose, puertos y persistencia](../../docs/docker.md).
+- [Pruebas automatizadas y CI](../../docs/testing.md).

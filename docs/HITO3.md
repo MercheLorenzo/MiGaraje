@@ -83,7 +83,9 @@ La rama `feature/hito3-terraform` se publicó en GitHub antes de desplegar para 
 
 ### 3.2. Integración continua
 
-Se añadió `.github/workflows/terraform.yml`, que define un trabajo de validación con `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` y `scripts/test_hito3_structure.py`, sin desplegar infraestructura ni usar claves AWS en el workflow. **Se acredita la presencia y finalidad del workflow en el repositorio, no una ejecución verde de GitHub Actions, cuya captura no se ha aportado.**
+Se añadió `.github/workflows/terraform.yml`, que valida el formato con `terraform fmt -check -recursive`, inicializa proveedores sin conectar el backend S3 (`terraform init -backend=false -input=false -no-color`), ejecuta `terraform validate -no-color` y comprueba la estructura con `python ../../../scripts/test_hito3_structure.py`. Este workflow **no ejecuta** `terraform plan`, `apply` ni `destroy`, por lo que no despliega recursos AWS ni necesita credenciales del proveedor para esas comprobaciones.
+
+La validación automática está **acreditada mediante las ejecuciones satisfactorias de GitHub Actions** del 5 de diciembre de 2026: [Terraform Validation, ejecución 47514609206](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206) y [MiGaraje CI, ejecución 47514819649](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649). No se aporta una captura específica del panel de Actions en esta memoria, pero los resultados y registros están disponibles en los enlaces. Son comprobaciones posteriores e independientes de las capturas del despliegue y de la reconciliación AWS del 25 de noviembre de 2026.
 
 **Evidencias:** `terraform_validate.png` y `evidencia_20added.png` (resultado posterior del aprovisionamiento).
 
@@ -131,7 +133,7 @@ Terraform creó **20 recursos** en el primer `apply` y devolvió los identificad
 
 ### 5.2. Despliegue automático con Docker Compose
 
-El arranque automatizado instaló Docker, clonó el repositorio y ejecutó las migraciones antes de iniciar PostgreSQL 17, Nginx y los seis servicios FastAPI: vehículos, mantenimiento, planificación, estadísticas, notificaciones y gateway. En la comprobación de `sudo docker compose ps -a`, los servicios persistentes constan como **`Up (healthy)`** y las tareas de inicialización/migración como **`Exited (0)`**, que es el resultado esperado para trabajos de ejecución única.
+El arranque automatizado instaló Docker, clonó el repositorio y ejecutó Docker Compose. Este puso en marcha **PostgreSQL 17 primero**; después, el servicio `db-init` creó las bases de datos lógicas que faltaban y los contenedores de Alembic aplicaron sus migraciones. Una vez satisfechas las dependencias y las comprobaciones de salud, arrancaron los seis servicios FastAPI (vehículos, mantenimiento, planificación, estadísticas, notificaciones y gateway) y el frontend Nginx de producción. En la comprobación de `sudo docker compose ps -a`, los servicios persistentes constan como **`Up (healthy)`** y las tareas de inicialización/migración como **`Exited (0)`**, que es el resultado esperado para trabajos de ejecución única.
 
 **Figura 9.** Contenedores de MiGaraje y resultado de las migraciones.
 

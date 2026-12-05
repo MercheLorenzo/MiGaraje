@@ -1,36 +1,66 @@
 flowchart TB
-    U["Usuario"]
-    WEB["Cliente web"]
-    GW["Entrada HTTP / API Gateway"]
+    %% Arquitectura implementada de MiGaraje en el Hito 3 (2026-2027).
+    %% El diagrama inicial previsto en el Hito 1 se conserva en docs/hito1readme.md.
 
-    subgraph CLOUD["Infraestructura cloud"]
-        VEH["Servicio de vehículos e historial"]
-        MAIN["Servicio de mantenimiento y planificación"]
-        NOTI["Servicio de notificaciones"]
-        STATS["Servicio de estadísticas"]
+    USER["Navegador / usuario"]
 
-        DB[("PostgreSQL · persistencia inicial")]
-        OBJ[("Almacenamiento de objetos")]
-        MQ[["Cola de mensajes · evolución prevista"]]
-        SCHED["Planificador de tareas"]
+    subgraph COMPOSE["MiGaraje · Docker Compose"]
+        WEB["Frontend de producción: Nginx 8081\nSPA HTML · CSS · JavaScript"]
+        DEV["Frontend de desarrollo: Node.js 8080"]
+        GW["API Gateway FastAPI 8090\nJWT · permisos · panel admin"]
+
+        VEH["Vehicles Service 8000"]
+        MAIN["Maintenance Service 8001"]
+        PLAN["Maintenance Planning Service 8002"]
+        STATS["Statistics Service 8003"]
+        NOTI["Notifications Service 8004\nEscaneo periódico"]
+
+        subgraph PG["PostgreSQL 17 · un servidor, cinco bases lógicas"]
+            DBV[("migaraje_vehicles")]
+            DBM[("migaraje_maintenance")]
+            DBP[("migaraje_planning")]
+            DBG[("migaraje_gateway")]
+            DBN[("migaraje_notifications")]
+        end
     end
 
-    EMAIL["Proveedor de correo electrónico"]
-    CAL["Calendario externo · evolución prevista"]
+    SMTP["Servidor SMTP opcional"]
 
-    U --> WEB
-    WEB -->|"HTTPS / JSON"| GW
-    GW -->|"HTTP / REST"| VEH
-    GW -->|"HTTP / REST"| MAIN
-    GW -->|"HTTP / REST"| STATS
+    USER -->|"HTTP 8081"| WEB
+    USER -.->|"HTTP 8080, desarrollo"| DEV
+    WEB -->|"/api/ · proxy inverso"| GW
+    DEV -.->|"CORS · localhost:8090/api"| GW
 
-    VEH -->|"Datos de vehículos e historial"| DB
-    MAIN -->|"Reglas y vencimientos"| DB
-    STATS -->|"Consultas agregadas"| DB
-    VEH -->|"Fotografías y facturas"| OBJ
+    GW -->|"REST interno"| VEH
+    GW -->|"REST interno"| MAIN
+    GW -->|"REST interno"| PLAN
+    GW -->|"REST interno"| STATS
+    GW -->|"REST interno"| NOTI
 
-    SCHED --> MAIN
-    MAIN -->|"Eventos de aviso"| MQ
-    MQ --> NOTI
-    NOTI -->|"API externa"| EMAIL
-    NOTI -.->|"Integración futura"| CAL
+    VEH --> DBV
+    MAIN --> DBM
+    PLAN --> DBP
+    GW --> DBG
+    NOTI --> DBN
+
+    MAIN -.->|"Consultar vehículos"| VEH
+    PLAN -.->|"Consultar vehículos y kilometraje"| VEH
+    STATS -.->|"Consultar datos"| VEH
+    STATS -.->|"Consultar intervenciones"| MAIN
+    NOTI -.->|"Consultar tareas"| PLAN
+    NOTI -.->|"Consultar usuarios"| GW
+    NOTI -.->|"Consultar kilometraje"| VEH
+    NOTI -.->|"Correo opcional"| SMTP
+
+    subgraph AWS["Hito 3 · infraestructura AWS de laboratorio (ya destruida)"]
+        TF["Terraform · módulos network, compute y storage"]
+        EC2["EC2 Ubuntu · Docker mediante cloud-init"]
+        EBS[("EBS gp3 cifrado · datos Docker y PostgreSQL")]
+    end
+
+    S3[("S3 · backend remoto Terraform\nEstado cifrado y bloqueo de estado")]
+    TF -.->|"Estado remoto"| S3
+    TF -.->|"Aprovisionamiento reproducible"| EC2
+    EC2 -.->|"Instaló la pila Compose"| WEB
+    EC2 -.->|"Directorio de datos Docker"| EBS
+    EBS -.->|"Persistencia de PostgreSQL"| PG

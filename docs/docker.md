@@ -1,230 +1,221 @@
-# Dockerización y optimización de MiGaraje
+# Dockerización, orquestación y optimización de MiGaraje
 
-## 1. Objetivo
+> **Estado del proyecto:** documentación actualizada para la arquitectura de seis microservicios y el Hito 3 de Cloud Computing (curso 2026–2027). La configuración descrita se encuentra en [`compose.yaml`](../compose.yaml), los Dockerfiles de `services/` y [`frontend/Dockerfile`](../frontend/Dockerfile).
 
-MiGaraje utiliza Docker para empaquetar y ejecutar sus microservicios backend en entornos reproducibles. Cada microservicio dispone de su propio `Dockerfile`, lo que permite construir su imagen de forma independiente y mantener separadas sus dependencias y responsabilidades.
+## 1. Objetivo y alcance
 
-El frontend también dispone de un Dockerfile multi-stage con dos objetivos: desarrollo y producción. De esta manera, se utilizan herramientas adecuadas para cada entorno sin incorporar las herramientas de desarrollo a la imagen final de producción.
+MiGaraje utiliza **Docker** para empaquetar seis servicios backend independientes y dos variantes de la aplicación web. **Docker Compose** orquesta su ejecución, las dependencias, las migraciones, la red privada entre contenedores y la persistencia PostgreSQL. Este mismo conjunto de contenedores se utilizó durante la demostración del **Hito 3 en AWS**, en una instancia EC2 aprovisionada con Terraform.
 
-Como parte de la optimización de las imágenes, se han aplicado estrategias de construcción multi-stage, separación de dependencias y código, y ejecución con usuarios sin privilegios en los microservicios backend.
+Los seis microservicios están implementados en **Python 3.12 y FastAPI**:
 
-Docker Compose se utiliza para coordinar los contenedores, configurar sus variables de entorno, publicar los puertos y establecer las dependencias entre servicios.
+| Componente | Puerto interno | Función | Puerto accesible desde el anfitrión con Compose |
+|---|---:|---|---|
+| `vehicles-service` | 8000 | Gestión de vehículos | `127.0.0.1:8000` |
+| `maintenance-service` | 8001 | Intervenciones e historial | `127.0.0.1:8001` |
+| `maintenance-planning-service` | 8002 | Reglas, tareas y vencimientos | `127.0.0.1:8002` |
+| `statistics-service` | 8003 | Consultas estadísticas | No publicado; red interna |
+| `notifications-service` | 8004 | Avisos y preferencias | No publicado; red interna |
+| `gateway-service` | 8090 | API pública, JWT, autorización y administración | `127.0.0.1:8090` |
 
-## 2. Imagen base de los microservicios backend
+Los puertos indicados para el anfitrión están vinculados a **loopback**: se accede a ellos desde el propio equipo, no desde otros equipos de la red por defecto. Los servicios se comunican mediante sus nombres DNS de Compose dentro de `migaraje-network`.
 
-Los tres microservicios utilizan `python:3.12-slim` como imagen base.
+También se ejecutan:
 
-Se ha elegido esta variante porque proporciona el intérprete de Python necesario para ejecutar las aplicaciones FastAPI sin incluir todos los componentes de una imagen completa de Python. Esto permite reducir los componentes innecesarios y mantener una imagen relativamente ligera.
+- `frontend`: aplicación web para desarrollo, puerto `8080`, con Node.js y `live-server`.
+- `frontend-production`: aplicación web para producción, puerto `8081`, con Nginx.
+- `db`: PostgreSQL 17 (puerto `5432` ligado a `127.0.0.1`).
+- `db-init`: preparación de las bases de datos lógicas.
+- Cinco servicios auxiliares de migración: `vehicles-migrations`, `maintenance-migrations`, `planning-migrations`, `gateway-migrations` y `notifications-migrations`.
 
-Además, utilizar la misma versión principal y secundaria de Python en los tres servicios favorece la consistencia del entorno de ejecución.
+## 2. Dockerfiles y construcción de imágenes
 
-Los microservicios son:
+Todos los servicios backend utilizan la imagen base `python:3.12-slim`, ejecutan Uvicorn y **no se ejecutan como root**. No obstante, la construcción no es idéntica en los seis servicios:
 
-- `vehicles-service`
-- `maintenance-service`
-- `maintenance-planning-service`
+| Servicios | Dockerfile | Tipo de construcción | Usuario de ejecución |
+|---|---|---|---|
+| Vehicles, Maintenance, Planning | `services/<servicio>/Dockerfile` | Dos etapas: `builder` y `production` | Usuario `app` (UID 10001) |
+| Gateway, Statistics, Notifications | `services/<servicio>/Dockerfile` | Una etapa `production` | Usuario `migaraje` |
+| Frontend | `frontend/Dockerfile` | Dos objetivos alternativos: `development` y `production` | Depende de la imagen base |
 
-## 3. Construcción multi-stage de los microservicios backend
+### 2.1. Servicios originales: *multi-stage*
 
-Los Dockerfiles utilizan dos etapas principales:
+Los Dockerfiles de **Vehicles**, **Maintenance** y **Maintenance Planning**:
 
-- **`builder`:** instala las dependencias especificadas en `requirements.txt` en un directorio separado.
-- **`production`:** parte de una imagen base limpia e incorpora las dependencias instaladas y los archivos necesarios para ejecutar el microservicio.
+1. Copian `requirements.txt` e instalan dependencias en la etapa `builder`.
+2. En `production`, copian las dependencias preparadas y el código de aplicación.
+3. Incluyen `alembic.ini` y `alembic/` para ejecutar migraciones.
+4. Utilizan `USER 10001:10001` y publican internamente el puerto correspondiente.
 
-En el caso de `maintenance-planning-service`, también se copian los archivos de configuración y migraciones de Alembic que necesita la aplicación.
+La separación de la instalación de dependencias y del código permite aprovechar la caché de capas cuando solo cambia el código Python.
 
-Esta estrategia evita trasladar a la imagen final todo el entorno utilizado durante la preparación de las dependencias y permite distinguir entre la construcción y la ejecución de la aplicación.
+### 2.2. Gateway, Statistics y Notifications
 
-## 4. Optimización de la caché de Docker
+Estos tres Dockerfiles utilizan una **única etapa `production`** basada en `python:3.12-slim`: instalan dependencias, copian la aplicación y crean el usuario sin privilegios `migaraje`. Gateway y Notifications incorporan también sus migraciones Alembic. Statistics no necesita migraciones propias, pues consulta los otros servicios mediante HTTP.
 
-En los microservicios backend, la instalación de dependencias está separada de la copia del código fuente.
+Por tanto, el proyecto aplica *multi-stage* donde está implementado, pero **no debe afirmarse que los seis Dockerfiles backend son multi-stage**.
 
-Primero se copia `requirements.txt` y se instalan las dependencias. Posteriormente, se copia el código de la aplicación.
+### 2.3. Desarrollo y producción del frontend
 
-De esta manera, cuando cambia el código pero no las dependencias, Docker puede reutilizar la capa correspondiente a su instalación, evitando repetir ese paso innecesariamente.
+El Dockerfile del frontend contiene dos objetivos:
 
-Además, las dependencias de ejecución se mantienen en `requirements.txt`, mientras que las dependencias necesarias para las pruebas y el desarrollo se especifican en `requirements-dev.txt`.
+- **`development`**: `node:22-alpine`, `live-server@1.2.2`, con recarga durante el desarrollo; el directorio `frontend/` se monta como volumen desde el anfitrión.
+- **`production`**: `nginx:alpine`; copia `index.html`, `css/`, `js/`, `MiGaraje.png` y `nginx.conf`, pero no incorpora Node.js ni `live-server`.
 
-Esta separación permite distinguir las bibliotecas necesarias para ejecutar los servicios de aquellas utilizadas durante el desarrollo y las pruebas.
+Nginx sirve una aplicación web funcional y actúa también como **proxy inverso de `/api/`** hacia `gateway-service:8090`. El resto de rutas se resuelven desde `index.html` para la navegación de la aplicación.
 
-## 5. Seguridad: usuario sin privilegios
+Para ampliar la configuración del navegador, véase [Frontend](frontend.md).
 
-Las imágenes de producción de los microservicios crean un usuario y un grupo del sistema denominados `app`. Las aplicaciones se ejecutan mediante la instrucción `USER app`, en lugar de hacerlo como usuario `root`.
+## 3. Persistencia y arranque de los servicios
 
-Esta decisión aplica el principio de mínimo privilegio y reduce el impacto potencial de una vulnerabilidad en la aplicación.
+El servicio `db` utiliza **PostgreSQL 17** y conserva sus datos en el volumen nombrado `postgres_data` (montado en `/var/lib/postgresql/data`). Al ejecutar Compose por primera vez:
 
-Los archivos de la aplicación se copian con los permisos y la propiedad correspondientes para que el usuario pueda acceder a ellos durante la ejecución.
+1. PostgreSQL arranca y pasa su prueba de salud `pg_isready`.
+2. `db-init` comprueba y crea, **solo si faltan**, cinco bases de datos lógicas: `migaraje_vehicles`, `migaraje_maintenance`, `migaraje_planning`, `migaraje_gateway` y `migaraje_notifications`.
+3. Los cinco contenedores de migraciones ejecutan `alembic upgrade head` en sus bases correspondientes.
+4. Los servicios backend arrancan respetando las dependencias de Compose y sus comprobaciones de salud.
+5. Los frontends pueden arrancar cuando sus servicios dependientes están disponibles.
 
-## 6. Puertos y comando de inicio del backend
+La configuración también define una base de datos inicial `migaraje` mediante `POSTGRES_DB`; no debe confundirse con las cinco bases lógicas de los servicios. El contenedor `statistics-service` no mantiene una base PostgreSQL propia.
 
-Cada microservicio expone el puerto correspondiente a su aplicación:
+Los contenedores `db-init` y de migración pueden aparecer en `docker compose ps -a` como **`Exited (0)`**: es normal, porque realizan una tarea de inicialización y terminan.
 
-| Microservicio | Puerto |
-|---|---:|
-| `vehicles-service` | 8000 |
-| `maintenance-service` | 8001 |
-| `maintenance-planning-service` | 8002 |
+> **Conservación de datos:** `docker compose down` elimina contenedores y red, pero conserva el volumen `postgres_data`. **No utilices `docker compose down -v` con datos que quieras conservar.** La opción `-v` se utiliza en CI solamente sobre bases de datos desechables.
 
-Los servicios se inician mediante Uvicorn, utilizando `app.main:app` como referencia a la aplicación ASGI y escuchando en `0.0.0.0` para aceptar conexiones desde el entorno de contenedores.
+## 4. Red y controles de acceso
 
-La configuración de publicación de puertos y las variables de entorno se gestionan desde Docker Compose.
+Compose crea la red `migaraje-network` (driver `bridge`) para comunicar los contenedores por sus nombres de servicio. Los backend internos utilizan `INTERNAL_API_KEY` para proteger las operaciones reservadas a la comunicación entre servicios, mientras que el **Gateway** ofrece las rutas REST de usuario bajo `/api/`, con autenticación JWT y comprobaciones de permisos y propiedad.
 
-## 7. Dockerización del frontend
+Puertos y accesos locales relevantes:
 
-El frontend de MiGaraje se encuentra en el directorio `frontend/` y actualmente está compuesto por:
-
-- `index.html`: página principal de la aplicación.
-- `css/style.css`: hoja de estilos.
-- `MiGaraje.png`: logotipo de la aplicación.
-
-Se ha creado un Dockerfile multi-stage que permite construir imágenes independientes para desarrollo y producción.
-
-Ambas etapas sirven el mismo contenido web, pero utilizan servidores y configuraciones diferentes según el objetivo de ejecución.
-
-### 7.1. Etapa de desarrollo
-
-La etapa `development` utiliza `node:22-alpine` e instala `live-server`, un servidor estático que permite visualizar los cambios realizados en los archivos del frontend.
-
-Docker Compose monta el directorio local `frontend/` como volumen dentro del contenedor. De esta manera, los cambios en el HTML, CSS y las imágenes pueden reflejarse en el navegador sin reconstruir la imagen, siempre que el servidor detecte dichos cambios.
-
-La aplicación se publica en el puerto `8080` del equipo.
-
-Para construir y arrancar el frontend de desarrollo:
-
-```powershell
-docker compose build frontend
-docker compose up -d frontend
-```
-
-Acceso a la aplicación:
-
-- Landing page: http://localhost:8080
-
-Para consultar los registros del contenedor:
-
-```powershell
-docker compose logs frontend
-```
-
-Este entorno está pensado para facilitar la edición y validación de la página durante el desarrollo.
-
-### 7.2. Etapa de producción
-
-La etapa `production` utiliza `nginx:alpine`, un servidor web ligero diseñado para servir los archivos estáticos del frontend.
-
-La imagen final incorpora los archivos necesarios para ejecutar la página, sin incluir Node.js ni `live-server`. De esta manera, se evita incluir herramientas de desarrollo que no son necesarias durante la ejecución en producción.
-
-Nginx escucha en el puerto `80` dentro del contenedor, que se publica en el puerto `8081` del equipo mediante Docker Compose.
-
-Para construir y arrancar el frontend de producción:
-
-```powershell
-docker compose up -d --build frontend-production
-```
-
-Acceso a la aplicación:
-
-- Landing page: http://localhost:8081
-
-Para consultar los registros del contenedor:
-
-```powershell
-docker compose logs frontend-production
-```
-
-Cuando se modifican los archivos estáticos, es necesario reconstruir la imagen y recrear el contenedor para que producción utilice la versión actualizada.
-
-### 7.3. Ejecución de los dos entornos
-
-Los servicios `frontend` y `frontend-production` están definidos de forma independiente en `compose.yaml`.
-
-Se puede ejecutar únicamente desarrollo:
-
-```powershell
-docker compose up -d frontend
-```
-
-O únicamente producción:
-
-```powershell
-docker compose up -d --build frontend-production
-```
-
-También es posible arrancar ambos entornos:
-
-```powershell
-docker compose up -d --build frontend frontend-production
-```
-
-En este caso, desarrollo estará disponible en el puerto `8080` y producción en el `8081`.
-
-La selección del entorno se realiza mediante el atributo `build.target` de Docker Compose, que indica qué etapa del Dockerfile debe utilizarse para construir cada imagen.
-
-## 8. Independencia del frontend y acceso a las API
-
-El frontend se ejecuta en su propio contenedor y puede servir la página estática de forma independiente de los microservicios backend.
-
-Los tres microservicios mantienen sus puertos publicados para permitir el acceso a la documentación interactiva de sus API mediante Swagger:
-
-| Microservicio | URL de Swagger |
+| Acceso | Dirección |
 |---|---|
-| Vehículos | [http://localhost:8000/docs](http://localhost:8000/docs) |
-| Mantenimiento | [http://localhost:8001/docs](http://localhost:8001/docs) |
-| Planificación del mantenimiento | [http://localhost:8002/docs](http://localhost:8002/docs) |
+| Web de desarrollo | `http://localhost:8080` |
+| Web de producción | `http://localhost:8081` |
+| Gateway / Swagger UI | `http://localhost:8090/docs` |
+| Gateway / estado | `http://localhost:8090/health/ready` |
+| Vehicles / Swagger (diagnóstico local) | `http://localhost:8000/docs` |
+| Maintenance / Swagger (diagnóstico local) | `http://localhost:8001/docs` |
+| Planning / Swagger (diagnóstico local) | `http://localhost:8002/docs` |
 
-Para permitir la comunicación entre el frontend y las API, se ha configurado **CORS (Cross-Origin Resource Sharing)** en los tres microservicios mediante el middleware `CORSMiddleware` de FastAPI.
+Para probar operaciones de usuario debes utilizar **Swagger del Gateway**, no las API internas de los microservicios; estas últimas pueden requerir credenciales internas. No se debe introducir `INTERNAL_API_KEY` en el navegador.
 
-Se han autorizado los dos orígenes desde los que se sirve el frontend:
+**Comunicación desde el navegador:**
 
-- `http://localhost:8080`: entorno de desarrollo.
-- `http://localhost:8081`: entorno de producción.
+- Desarrollo (`8080`): `frontend/js/app.js` solicita `http://localhost:8090/api`, con CORS permitido por el Gateway para el origen local de desarrollo.
+- Producción (`8081`): las solicitudes a `/api/` son **del mismo origen** y Nginx las reenvía al Gateway usando su nombre en la red Compose. Este camino no depende de CORS entre frontend y Gateway.
 
-La configuración permite peticiones con credenciales y admite los métodos HTTP y las cabeceras necesarios para la comunicación entre ambos componentes.
+La red Docker no sustituye al cortafuegos de la nube. En AWS, Terraform define además la VPC, las subredes y el grupo de seguridad; el acceso de laboratorio se documenta mediante Systems Manager en [Guía Terraform](../infra/terraform/aws/README.md).
 
-De esta manera, tanto el frontend de desarrollo como el de producción pueden realizar peticiones HTTP a los tres microservicios sin que el navegador las bloquee por restricciones CORS.
+## 5. Variables de entorno y secretos
 
-**Validación de la comunicación**
+Desde la raíz del proyecto, en **PowerShell**:
 
-Se ha comprobado desde ambos entornos frontend el acceso a los endpoints `/health/ready` de los tres microservicios. Las peticiones han devuelto respuestas HTTP `200 OK`, confirmando que:
+```powershell
+Copy-Item .env.example .env
+notepad .env
+```
 
-- Los dos frontends pueden comunicarse con los tres microservicios.
-- La configuración CORS permite los orígenes autorizados.
-- Los servicios backend están disponibles y sus bases de datos responden correctamente.
+Sustituye los valores de ejemplo por valores locales propios. En particular:
 
-La independencia del frontend permite desarrollar y servir la interfaz por separado, mientras que cada microservicio conserva sus propias responsabilidades y dependencias.
+- `POSTGRES_PASSWORD`: debe coincidir con la contraseña incluida en las URL `*_DATABASE_URL`.
+- `JWT_SECRET`: secreto largo y aleatorio para los tokens de usuario.
+- `INTERNAL_API_KEY`: clave distinta de la anterior, para las llamadas internas.
+- `VEHICLES_SERVICE_URL` y `PLANNING_SERVICE_URL`: deben utilizar los nombres de servicio de Compose.
+- `SMTP_*`: opcionales; sin servidor SMTP, se mantienen los avisos dentro de la aplicación y no se configura el envío de correo.
 
-## 9. Validación
+El archivo **`.env` no se versiona**; `.env.example` contiene únicamente valores de ejemplo. Tampoco se versionan estados Terraform ni credenciales de AWS. No publiques contraseñas reales en capturas, commits o documentación.
 
-Se han realizado las siguientes comprobaciones en el entorno local:
+## 6. Ejecución local con Docker Compose
 
-- Construcción y ejecución de los tres microservicios mediante Docker Compose.
-- Comprobación de los endpoints de salud de los microservicios.
-- Ejecución satisfactoria de las pruebas automatizadas de los tres microservicios:
-  - `vehicles-service`: 17 tests superados.
-  - `maintenance-service`: 30 tests superados.
-  - `maintenance-planning-service`: 45 tests superados.
-  - **Total: 92 tests superados, sin fallos.**
-- Construcción de las imágenes del frontend para desarrollo y producción.
-- Arranque del frontend de desarrollo y acceso a la página principal mediante el puerto `8080`.
-- Arranque del frontend de producción y acceso a la página principal mediante el puerto `8081`.
-- Comprobación de la carga de la hoja de estilos y del logotipo `MiGaraje.png`.
-- Verificación del acceso a la documentación Swagger de los tres microservicios.
+Desde la carpeta raíz del repositorio:
 
-Estas comprobaciones permiten validar la construcción de las imágenes y el funcionamiento básico de los servicios en el entorno local.
+```powershell
+docker compose config --quiet
+docker compose up -d --build
+docker compose ps -a
+```
 
-## 10. Decisiones adoptadas
+Este arranque inicia los servicios definidos en `compose.yaml`, incluidos los dos frontends. Si solamente necesitas el frontend de producción y sus dependencias:
 
-Las principales decisiones de optimización y diseño son:
+```powershell
+docker compose up -d --build --wait --wait-timeout 300 frontend-production
+docker compose ps -a
+```
 
-- Utilizar `python:3.12-slim` como imagen base de los microservicios backend.
-- Separar la instalación de dependencias y la copia del código fuente.
-- Utilizar una construcción multi-stage para distinguir la preparación de dependencias y la ejecución de los microservicios.
-- Ejecutar las aplicaciones backend con un usuario sin privilegios.
-- Mantener un Dockerfile independiente por microservicio.
-- Separar las dependencias de ejecución y las de desarrollo mediante `requirements.txt` y `requirements-dev.txt`.
-- Utilizar `node:22-alpine` y `live-server` para el entorno de desarrollo del frontend.
-- Utilizar `nginx:alpine` para servir los archivos estáticos en producción.
-- Mantener objetivos de construcción independientes para desarrollo y producción.
-- Utilizar Docker Compose para coordinar los servicios, publicar los puertos y configurar las dependencias entre contenedores.
-- Mantener el frontend independiente de los microservicios backend.
-- Conservar PostgreSQL en un volumen persistente gestionado por Docker Compose.
+Si necesitas desarrollar con recarga automática:
+
+```powershell
+docker compose up -d --build frontend
+```
+
+Consultas útiles:
+
+```powershell
+docker compose logs --tail 80 gateway-service
+docker compose logs --tail 80 gateway-migrations
+docker compose logs --tail 80 notifications-service
+docker compose ps
+```
+
+Apagado sin borrar datos:
+
+```powershell
+docker compose down
+```
+
+El archivo `backups/migaraje-backup.dump`, si se conserva en el repositorio, es **una copia de datos ficticios de demostración**, no una condición para arrancar MiGaraje ni una restauración automática. Compose crea los esquemas mediante Alembic, pero no importa ese volcado por defecto.
+
+## 7. Salud y comprobaciones
+
+Los seis backend incorporan comprobaciones de disponibilidad mediante `/health/ready`, y los dos frontends tienen pruebas de salud HTTP. En Compose:
+
+- PostgreSQL: `pg_isready`.
+- Backend: solicitud HTTP al puerto interno correspondiente.
+- Frontend desarrollo: petición HTTP a `127.0.0.1:8080` dentro de su contenedor.
+- Frontend producción: petición HTTP a Nginx por el puerto 80 interno.
+
+Desde el anfitrión:
+
+```powershell
+Invoke-WebRequest -UseBasicParsing http://localhost:8081/
+Invoke-WebRequest -UseBasicParsing http://localhost:8090/health/ready
+Invoke-WebRequest -UseBasicParsing http://localhost:8000/health/ready
+Invoke-WebRequest -UseBasicParsing http://localhost:8001/health/ready
+Invoke-WebRequest -UseBasicParsing http://localhost:8002/health/ready
+```
+
+Los puertos 8003 y 8004 no se publican al anfitrión: para comprobar sus estados, utiliza `docker compose ps` o ejecuta solicitudes HTTP **desde la red de contenedores**. Un contenedor `unhealthy` no se reinicia automáticamente solo por esa etiqueta; `restart: unless-stopped` y los healthchecks tienen funciones diferentes.
+
+## 8. Integración continua e imágenes de producción
+
+El workflow [`MiGaraje CI`](../.github/workflows/ci.yml):
+
+- Ejecuta `ruff check .`, `ruff format --check .` y `pytest` para **cada uno de los seis microservicios**, con Ruff obligatorio.
+- Ejecuta **Hadolint** sobre los **siete Dockerfiles** (seis backend y frontend).
+- Construye las **siete imágenes** con `docker build --target production`.
+- Comprueba JavaScript/recursos del frontend.
+- Arranca PostgreSQL y el conjunto de servicios en un entorno desechable y ejecuta tres conjuntos de pruebas HTTP, incluidas autenticación, permisos y administración.
+- Publica las **siete imágenes** en GHCR solo cuando el workflow se ejecuta en `main` bajo las condiciones configuradas; no publica imágenes desde ramas `feature/` ni Pull Requests.
+
+Las imágenes publicadas siguen el patrón `ghcr.io/merchelorenzo/migaraje-<componente>:sha-<commit>`. La documentación detallada está en [CI](ci.md) y [Pruebas](testing.md).
+
+## 9. Relación con Terraform y el Hito 3
+
+La configuración Terraform de `infra/terraform/aws` aprovisionó, durante el experimento del Hito 3, una EC2 Ubuntu con Docker y un volumen **EBS gp3 cifrado**. La plantilla `templates/cloud-init.sh.tftpl` configura el directorio de datos de Docker bajo `/mnt/migaraje-data/docker`, de forma que el volumen de PostgreSQL también resida en el disco EBS, y arranca el **frontend de producción**, no el de desarrollo.
+
+Los secretos de la instalación AWS se generan en la instancia y se guardan fuera del repositorio y de la configuración Terraform. El acceso de laboratorio está previsto mediante **SSM port forwarding**; no se supone que los puertos de aplicación sean públicos en Internet.
+
+Tras completar las pruebas de infraestructura, deriva, reconciliación y bloqueo de estado, se ejecutó `terraform destroy`. **La instancia EC2 y el EBS de la práctica no están actualmente desplegados**; se conserva el bucket privado S3 del backend remoto para los siguientes hitos. Véanse la [memoria con evidencias](HITO3.md) y la [guía de infraestructura](../infra/terraform/aws/README.md).
+
+## 10. Decisiones y límites
+
+- Aislar dependencias y mejorar la reproducibilidad mediante contenedores por servicio.
+- Aplicar un usuario no privilegiado en todos los backend.
+- Utilizar *multi-stage* en los tres servicios originales y objetivos alternativos de desarrollo/producción en el frontend.
+- Usar cinco bases de datos lógicas en un único servidor PostgreSQL, separando las responsabilidades.
+- Conservar la persistencia con volúmenes y gestionar los esquemas con Alembic.
+- Centralizar las operaciones del navegador mediante el Gateway, con JWT y control de autorización.
+- Distinguir las pruebas desechables de CI del entorno local con datos persistentes.
+- Evitar presentar los resultados del Hito 3 como si hubiera una EC2 en ejecución permanente.
+
+Para más información: [Frontend](frontend.md) · [Pruebas](testing.md) · [CI](ci.md) · [API REST y Swagger](API_REST_SWAGGER.md) · [Administración](ADMINISTRACION.md).
