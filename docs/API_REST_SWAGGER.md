@@ -1,4 +1,4 @@
-# MiGaraje — Guía de la API REST y Swagger
+# MiGaraje - Guía de la API REST y Swagger
 
 > **Versión documentada:** API pública del Gateway, frontend funcional y seis microservicios de MiGaraje incluidos en el Hito 3. Esta guía describe la implementación del repositorio, no la instalación de un ZIP de actualización.
 

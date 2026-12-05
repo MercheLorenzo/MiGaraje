@@ -1,4 +1,4 @@
-# Statistics Service — estadísticas de MiGaraje
+# Statistics Service - estadísticas de MiGaraje
 
 Servicio independiente FastAPI que consulta los datos de vehículos e intervenciones **a través de sus APIs REST** (HTTPX). No dispone de base de datos propia ni accede directamente a tablas de otros microservicios.
 

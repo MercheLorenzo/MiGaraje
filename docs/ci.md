@@ -188,7 +188,7 @@ El workflow `MiGaraje Hito 3 - Terraform validation` es independiente de `MiGara
 
 Las ejecuciones pueden consultarse en:
 
-- [GitHub Actions — todas las ejecuciones](https://github.com/MercheLorenzo/MiGaraje/actions)
+- [GitHub Actions - todas las ejecuciones](https://github.com/MercheLorenzo/MiGaraje/actions)
 - [MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
 - [Terraform Validation](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
 - [GitHub Packages](https://github.com/MercheLorenzo?tab=packages)
@@ -197,8 +197,8 @@ Los estados principales son **Success** (comprobaciones completadas), **Failure*
 
 Como evidencia, las ejecuciones de `MiGaraje CI` y `Terraform Validation` del **5 de diciembre de 2026** terminaron correctamente en la rama del Hito 3:
 
-- [MiGaraje CI — ejecución 47521784979](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47521784979)
-- [Terraform Validation — ejecución 47521784934](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47521784934)
+- [MiGaraje CI - ejecución 47521784979](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47521784979)
+- [Terraform Validation - ejecución 47521784934](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47521784934)
 
 Estos resultados comprueban la calidad, las pruebas y la validez estática de Terraform, pero **no implican un nuevo despliegue activo en AWS** ni la publicación de imágenes desde la rama `feature/hito3-terraform`.
 

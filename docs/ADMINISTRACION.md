@@ -1,6 +1,6 @@
-# MiGaraje — Panel de administración (solo lectura)
+# MiGaraje - Panel de administración (solo lectura)
 
-> **Versión documentada:** arquitectura actual de seis microservicios, API Gateway y frontend incluidos en el Hito 3 (curso 2026–2027). Esta funcionalidad ya forma parte del proyecto; **no hace falta crear una rama específica ni aplicar un ZIP de actualización**.
+> **Versión documentada:** arquitectura actual de seis microservicios, API Gateway y frontend incluidos en el Hito 3 (curso 2026–2027). Esta funcionalidad ya forma parte del proyecto, **no hace falta crear una rama específica ni aplicar un ZIP de actualización**.
 
 ## 1. Objetivo y alcance
 
@@ -25,7 +25,7 @@ Los vehículos antiguos sin propietario asignado se muestran como **«Sin asigna
 - La cuenta se registra siempre con rol `user`. El cliente no puede otorgarse privilegios enviando `role: "admin"` en el registro.
 - Solo una persona con acceso autorizado a la terminal del servidor puede promover o degradar cuentas usando el comando interno `app.scripts.set_admin`.
 - El menú administrativo se muestra únicamente a cuentas `admin`, pero la seguridad **no depende del menú**: la dependencia `require_admin` del Gateway valida el rol en cada solicitud.
-- Los informes obtienen la información de vehículos y mantenimientos mediante **las API REST de los microservicios**; el Gateway no consulta directamente las tablas privadas de esas otras bases de datos.
+- Los informes obtienen la información de vehículos y mantenimientos mediante **las API REST de los microservicios**, y el Gateway no consulta directamente las tablas privadas de esas otras bases de datos.
 - Los hashes de contraseñas no aparecen en los informes.
 - Las API internas están protegidas mediante `INTERNAL_API_KEY`. Esta clave no debe introducirse en Swagger ni en el frontend.
 
@@ -82,7 +82,7 @@ Para retirar el rol administrativo:
 docker compose exec gateway-service python -m app.scripts.set_admin --email usuario@example.com --role user
 ```
 
-Vuelve a iniciar sesión para que el navegador reciba un token actualizado. Estas operaciones requieren acceso al contenedor; **no existe una API pública para cambiar roles**.
+Vuelve a iniciar sesión para que el navegador reciba un token actualizado. Estas operaciones requieren acceso al contenedor, **no existe una API pública para cambiar roles**.
 
 ## 5. Endpoints administrativos del Gateway
 
@@ -135,7 +135,7 @@ En GitHub Actions, `MiGaraje CI` ejecuta las pruebas de todos los microservicios
 python -m scripts.e2e_admin
 ```
 
-El script exige la variable `MIGARAJE_E2E_ALLOW_WRITES=1` y **solo debe ejecutarse en una instalación desechable**: crea cuentas, cambia roles y genera datos de prueba; aunque elimina los vehículos temporales, las cuentas creadas permanecen en la base de datos. El propio workflow crea una base de pruebas temporal y elimina sus volúmenes al terminar.
+El script exige la variable `MIGARAJE_E2E_ALLOW_WRITES=1` y **solo debe ejecutarse en una instalación desechable**: crea cuentas, cambia roles y genera datos de prueba, y aunque elimina los vehículos temporales, las cuentas creadas permanecen en la base de datos. El propio workflow crea una base de pruebas temporal y elimina sus volúmenes al terminar.
 
 Consulta [Pruebas](testing.md) y [CI](ci.md) para conocer el resto de comprobaciones.
 
@@ -143,7 +143,7 @@ Consulta [Pruebas](testing.md) y [CI](ci.md) para conocer el resto de comprobaci
 
 - El panel está orientado al alcance académico y a instalaciones pequeñas. Para mayores volúmenes serían aconsejables paginación en servidor, auditoría de accesos y consultas más eficientes.
 - La vista global puede mostrar información de otros usuarios a los administradores autorizados. En instalaciones con personas reales es necesario revisar las obligaciones de privacidad y protección de datos.
-- La comunicación entre microservicios no utiliza transacciones distribuidas; realiza copias de seguridad antes de operaciones delicadas sobre datos valiosos.
+- La comunicación entre microservicios no utiliza transacciones distribuidas, y realiza copias de seguridad antes de operaciones delicadas sobre datos valiosos.
 - El rol de administrador se gestiona desde una terminal autorizada, nunca desde un botón del navegador.
 
-**Documentación complementaria:** [Frontend](frontend.md) · [API REST y Swagger](API_REST_SWAGGER.md) · [Docker](docker.md) · [Pruebas](testing.md).
+**Documentación complementaria:** [Frontend](frontend.md) - [API REST y Swagger](API_REST_SWAGGER.md) - [Docker](docker.md) - [Pruebas](testing.md).

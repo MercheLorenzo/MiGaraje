@@ -128,7 +128,7 @@ Requisitos locales: Git y Docker Desktop con Docker Compose v2. El despliegue lo
 Copy-Item .env.example .env  # Solo si aún no existe .env
 notepad .env
 # Configura contraseñas de PostgreSQL, JWT_SECRET e INTERNAL_API_KEY distintos,
-# sin dejar valores de ejemplo; no subas .env a Git.
+# sin dejar valores de ejemplo, y no subas .env a Git.
 docker compose config --quiet
 docker compose up -d --build
 docker compose ps -a

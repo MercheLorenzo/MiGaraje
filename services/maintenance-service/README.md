@@ -151,7 +151,7 @@ No se recomienda eliminar volúmenes de datos al detener o reconstruir los conte
 
 ## Acceso a la API
 
-Con el servicio ejecutándose y el puerto `127.0.0.1:8001` publicado para diagnóstico local, estas son sus rutas. **Las rutas distintas de `/health...`, incluidas `/docs` y `/openapi.json`, requieren `X-Internal-Key` cuando está configurada `INTERNAL_API_KEY`**. Para probar operaciones de usuario desde Swagger, utiliza `http://localhost:8090/docs` y autentícate con un JWT; no introduzcas la clave interna en el navegador.
+Con el servicio ejecutándose y el puerto `127.0.0.1:8001` publicado para diagnóstico local, estas son sus rutas. **Las rutas distintas de `/health...`, incluidas `/docs` y `/openapi.json`, requieren `X-Internal-Key` cuando está configurada `INTERNAL_API_KEY`**. Para probar operaciones de usuario desde Swagger, utiliza `http://localhost:8090/docs` y autentícate con un JWT, no introduzcas la clave interna en el navegador.
 
 | Recurso | URL | Descripción |
 |---|---|---|
@@ -175,11 +175,11 @@ La API permite realizar las siguientes operaciones sobre las intervenciones:
 | `PUT` | `/maintenances/{maintenance_id}` | Actualizar una intervención. |
 | `DELETE` | `/maintenances/{maintenance_id}` | Eliminar una intervención. |
 
-Las rutas anteriores son **internas**, y el Gateway expone sus equivalentes de usuario bajo `/api/maintenances`, previa comprobación de propiedad. Consulta los parámetros, los cuerpos de solicitud y las respuestas en el [Swagger del Gateway](../../docs/API_REST_SWAGGER.md); no dependas de acceder directamente al Swagger protegido del microservicio.
+Las rutas anteriores son **internas**, y el Gateway expone sus equivalentes de usuario bajo `/api/maintenances`, previa comprobación de propiedad. Consulta los parámetros, los cuerpos de solicitud y las respuestas en el [Swagger del Gateway](../../docs/API_REST_SWAGGER.md), no dependas de acceder directamente al Swagger protegido del microservicio.
 
 ## Base de datos y migraciones
 
-Este microservicio utiliza PostgreSQL 17 y la base lógica `migaraje_maintenance` para almacenar las intervenciones. La conexión de la aplicación utiliza **`DATABASE_URL`**; en Compose se obtiene de `MAINTENANCE_DATABASE_URL` del `.env` raíz. Los datos se conservan en el volumen persistente `postgres_data`.
+Este microservicio utiliza PostgreSQL 17 y la base lógica `migaraje_maintenance` para almacenar las intervenciones. La conexión de la aplicación utiliza **`DATABASE_URL`**, que en Compose se obtiene de `MAINTENANCE_DATABASE_URL` del `.env` raíz. Los datos se conservan en el volumen persistente `postgres_data`.
 
 Alembic permite gestionar los cambios del esquema de la base de datos de manera versionada.
 
@@ -198,7 +198,7 @@ Alembic permite gestionar los cambios del esquema de la base de datos de manera 
    python -m alembic upgrade head
    ```
 
-Este paso debe realizarse antes de iniciar el microservicio en un entorno nuevo **si se ejecuta manualmente fuera de Compose**. En Docker Compose, `maintenance-migrations` aplica el esquema automáticamente; no es necesario repetirlo tras un arranque correcto.
+Este paso debe realizarse antes de iniciar el microservicio en un entorno nuevo **si se ejecuta manualmente fuera de Compose**. En Docker Compose, `maintenance-migrations` aplica el esquema automáticamente, no es necesario repetirlo tras un arranque correcto.
 
 ### Generación de nuevas migraciones
 
@@ -232,7 +232,7 @@ Consultar el historial de migraciones:
 python -m alembic history
 ```
 
-**Importante:** las migraciones generadas automáticamente deben revisarse antes de aplicarse. Se recomienda realizar una copia de seguridad antes de modificar el esquema de una base de datos con datos importantes. Las migraciones que ya se hayan aplicado en entornos compartidos no deben editarse; los cambios posteriores deben introducirse mediante nuevas migraciones.
+**Importante:** las migraciones generadas automáticamente deben revisarse antes de aplicarse. Se recomienda realizar una copia de seguridad antes de modificar el esquema de una base de datos con datos importantes. Las migraciones que ya se hayan aplicado en entornos compartidos no deben editarse, y los cambios posteriores deben introducirse mediante nuevas migraciones.
 
 ## Comprobaciones de salud
 

@@ -1,4 +1,4 @@
-# Comprobaciones de salud (*health checks*) — MiGaraje
+# Comprobaciones de salud (*health checks*) - MiGaraje
 
 > **Versión:** Hito 3, arquitectura de seis microservicios. Configuración de referencia: [`compose.yaml`](../compose.yaml) y los archivos `app/main.py` de cada servicio. Esta guía describe el entorno Docker Compose local, no garantiza que exista actualmente una instancia AWS activa.
 
@@ -18,7 +18,7 @@ MiGaraje emplea comprobaciones HTTP de disponibilidad y condiciones de dependenc
 | `gateway-service` | 8090 | No | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8090` |
 
 - **`/health`** es el endpoint simple heredado que conservan los tres primeros microservicios. No debe suponerse que esté disponible en los seis.
-- **`/health/live`** confirma que la aplicación responde; no demuestra que sus dependencias externas estén operativas.
+- **`/health/live`** confirma que la aplicación responde, no demuestra que sus dependencias externas estén operativas.
 - **`/health/ready`** es el endpoint usado por los contenedores para comprobar su disponibilidad. En Vehicles, Maintenance, Planning, Notifications y Gateway se realiza una consulta sencilla a PostgreSQL (`SELECT 1`).
 - **Statistics** no utiliza base de datos propia: su `/health/ready` devuelve `{"status":"ok","mode":"stateless"}`. Por tanto, su respuesta no acredita que el resto de las API respondan ni que exista una conexión a PostgreSQL.
 
@@ -66,7 +66,7 @@ docker compose logs --tail 80 notifications-service
 docker compose logs --tail 80 db
 ```
 
-Los contenedores auxiliares de migración que aparezcan como `Exited (0)` han terminado correctamente; no deben confundirse con un error.
+Los contenedores auxiliares de migración que aparezcan como `Exited (0)` han terminado correctamente, no deben confundirse con un error.
 
 ## 5. Comprobaciones HTTP desde Windows
 
@@ -93,7 +93,7 @@ docker compose exec -T statistics-service python -c "import urllib.request; prin
 docker compose exec -T notifications-service python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8004/health/ready', timeout=5).read().decode())"
 ```
 
-Esto comprueba la respuesta HTTP local de cada servicio dentro de la red de contenedores. Una respuesta 200 del frontend significa que Nginx sirve la aplicación; no demuestra por sí sola la autenticación o el funcionamiento de los formularios.
+Esto comprueba la respuesta HTTP local de cada servicio dentro de la red de contenedores. Una respuesta 200 del frontend significa que Nginx sirve la aplicación, y no demuestra por sí sola la autenticación o el funcionamiento de los formularios.
 
 ## 6. Comprobaciones automatizadas y evidencia del Hito 3
 
@@ -109,4 +109,4 @@ docker compose down
 
 Este comando detiene el entorno local y conserva el volumen de PostgreSQL `postgres_data`. **No añadas `-v`** si quieres conservar los datos. La eliminación de volúmenes con `docker compose down -v --remove-orphans` se utiliza en el entorno **desechable** del CI, no en una base de datos local con información que desees conservar.
 
-Para más información: [Docker](docker.md) · [Frontend](frontend.md) · [Pruebas](testing.md) · [Integración continua](ci.md).
+Para más información: [Docker](docker.md) - [Frontend](frontend.md) - [Pruebas](testing.md) - [Integración continua](ci.md).

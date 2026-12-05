@@ -13,8 +13,8 @@ Los seis microservicios están implementados en **Python 3.12 y FastAPI**:
 | `vehicles-service` | 8000 | Gestión de vehículos | `127.0.0.1:8000` |
 | `maintenance-service` | 8001 | Intervenciones e historial | `127.0.0.1:8001` |
 | `maintenance-planning-service` | 8002 | Reglas, tareas y vencimientos | `127.0.0.1:8002` |
-| `statistics-service` | 8003 | Consultas estadísticas | No publicado; red interna |
-| `notifications-service` | 8004 | Avisos y preferencias | No publicado; red interna |
+| `statistics-service` | 8003 | Consultas estadísticas | No publicado, red interna |
+| `notifications-service` | 8004 | Avisos y preferencias | No publicado, red interna |
 | `gateway-service` | 8090 | API pública, JWT, autorización y administración | `127.0.0.1:8090` |
 
 Los puertos indicados para el anfitrión están vinculados a **loopback**: se accede a ellos desde el propio equipo, no desde otros equipos de la red por defecto. Los servicios se comunican mediante sus nombres DNS de Compose dentro de `migaraje-network`.
@@ -58,8 +58,8 @@ Por tanto, el proyecto aplica *multi-stage* donde está implementado, pero **no 
 
 El Dockerfile del frontend contiene dos objetivos:
 
-- **`development`**: `node:22-alpine`, `live-server@1.2.2`, con recarga durante el desarrollo; el directorio `frontend/` se monta como volumen desde el anfitrión.
-- **`production`**: `nginx:alpine`; copia `index.html`, `css/`, `js/`, `MiGaraje.png` y `nginx.conf`, pero no incorpora Node.js ni `live-server`.
+- **`development`**: `node:22-alpine`, `live-server@1.2.2`, con recarga durante el desarrollo, y el directorio `frontend/` se monta como volumen desde el anfitrión.
+- **`production`**: `nginx:alpine`, copia `index.html`, `css/`, `js/`, `MiGaraje.png` y `nginx.conf`, pero no incorpora Node.js ni `live-server`.
 
 Nginx sirve una aplicación web funcional y actúa también como **proxy inverso de `/api/`** hacia `gateway-service:8090`. El resto de rutas se resuelven desde `index.html` para la navegación de la aplicación.
 
@@ -75,7 +75,7 @@ El servicio `db` utiliza **PostgreSQL 17** y conserva sus datos en el volumen no
 4. Los servicios backend arrancan respetando las dependencias de Compose y sus comprobaciones de salud.
 5. Los frontends pueden arrancar cuando sus servicios dependientes están disponibles.
 
-La configuración también define una base de datos inicial `migaraje` mediante `POSTGRES_DB`; no debe confundirse con las cinco bases lógicas de los servicios. El contenedor `statistics-service` no mantiene una base PostgreSQL propia.
+La configuración también define una base de datos inicial `migaraje` mediante `POSTGRES_DB`, que no debe confundirse con las cinco bases lógicas de los servicios. El contenedor `statistics-service` no mantiene una base PostgreSQL propia.
 
 Los contenedores `db-init` y de migración pueden aparecer en `docker compose ps -a` como **`Exited (0)`**: es normal, porque realizan una tarea de inicialización y terminan.
 
@@ -97,14 +97,14 @@ Puertos y accesos locales relevantes:
 | Maintenance / Swagger (diagnóstico local) | `http://localhost:8001/docs` |
 | Planning / Swagger (diagnóstico local) | `http://localhost:8002/docs` |
 
-Para probar operaciones de usuario debes utilizar **Swagger del Gateway**, no las API internas de los microservicios; estas últimas pueden requerir credenciales internas. No se debe introducir `INTERNAL_API_KEY` en el navegador.
+Para probar operaciones de usuario debes utilizar **Swagger del Gateway**, no las API internas de los microservicios, y estas últimas pueden requerir credenciales internas. No se debe introducir `INTERNAL_API_KEY` en el navegador.
 
 **Comunicación desde el navegador:**
 
 - Desarrollo (`8080`): `frontend/js/app.js` solicita `http://localhost:8090/api`, con CORS permitido por el Gateway para el origen local de desarrollo.
 - Producción (`8081`): las solicitudes a `/api/` son **del mismo origen** y Nginx las reenvía al Gateway usando su nombre en la red Compose. Este camino no depende de CORS entre frontend y Gateway.
 
-La red Docker no sustituye al cortafuegos de la nube. En AWS, Terraform define además la VPC, las subredes y el grupo de seguridad; el acceso de laboratorio se documenta mediante Systems Manager en [Guía Terraform](../infra/terraform/aws/README.md).
+La red Docker no sustituye al cortafuegos de la nube. En AWS, Terraform define además la VPC, las subredes y el grupo de seguridad, el acceso de laboratorio se documenta mediante Systems Manager en [Guía Terraform](../infra/terraform/aws/README.md).
 
 ## 5. Variables de entorno y secretos
 
@@ -121,9 +121,9 @@ Sustituye los valores de ejemplo por valores locales propios. En particular:
 - `JWT_SECRET`: secreto largo y aleatorio para los tokens de usuario.
 - `INTERNAL_API_KEY`: clave distinta de la anterior, para las llamadas internas.
 - `VEHICLES_SERVICE_URL` y `PLANNING_SERVICE_URL`: deben utilizar los nombres de servicio de Compose.
-- `SMTP_*`: opcionales; sin servidor SMTP, se mantienen los avisos dentro de la aplicación y no se configura el envío de correo.
+- `SMTP_*`: opcionales, sin servidor SMTP, se mantienen los avisos dentro de la aplicación y no se configura el envío de correo.
 
-El archivo **`.env` no se versiona**; `.env.example` contiene únicamente valores de ejemplo. Tampoco se versionan estados Terraform ni credenciales de AWS. No publiques contraseñas reales en capturas, commits o documentación.
+El archivo **`.env` no se versiona**, `.env.example` contiene únicamente valores de ejemplo. Tampoco se versionan estados Terraform ni credenciales de AWS. No publiques contraseñas reales en capturas, commits o documentación.
 
 ## 6. Ejecución local con Docker Compose
 
@@ -184,7 +184,7 @@ Invoke-WebRequest -UseBasicParsing http://localhost:8001/health/ready
 Invoke-WebRequest -UseBasicParsing http://localhost:8002/health/ready
 ```
 
-Los puertos 8003 y 8004 no se publican al anfitrión: para comprobar sus estados, utiliza `docker compose ps` o ejecuta solicitudes HTTP **desde la red de contenedores**. Un contenedor `unhealthy` no se reinicia automáticamente solo por esa etiqueta; `restart: unless-stopped` y los healthchecks tienen funciones diferentes.
+Los puertos 8003 y 8004 no se publican al anfitrión: para comprobar sus estados, utiliza `docker compose ps` o ejecuta solicitudes HTTP **desde la red de contenedores**. Un contenedor `unhealthy` no se reinicia automáticamente solo por esa etiqueta, y `restart: unless-stopped` y los healthchecks tienen funciones diferentes.
 
 ## 8. Integración continua e imágenes de producción
 
@@ -195,7 +195,7 @@ El workflow [`MiGaraje CI`](../.github/workflows/ci.yml):
 - Construye las **siete imágenes** con `docker build --target production`.
 - Comprueba JavaScript/recursos del frontend.
 - Arranca PostgreSQL y el conjunto de servicios en un entorno desechable y ejecuta tres conjuntos de pruebas HTTP, incluidas autenticación, permisos y administración.
-- Publica las **siete imágenes** en GHCR solo cuando el workflow se ejecuta en `main` bajo las condiciones configuradas; no publica imágenes desde ramas `feature/` ni Pull Requests.
+- Publica las **siete imágenes** en GHCR solo cuando el workflow se ejecuta en `main` bajo las condiciones configuradas, y no publica imágenes desde ramas `feature/` ni Pull Requests.
 
 Las imágenes publicadas siguen el patrón `ghcr.io/merchelorenzo/migaraje-<componente>:sha-<commit>`. La documentación detallada está en [CI](ci.md) y [Pruebas](testing.md).
 
@@ -203,9 +203,9 @@ Las imágenes publicadas siguen el patrón `ghcr.io/merchelorenzo/migaraje-<comp
 
 La configuración Terraform de `infra/terraform/aws` aprovisionó, durante el experimento del Hito 3, una EC2 Ubuntu con Docker y un volumen **EBS gp3 cifrado**. La plantilla `templates/cloud-init.sh.tftpl` configura el directorio de datos de Docker bajo `/mnt/migaraje-data/docker`, de forma que el volumen de PostgreSQL también resida en el disco EBS, y arranca el **frontend de producción**, no el de desarrollo.
 
-Los secretos de la instalación AWS se generan en la instancia y se guardan fuera del repositorio y de la configuración Terraform. El acceso de laboratorio está previsto mediante **SSM port forwarding**; no se supone que los puertos de aplicación sean públicos en Internet.
+Los secretos de la instalación AWS se generan en la instancia y se guardan fuera del repositorio y de la configuración Terraform. El acceso de laboratorio está previsto mediante **SSM port forwarding**, no se supone que los puertos de aplicación sean públicos en Internet.
 
-Tras completar las pruebas de infraestructura, deriva, reconciliación y bloqueo de estado, se ejecutó `terraform destroy`. **La instancia EC2 y el EBS de la práctica no están actualmente desplegados**; se conserva el bucket privado S3 del backend remoto para los siguientes hitos. Véanse la [memoria con evidencias](HITO3.md) y la [guía de infraestructura](../infra/terraform/aws/README.md).
+Tras completar las pruebas de infraestructura, deriva, reconciliación y bloqueo de estado, se ejecutó `terraform destroy`. **La instancia EC2 y el EBS de la práctica no están actualmente desplegados**, se conserva el bucket privado S3 del backend remoto para los siguientes hitos. Véanse la [memoria con evidencias](HITO3.md) y la [guía de infraestructura](../infra/terraform/aws/README.md).
 
 ## 10. Decisiones y límites
 
@@ -218,4 +218,4 @@ Tras completar las pruebas de infraestructura, deriva, reconciliación y bloqueo
 - Distinguir las pruebas desechables de CI del entorno local con datos persistentes.
 - Evitar presentar los resultados del Hito 3 como si hubiera una EC2 en ejecución permanente.
 
-Para más información: [Frontend](frontend.md) · [Pruebas](testing.md) · [CI](ci.md) · [API REST y Swagger](API_REST_SWAGGER.md) · [Administración](ADMINISTRACION.md).
+Para más información: [Frontend](frontend.md) - [Pruebas](testing.md) - [CI](ci.md) - [API REST y Swagger](API_REST_SWAGGER.md) - [Administración](ADMINISTRACION.md).

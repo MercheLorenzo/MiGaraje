@@ -59,15 +59,15 @@ git commit -m "refactor: separate vehicle business logic"
 
 ## Resumen rápido
 
-- `feat:` — nueva funcionalidad.
-- `fix:` — corrección de errores.
-- `docs:` — documentación.
-- `refactor:` — reorganización del código.
-- `test:` — pruebas.
-- `style:` — formato del código.
-- `chore:` — mantenimiento general.
-- `perf:` — rendimiento.
-- `build:` — construcción y dependencias.
-- `ci:` — integración continua.
+- `feat:` - nueva funcionalidad.
+- `fix:` - corrección de errores.
+- `docs:` - documentación.
+- `refactor:` - reorganización del código.
+- `test:` - pruebas.
+- `style:` - formato del código.
+- `chore:` - mantenimiento general.
+- `perf:` - rendimiento.
+- `build:` - construcción y dependencias.
+- `ci:` - integración continua.
 
 **Aplicación:** esta convención se utilizará en los commits del repositorio MiGaraje para mantener un historial uniforme y comprensible.

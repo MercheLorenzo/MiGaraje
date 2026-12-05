@@ -47,7 +47,7 @@ A diferencia de las pruebas aisladas, la integración HTTP levanta un **entorno 
 
 | Script | Qué verifica |
 |---|---|
-| [`scripts/integration_tests.py`](../scripts/integration_tests.py) | Disponibilidad y comunicación de Vehicles, Maintenance y Planning; creación y validación de recursos entre servicios |
+| [`scripts/integration_tests.py`](../scripts/integration_tests.py) | Disponibilidad y comunicación de Vehicles, Maintenance y Planning, y creación y validación de recursos entre servicios |
 | [`scripts/e2e_gateway.py`](../scripts/e2e_gateway.py) | Gateway y frontend, Swagger, registro e inicio de sesión, JWT, CRUD, aislamiento de usuarios, kilometraje, planificación, estadísticas y notificaciones |
 | [`scripts/e2e_admin.py`](../scripts/e2e_admin.py) | Promoción controlada a administrador, permisos RBAC, revocación del token anterior, informes globales, filtros y prohibición de escritura en la API administrativa |
 
@@ -163,7 +163,7 @@ El último script verifica **siete aspectos estructurales**: archivos y módulos
 python scripts/test_hito3_structure.py
 ```
 
-`terraform init -backend=false` evita conectar con el backend remoto de estado; aun así, la inicialización puede descargar proveedores. **Esta validación no ejecuta `terraform apply`, no crea recursos AWS y no sustituye al experimento real de drift ni a la verificación de `terraform destroy`.** Sus evidencias se encuentran en [Memoria del Hito 3](HITO3.md) y en [la documentación Terraform](../infra/terraform/aws/README.md).
+`terraform init -backend=false` evita conectar con el backend remoto de estado, aun así, la inicialización puede descargar proveedores. **Esta validación no ejecuta `terraform apply`, no crea recursos AWS y no sustituye al experimento real de drift ni a la verificación de `terraform destroy`.** Sus evidencias se encuentran en [Memoria del Hito 3](HITO3.md) y en [la documentación Terraform](../infra/terraform/aws/README.md).
 
 ## 8. Interpretación de resultados y precauciones
 

@@ -112,7 +112,7 @@ El servidor estará disponible en `http://localhost:8000`.
 
 ## Ejecución con Docker
 
-MiGaraje utiliza Docker Compose para coordinar los **seis** microservicios, PostgreSQL, el Gateway y las dos variantes del frontend. El contenedor `db-init` comprueba las bases lógicas y `vehicles-migrations` ejecuta **`alembic upgrade head`** antes del arranque del servicio; no es necesario aplicar las migraciones manualmente después de un arranque correcto de Compose.
+MiGaraje utiliza Docker Compose para coordinar los **seis** microservicios, PostgreSQL, el Gateway y las dos variantes del frontend. El contenedor `db-init` comprueba las bases lógicas y `vehicles-migrations` ejecuta **`alembic upgrade head`** antes del arranque del servicio, no es necesario aplicar las migraciones manualmente después de un arranque correcto de Compose.
 
 Desde el directorio raíz del proyecto:
 
@@ -229,7 +229,7 @@ Para consultar el historial de migraciones disponibles:
 python -m alembic history
 ```
 
-**Importante:** Antes de aplicar una migración, es necesario revisar su contenido. Se recomienda realizar una copia de seguridad de los datos antes de efectuar cambios en el esquema de una base de datos existente. Las migraciones que ya se hayan aplicado en entornos compartidos no deben modificarse; cualquier cambio posterior debe introducirse mediante una nueva migración.
+**Importante:** Antes de aplicar una migración, es necesario revisar su contenido. Se recomienda realizar una copia de seguridad de los datos antes de efectuar cambios en el esquema de una base de datos existente. Las migraciones que ya se hayan aplicado en entornos compartidos no deben modificarse, y cualquier cambio posterior debe introducirse mediante una nueva migración.
 
 ## Comprobaciones de salud
 
@@ -255,7 +255,7 @@ python -m pytest -v
 
 Las pruebas de migraciones verifican que una base de datos nueva puede inicializarse mediante Alembic sin depender de la base de datos de desarrollo.
 
-La suite se ejecuta también en **GitHub Actions**, junto con `ruff check .` y `ruff format --check .`. Los totales de pruebas pueden variar al incorporar casos nuevos; el resultado vigente debe comprobarse en el [workflow CI](../../.github/workflows/ci.yml) y en [la documentación de pruebas](../../docs/testing.md).
+La suite se ejecuta también en **GitHub Actions**, junto con `ruff check .` y `ruff format --check .`. Los totales de pruebas pueden variar al incorporar casos nuevos, el resultado vigente debe comprobarse en el [workflow CI](../../.github/workflows/ci.yml) y en [la documentación de pruebas](../../docs/testing.md).
 
 ## Calidad del código
 

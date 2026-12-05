@@ -1,7 +1,7 @@
-# MiGaraje — Hito 3: Infraestructura como Código en AWS
+# MiGaraje - Hito 3: Infraestructura como Código en AWS
 
 **Asignatura:** Cloud Computing · Universidad de Granada  
-**Proyecto:** MiGaraje — Gestión de vehículos y mantenimientos  
+**Proyecto:** MiGaraje - Gestión de vehículos y mantenimientos  
 **Fecha de realización de las pruebas:** 25 de noviembre de 2026  
 **Rama de desarrollo:** `feature/hito3-terraform`  
 **Alcance de esta memoria:** issues **#22, #23, #24, #25, #26 y #27**, desde la preparación de Terraform hasta la destrucción controlada y la verificación de limpieza.
@@ -56,7 +56,7 @@ flowchart TD
 
 **Decisiones de diseño:** una sola VM y zona de disponibilidad para limitar complejidad; una subred pública con Internet Gateway y una privada sin NAT; Security Group sin reglas entrantes; acceso administrativo por Systems Manager; almacenamiento cifrado separado; sin RDS, NAT Gateway ni balanceador. Es una **arquitectura de laboratorio, no de alta disponibilidad**.
 
-## 3. Issue #22 — Estructura Terraform y validación
+## 3. Issue #22 - Estructura Terraform y validación
 
 ### 3.1. Organización del código
 
@@ -89,7 +89,7 @@ La validación automática está **acreditada mediante las ejecuciones satisfact
 
 **Evidencias:** `terraform_validate.png` y `evidencia_20added.png` (resultado posterior del aprovisionamiento).
 
-## 4. Issue #23 — Red y seguridad
+## 4. Issue #23 - Red y seguridad
 
 La red desplegada tiene **VPC `10.42.0.0/16`**, subred **pública `10.42.10.0/24`** y subred **privada `10.42.20.0/24`**, ambas en `eu-north-1a`. La subred pública está asociada a una tabla con ruta `0.0.0.0/0` hacia el Internet Gateway; la privada **solo tiene ruta local** `10.42.0.0/16`, por lo que no se le ha configurado salida directa a Internet.
 
@@ -117,7 +117,7 @@ El Security Group **`migaraje-lab-sg`** se creó con **cero reglas de entrada**.
 
 **Resultado #23:** red y seguridad desplegadas de acuerdo con el modelo de mínimo acceso entrante. La subred privada se mantiene vacía en este hito; no se debe presentar como base de datos gestionada ni como arquitectura de alta disponibilidad.
 
-## 5. Issue #24 — Cómputo, aplicación y persistencia
+## 5. Issue #24 - Cómputo, aplicación y persistencia
 
 ### 5.1. Aprovisionamiento de EC2
 
@@ -182,7 +182,7 @@ findmnt /mnt/migaraje-data
 
 **Resultado #24:** infraestructura EC2 y persistencia operativas; el frontend, gateway y contenedores están saludables, con Docker sobre EBS. **Limitación:** la persistencia estaba ligada al volumen EBS, eliminado posteriormente con `terraform destroy` durante la Issue #27; no se implementó alta disponibilidad ni base de datos administrada.
 
-## 6. Issue #25 — Estado remoto S3 y bloqueo concurrente
+## 6. Issue #25 - Estado remoto S3 y bloqueo concurrente
 
 ### 6.1. Backend remoto y protección de la información
 
@@ -232,7 +232,7 @@ Con la modificación de la etiqueta `DriftDemo` aún pendiente de corregir, se a
 
 **Resultado #25:** el estado remoto S3 queda protegido frente a operaciones Terraform concurrentes, y la configuración de privacidad, cifrado y versionado está demostrada. Esta prueba valida el bloqueo funcional; no implica que se haya auditado una política IAM de mínimo privilegio de producción.
 
-## 7. Issue #26 — Detección y reconciliación de drift
+## 7. Issue #26 - Detección y reconciliación de drift
 
 El experimento modifica **solo una etiqueta de EC2**, para no alterar conectividad, capacidad ni seguridad de la aplicación.
 
@@ -266,7 +266,7 @@ El experimento modifica **solo una etiqueta de EC2**, para no alterar conectivid
 
 **Interpretación:** Terraform **no es un reconciliador continuo por sí solo**; al ejecutar `plan` detecta divergencias entre configuración y recursos reales, y mediante `apply` restablece el estado deseado. Se ha demostrado el patrón de reconciliación de forma controlada, sin sustituir ni recrear la instancia.
 
-## 8. Issue #27 — Teardown controlado, verificación y cierre
+## 8. Issue #27 - Teardown controlado, verificación y cierre
 
 ### 8.1. Objetivo y precauciones
 

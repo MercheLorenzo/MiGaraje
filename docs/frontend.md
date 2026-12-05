@@ -13,7 +13,7 @@ Docker Compose ofrece dos formas de servir **la misma aplicación**:
 | `frontend` | Node.js 22 Alpine + `live-server` | `http://localhost:8080` | Desarrollo con cambios en directo |
 | `frontend-production` | Nginx Alpine | `http://localhost:8081` | Ejecución de producción/local |
 
-El frontend funciona junto a seis microservicios: Vehicles, Maintenance, Maintenance Planning, Statistics, Notifications y Gateway, además de PostgreSQL 17. El **Gateway** es el punto de entrada para las operaciones del usuario; el navegador no necesita comunicarse directamente con las bases de datos ni enviar claves internas de los microservicios.
+El frontend funciona junto a seis microservicios: Vehicles, Maintenance, Maintenance Planning, Statistics, Notifications y Gateway, además de PostgreSQL 17. El **Gateway** es el punto de entrada para las operaciones del usuario, el navegador no necesita comunicarse directamente con las bases de datos ni enviar claves internas de los microservicios.
 
 ## 2. Estructura de archivos
 
@@ -64,7 +64,7 @@ El navegador carga la aplicación desde `http://localhost:8080` y envía las lla
 
 Como se trata de **orígenes distintos**, el Gateway configura CORS para `http://localhost:8080` y `http://localhost:8081`, permitiendo los métodos y encabezados necesarios. El frontend envía su token de usuario mediante la cabecera `Authorization: Bearer ...`, no mediante una clave interna.
 
-**Limitación del modo desarrollo:** el código utiliza literalmente `localhost:8090`; esta configuración está diseñada para abrirse en el mismo ordenador que ejecuta Docker Compose. Si la página se accede desde otro dispositivo, `localhost` apuntará a ese dispositivo y habría que adaptar la configuración de API.
+**Limitación del modo desarrollo:** el código utiliza literalmente `localhost:8090`, esta configuración está diseñada para abrirse en el mismo ordenador que ejecuta Docker Compose. Si la página se accede desde otro dispositivo, `localhost` apuntará a ese dispositivo y habría que adaptar la configuración de API.
 
 ### 4.2. Producción (`localhost:8081`)
 
@@ -179,7 +179,7 @@ El workflow [`MiGaraje CI`](../.github/workflows/ci.yml) incorpora un job `front
 2. Ejecuta `node scripts/test_frontend_task_state.cjs` para verificar la precedencia de estados de vencimiento por fecha y kilometraje.
 3. Comprueba que las referencias estáticas de `index.html` apuntan a recursos existentes.
 
-Además, las pruebas end-to-end levantan el frontend de producción y el Gateway con PostgreSQL, y ejercitan registro, inicio de sesión, CRUD, permisos, estadísticas, avisos y administración usando `scripts/e2e_gateway.py` y `scripts/e2e_admin.py`. Los scripts **crean datos de prueba** y deben ejecutarse únicamente contra entornos desechables preparados para ello; el workflow configura sus propios secretos temporales y elimina sus volúmenes de prueba al finalizar.
+Además, las pruebas end-to-end levantan el frontend de producción y el Gateway con PostgreSQL, y ejercitan registro, inicio de sesión, CRUD, permisos, estadísticas, avisos y administración usando `scripts/e2e_gateway.py` y `scripts/e2e_admin.py`. Los scripts **crean datos de prueba** y deben ejecutarse únicamente contra entornos desechables preparados para ello, el workflow configura sus propios secretos temporales y elimina sus volúmenes de prueba al finalizar.
 
 Estas comprobaciones complementan los tests de los seis microservicios. Los detalles están en [Pruebas](testing.md) y [CI](ci.md).
 
@@ -187,7 +187,7 @@ Estas comprobaciones complementan los tests de los seis microservicios. Los deta
 
 El Hito 3 aprovisionó con Terraform una EC2 y un volumen EBS cifrado para ejecutar MiGaraje con Docker. La plantilla `infra/terraform/aws/templates/cloud-init.sh.tftpl` arrancó **únicamente el frontend de producción**, accesible durante la práctica mediante un túnel de **AWS Systems Manager (SSM)** y no como una web expuesta públicamente.
 
-Tras demostrar el despliegue, la detección de *drift*, la reconciliación y la destrucción, se ejecutó `terraform destroy`. **No hay una web AWS permanentemente activa en este momento**; la documentación y las capturas de la demostración se conservan en [Hito 3](HITO3.md).
+Tras demostrar el despliegue, la detección de *drift*, la reconciliación y la destrucción, se ejecutó `terraform destroy`. **No hay una web AWS permanentemente activa en este momento**, la documentación y las capturas de la demostración se conservan en [Hito 3](HITO3.md).
 
 ## 10. Apagado sin pérdida de datos
 

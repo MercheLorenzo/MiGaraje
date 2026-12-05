@@ -1,4 +1,4 @@
-# Notifications Service — avisos y recordatorios
+# Notifications Service - avisos y recordatorios
 
 Microservicio FastAPI independiente con tablas `notification_preferences` y `notifications` y su propia base de datos lógica `migaraje_notifications` en PostgreSQL 17. Forma parte de la arquitectura de seis microservicios de MiGaraje.
 
@@ -9,7 +9,7 @@ El navegador no lo consulta directamente: utiliza el **Gateway** (`/api/notifica
 - Genera avisos basados en fechas próximas/vencidas y kilometraje registrado, con hitos de **90, 30, 7 y 1 día** configurables y avisos por proximidad a un umbral de km.
 - Evita duplicados para un mismo usuario, tarea, vencimiento y plazo.
 - Conserva el estado leído/no leído, la configuración del usuario y el resultado del envío de correo opcional.
-- Ejecuta un escaneo periódico (por defecto cada 3600 segundos) mientras el servicio esté activo; permite invocar escaneos manuales desde el Gateway.
+- Ejecuta un escaneo periódico (por defecto cada 3600 segundos) mientras el servicio esté activo, permite invocar escaneos manuales desde el Gateway.
 - Soporta servidor SMTP con STARTTLS si se configura y el usuario activa el envío.
 
 ## Endpoints internos
@@ -20,7 +20,7 @@ El navegador no lo consulta directamente: utiliza el **Gateway** (`/api/notifica
 | GET/PUT | `/notifications/{user_id}/preferences` | Consultar y actualizar configuración. |
 | POST | `/notifications/{user_id}/scan` | Solicitar comprobación de vencimientos. |
 | PATCH | `/notifications/{user_id}/{notification_id}/read` | Marcar aviso como leído. |
-| POST | `/notifications/{user_id}/test` | Enviar correo de prueba; máximo uno cada 10 minutos para esa preferencia de usuario. |
+| POST | `/notifications/{user_id}/test` | Enviar correo de prueba, máximo uno cada 10 minutos para esa preferencia de usuario. |
 | DELETE | `/notifications/{user_id}/vehicle/{vehicle_id}` | Limpieza interna de los avisos asociados a un vehículo eliminado. |
 | DELETE | `/notifications/{user_id}/task/{task_id}` | Limpieza interna de avisos al eliminar una tarea. |
 | GET | `/health/live`, `/health/ready` | Comprobar salud. |
@@ -31,7 +31,7 @@ El navegador no lo consulta directamente: utiliza el **Gateway** (`/api/notifica
 
 `DATABASE_URL`, `INTERNAL_API_KEY`, `PLANNING_SERVICE_URL`, `VEHICLES_SERVICE_URL`, `GATEWAY_SERVICE_URL`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `NOTIFICATION_INTERVAL_SECONDS`.
 
-En Docker Compose, el `.env` raíz contiene `NOTIFICATIONS_DATABASE_URL` y `compose.yaml` lo transmite al contenedor bajo el nombre **`DATABASE_URL`**. `notifications-migrations` aplica Alembic antes del inicio. Si no se configura SMTP, los **avisos internos de la aplicación siguen funcionando**, pero el servicio no enviará mensajes de correo. El escáner periódico se inicia con el microservicio; el valor predeterminado es 3600 segundos.
+En Docker Compose, el `.env` raíz contiene `NOTIFICATIONS_DATABASE_URL` y `compose.yaml` lo transmite al contenedor bajo el nombre **`DATABASE_URL`**. `notifications-migrations` aplica Alembic antes del inicio. Si no se configura SMTP, los **avisos internos de la aplicación siguen funcionando**, pero el servicio no enviará mensajes de correo. El escáner periódico se inicia con el microservicio, y el valor predeterminado es 3600 segundos.
 
 Desde la raíz del repositorio, para arrancar MiGaraje con PostgreSQL, las migraciones y los servicios dependientes:
 

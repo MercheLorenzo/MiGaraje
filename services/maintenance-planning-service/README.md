@@ -41,12 +41,12 @@ El servicio utiliza PostgreSQL para persistir sus datos y SQLAlchemy para intera
 - Comprobar la disponibilidad del servicio y su conexión con la base de datos.
 - Generar de forma idempotente la siguiente tarea de una regla mediante `POST /maintenance-rules/{rule_id}/generate`.
 - Calcular y actualizar los estados de tareas `pending`, `upcoming`, `overdue` y `completed` usando las fechas y el kilometraje actual obtenido de `vehicles-service`.
-- Consultar tareas filtradas por `vehicle_id` y `status`; consultar, editar, borrar y completar tareas.
+- Consultar tareas filtradas por `vehicle_id` y `status`, consultar, editar, borrar y completar tareas.
 - Al completar una tarea vinculada a una regla activa, actualizar la última realización y generar la siguiente tarea de mantenimiento cuando proceda.
 
 Las reglas permiten representar operaciones periódicas como el cambio de aceite, la sustitución de filtros o las revisiones del vehículo.
 
-**Estado implementado:** la clasificación automática de tareas próximas/vencidas y su actualización al consultar la API ya están desarrolladas y probadas. La **generación de avisos** corresponde a `notifications-service`, que consulta planificación y vehículos; este servicio no envía correos por sí mismo. La primera tarea de una regla se solicita mediante `generate`, y al completar una tarea vinculada a una regla activa se genera la siguiente cuando procede.
+**Estado implementado:** la clasificación automática de tareas próximas/vencidas y su actualización al consultar la API ya están desarrolladas y probadas. La **generación de avisos** corresponde a `notifications-service`, que consulta planificación y vehículos, este servicio no envía correos por sí mismo. La primera tarea de una regla se solicita mediante `generate`, y al completar una tarea vinculada a una regla activa se genera la siguiente cuando procede.
 
 ## Tecnologías utilizadas
 
@@ -84,7 +84,7 @@ El servicio contempla dos entidades principales:
 - **MaintenanceRule:** representa una regla de mantenimiento asociada a un vehículo, con información sobre el tipo de operación, sus intervalos, la última realización y la configuración de avisos.
 - **MaintenanceTask:** representa una tarea de mantenimiento vinculada a una regla, permitiendo organizar las operaciones que deben realizarse.
 
-Las tareas mantienen una relación con sus reglas de mantenimiento mediante una clave foránea. También pueden ser manuales (sin `rule_id`) y deben indicar al menos **`due_date` o `due_mileage`**. Los estados de las tareas se refrescan al consultar los listados y el detalle; una indisponibilidad de Vehicles puede producir un error `503` si impide calcular un vencimiento por kilómetros.
+Las tareas mantienen una relación con sus reglas de mantenimiento mediante una clave foránea. También pueden ser manuales (sin `rule_id`) y deben indicar al menos **`due_date` o `due_mileage`**. Los estados de las tareas se refrescan al consultar los listados y el detalle, y una indisponibilidad de Vehicles puede producir un error `503` si impide calcular un vencimiento por kilómetros.
 
 ## Comunicación con otros microservicios
 
@@ -219,13 +219,13 @@ El servicio también proporciona operaciones sobre las tareas de mantenimiento:
 | `PATCH` | `/maintenance-tasks/{task_id}/complete` | Completar una tarea y actualizar su regla cuando proceda. |
 | `DELETE` | `/maintenance-tasks/{task_id}` | Eliminar una tarea. |
 
-`GET /maintenance-tasks` acepta **`?vehicle_id=...`** y **`?status=pending|upcoming|overdue|completed`**; `GET /maintenance-rules` acepta `?vehicle_id=...`.
+`GET /maintenance-tasks` acepta **`?vehicle_id=...`** y **`?status=pending|upcoming|overdue|completed`**, y `GET /maintenance-rules` acepta `?vehicle_id=...`.
 
-Estas rutas internas requieren `X-Internal-Key` en Compose. El Gateway expone operaciones equivalentes bajo `/api/rules` y `/api/tasks` con autorización por JWT y comprobación de propiedad; sus esquemas y ejemplos están disponibles en la [guía REST/Swagger](../../docs/API_REST_SWAGGER.md).
+Estas rutas internas requieren `X-Internal-Key` en Compose. El Gateway expone operaciones equivalentes bajo `/api/rules` y `/api/tasks` con autorización por JWT y comprobación de propiedad, sus esquemas y ejemplos están disponibles en la [guía REST/Swagger](../../docs/API_REST_SWAGGER.md).
 
 ## Base de datos y migraciones
 
-Este microservicio utiliza PostgreSQL para almacenar reglas y tareas; el **nombre de variable leído por el servicio es `DATABASE_URL`**. En Compose, esa variable recibe el contenido de `PLANNING_DATABASE_URL` configurada en el `.env` de la raíz.
+Este microservicio utiliza PostgreSQL para almacenar reglas y tareas, donde el **nombre de variable leído por el servicio es `DATABASE_URL`**. En Compose, esa variable recibe el contenido de `PLANNING_DATABASE_URL` configurada en el `.env` de la raíz.
 
 Dentro del entorno Docker Compose, la base de datos lógica utilizada por este servicio es `migaraje_planning`. El proceso se inicia con `DATABASE_URL=${PLANNING_DATABASE_URL}` y los cambios de esquema se aplican automáticamente con el contenedor **`planning-migrations`** antes de arrancar la API.
 
@@ -233,7 +233,7 @@ La infraestructura utiliza una instancia de PostgreSQL con varias bases de datos
 
 ### Aplicación de migraciones en un entorno nuevo
 
-1. Configurar **`DATABASE_URL`** con la conexión a `migaraje_planning` (para ejecución manual; Compose traduce la variable `PLANNING_DATABASE_URL` del `.env` raíz).
+1. Configurar **`DATABASE_URL`** con la conexión a `migaraje_planning` (para ejecución manual, Compose traduce la variable `PLANNING_DATABASE_URL` del `.env` raíz).
 2. Crear la base de datos `migaraje_planning` si todavía no existe.
 3. Instalar las dependencias:
 
@@ -249,7 +249,7 @@ La infraestructura utiliza una instancia de PostgreSQL con varias bases de datos
 
 Este paso debe realizarse antes de utilizar el servicio en un entorno nuevo.
 
-En la ejecución normal de **Docker Compose no es necesario aplicar manualmente estas migraciones**: el servicio `planning-migrations` ejecuta `alembic upgrade head` antes de iniciar la API. Comprueba su resultado con `docker compose ps -a` o `docker compose logs planning-migrations`; un estado `Exited (0)` de ese contenedor es correcto.
+En la ejecución normal de **Docker Compose no es necesario aplicar manualmente estas migraciones**: el servicio `planning-migrations` ejecuta `alembic upgrade head` antes de iniciar la API. Comprueba su resultado con `docker compose ps -a` o `docker compose logs planning-migrations`, donde un estado `Exited (0)` de ese contenedor es correcto.
 
 ### Generación de nuevas migraciones
 
@@ -283,7 +283,7 @@ Consultar el historial de migraciones:
 python -m alembic history
 ```
 
-**Importante:** las migraciones generadas automáticamente deben revisarse antes de aplicarse. Se recomienda realizar una copia de seguridad antes de modificar el esquema de una base de datos con datos importantes. Las migraciones ya aplicadas en entornos compartidos no deben editarse; los cambios posteriores deben introducirse mediante nuevas migraciones.
+**Importante:** las migraciones generadas automáticamente deben revisarse antes de aplicarse. Se recomienda realizar una copia de seguridad antes de modificar el esquema de una base de datos con datos importantes. Las migraciones ya aplicadas en entornos compartidos no deben editarse, y los cambios posteriores deben introducirse mediante nuevas migraciones.
 
 ## Comprobaciones de salud
 

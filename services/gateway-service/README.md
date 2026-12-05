@@ -1,4 +1,4 @@
-# Gateway Service — cuentas y acceso autorizado
+# Gateway Service - cuentas y acceso autorizado
 
 **API pública de MiGaraje** y punto de entrada del navegador a la arquitectura actual de **seis microservicios**. Centraliza autenticación, permisos y documentación Swagger, sin sustituir las API internas de Vehicles, Maintenance, Planning, Statistics y Notifications.
 
@@ -22,7 +22,7 @@ Los endpoints están documentados en `http://localhost:8090/docs` al ejecutar Do
 | Variable | Descripción |
 |---|---|
 | `DATABASE_URL` | Base PostgreSQL propia (`migaraje_gateway`) en Docker, SQLite para pruebas locales. |
-| `JWT_SECRET` | Secreto aleatorio, distinto de la clave interna; obligatorio cambiarlo antes de usar datos reales. |
+| `JWT_SECRET` | Secreto aleatorio, distinto de la clave interna, es obligatorio cambiarlo antes de usar datos reales. |
 | `INTERNAL_API_KEY` | Clave compartida para comunicación entre microservicios. |
 | `VEHICLES_SERVICE_URL` | Dirección HTTP interna de vehículos. |
 | `MAINTENANCE_SERVICE_URL` | Dirección HTTP interna de mantenimientos. |
@@ -30,7 +30,7 @@ Los endpoints están documentados en `http://localhost:8090/docs` al ejecutar Do
 | `STATISTICS_SERVICE_URL` | Dirección HTTP interna de estadísticas. |
 | `NOTIFICATIONS_SERVICE_URL` | Dirección HTTP interna de notificaciones. |
 
-El arranque recomendado es desde la **raíz del repositorio**, tras configurar un `.env` privado a partir de `.env.example` (contraseñas PostgreSQL coherentes entre `POSTGRES_PASSWORD` y las URL de bases de datos; `JWT_SECRET` e `INTERNAL_API_KEY` largos y distintos):
+El arranque recomendado es desde la **raíz del repositorio**, tras configurar un `.env` privado a partir de `.env.example` (contraseñas PostgreSQL coherentes entre `POSTGRES_PASSWORD` y las URL de bases de datos, con `JWT_SECRET` e `INTERNAL_API_KEY` largos y distintos):
 
 ```powershell
 docker compose config --quiet
@@ -89,9 +89,9 @@ El nuevo rol invalida los tokens anteriores. Se debe cerrar sesión y volver a e
 
 ## Seguridad y alcance
 
-- El registro público siempre crea cuentas `user`; la promoción a `admin` se realiza desde un comando local autorizado, sin un endpoint público para cambiar roles.
+- El registro público siempre crea cuentas `user`, y la promoción a `admin` se realiza desde un comando local autorizado, sin un endpoint público para cambiar roles.
 - Los JWT se emiten con caducidad de **8 horas** y se invalidan cuando se cambia la contraseña o el rol de una cuenta.
-- `INTERNAL_API_KEY` es una **credencial de servicio** para llamadas entre contenedores; no se introduce en el navegador ni en Swagger del Gateway.
+- `INTERNAL_API_KEY` es una **credencial de servicio** para llamadas entre contenedores, no se introduce en el navegador ni en Swagger del Gateway.
 - La configuración local de la aplicación no constituye, por sí sola, un despliegue endurecido para Internet. Antes de exponerla públicamente serían necesarios TLS/HTTPS, una gestión adecuada de secretos y una revisión adicional de controles de seguridad.
 
-Más información: [API REST y Swagger](../../docs/API_REST_SWAGGER.md) · [Frontend](../../docs/frontend.md) · [Docker Compose](../../docs/docker.md).
+Más información: [API REST y Swagger](../../docs/API_REST_SWAGGER.md) - [Frontend](../../docs/frontend.md) - [Docker Compose](../../docs/docker.md).

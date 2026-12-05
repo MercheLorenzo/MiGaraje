@@ -1,6 +1,6 @@
 # Configuración de GitHub para el Hito 1
 
-Los elementos de GitHub Projects, milestones e Issues se crean en la interfaz web; los archivos de plantilla se versionan en el repositorio.
+Los elementos de GitHub Projects, milestones e Issues se crean en la interfaz web, los archivos de plantilla se versionan en el repositorio.
 
 ## 1. Estrategia de ramas
 
@@ -26,20 +26,20 @@ Estos son los milestones creados de momento. Se irán añadiendo más conforme s
 
 ## 3. Etiquetas
 
-- `architecture` — Arquitectura y diseño.
-- `backend` — API y lógica de negocio.
-- `bug` — Errores que hay que corregir.
-- `cloud` — Docker, infraestructura y despliegue cloud.
-- `database` — Persistencia y modelo de datos.
-- `documentation` — README, diagramas y documentación.
-- `enhancement` — Mejoras de funcionalidades existentes.
-- `priority: high` — Trabajo de prioridad alta.
-- `priority: low` — Trabajo de prioridad baja.
-- `priority: medium` — Trabajo de prioridad media.
-- `task` — Tareas técnicas o de configuración.
-- `testing` — Pruebas y validación.
-- `user-story` — Historia de usuario funcionales.
-- `security` — Seguridad y privacidad.
+- `architecture` - Arquitectura y diseño.
+- `backend` - API y lógica de negocio.
+- `bug` - Errores que hay que corregir.
+- `cloud` - Docker, infraestructura y despliegue cloud.
+- `database` - Persistencia y modelo de datos.
+- `documentation` - README, diagramas y documentación.
+- `enhancement` - Mejoras de funcionalidades existentes.
+- `priority: high` - Trabajo de prioridad alta.
+- `priority: low` - Trabajo de prioridad baja.
+- `priority: medium` - Trabajo de prioridad media.
+- `task` - Tareas técnicas o de configuración.
+- `testing` - Pruebas y validación.
+- `user-story` - Historia de usuario funcionales.
+- `security` - Seguridad y privacidad.
 
 La plantilla de historias añade automáticamente `user-story`.
 
