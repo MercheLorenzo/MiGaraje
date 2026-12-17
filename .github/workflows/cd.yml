@@ -1,0 +1,141 @@
+name: MiGaraje CD
+on:
+  workflow_run:
+    workflows: ["MiGaraje CI"]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+env:
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+  AWS_REGION: eu-north-1
+  AWS_PAGER: ""
+  TF_IN_AUTOMATION: "true"
+
+jobs:
+  trust:
+    if: >-
+      vars.H4_ENABLED == 'true' &&
+      github.repository == 'MercheLorenzo/MiGaraje' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.path == '.github/workflows/ci.yml'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - name: Confirmar SHA y registrar ejecución de origen
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          python3 deploy/pipeline.py current
+          base="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs"
+          echo "[CI]($base/$CI_ID) y [CD]($base/$GITHUB_RUN_ID)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  audit:
+    needs: trust
+    runs-on: ubuntu-latest
+    environment: h4-audit
+    timeout-minutes: 12
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      instance: ${{ steps.plan.outputs.instance }}
+      document: ${{ steps.plan.outputs.document }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4
+        with:
+          terraform_version: '1.17.2'
+          terraform_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-session-name: audit-${{ github.run_id }}
+          aws-region: eu-north-1
+          mask-aws-account-id: true
+      - name: Comprobar S3, terraform plan -detailed-exitcode y residencia
+        id: plan
+        env:
+          TF_VAR_bucket: ${{ secrets.TF_BUCKET }}
+          TF_VAR_ami: ${{ vars.H4_AMI }}
+          TF_VAR_github_ids: ${{ github.repository_owner_id }}-${{ github.repository_id }}
+        run: python3 deploy/pipeline.py audit
+
+  images:
+    needs: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+      actions: read
+    outputs:
+      images: ${{ steps.verify.outputs.images }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@018cc2cf5baa6db3ef3c5f8a56943fffe632ef53 # v6
+        with:
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          pattern: h4-digest-*
+          path: ${{ runner.temp }}/digests
+          merge-multiple: true
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Contrastar siete etiquetas con los siete digests de CI
+        id: verify
+        run: python3 deploy/pipeline.py verify "$RUNNER_TEMP/digests"
+
+  deploy:
+    needs: [audit, images]
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency:
+      group: migaraje-h4-production
+      cancel-in-progress: false
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-session-name: release-${{ github.run_id }}
+          aws-region: eu-north-1
+          mask-aws-account-id: true
+      - name: Revalidar main, actualizar por SSM y esperar salud o rollback
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGES: ${{ needs.images.outputs.images }}
+          INSTANCE: ${{ needs.audit.outputs.instance }}
+          DOCUMENT: ${{ needs.audit.outputs.document }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          INTERNAL_API_KEY: ${{ secrets.INTERNAL_API_KEY }}
+          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SIMULATE: ${{ vars.H4_SIMULATE_FAILURE }}
+        run: python3 deploy/pipeline.py deploy
