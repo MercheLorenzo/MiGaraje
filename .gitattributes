@@ -1,0 +1,5 @@
+# La huella del documento SSM y user_data deben coincidir en Windows y Actions.
+deploy/** text eol=lf
+infra/terraform/cd/** text eol=lf
+.github/workflows/*.yml text eol=lf
+scripts/*hito4* text eol=lf

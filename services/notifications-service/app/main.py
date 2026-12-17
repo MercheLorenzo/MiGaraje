@@ -1,4 +1,6 @@
 import asyncio
+import os
+from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -12,9 +14,22 @@ from app.db.session import SessionLocal, engine
 from app.services.notification_service import scan
 
 
+def active_worker() -> bool:
+    """En local no hay colores. En CD solo la versión activa envía recordatorios."""
+    color = os.getenv("DEPLOY_COLOR")
+    if not color:
+        return True
+    try:
+        return Path("/run/migaraje/active").read_text().strip() == color
+    except OSError:
+        return False
+
+
 async def periodic_scan():
     while True:
         await asyncio.sleep(max(60, settings.notification_interval_seconds))
+        if not active_worker():
+            continue
         try:
             accounts = await asyncio.to_thread(users)
             all_tasks = await asyncio.to_thread(tasks)

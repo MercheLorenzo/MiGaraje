@@ -73,3 +73,11 @@ docker-compose.override.yml
 # Permitir el modulo Terraform de almacenamiento EBS
 !infra/terraform/aws/modules/storage/
 !infra/terraform/aws/modules/storage/*.tf
+
+# Hito 4. Los parámetros locales, los planes y las trazas se quedan fuera de Git.
+*.tfplan.*
+*.tfbackend
+.h4-local/
+backups/
+*.dump
+*.sql.gz

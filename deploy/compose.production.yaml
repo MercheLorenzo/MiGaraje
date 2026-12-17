@@ -1,0 +1,218 @@
+services:
+  frontend-production:
+    image: ghcr.io/merchelorenzo/migaraje-frontend@${FRONTEND_DIGEST:?Falta digest}
+    healthcheck:
+      test:
+      - CMD
+      - wget
+      - -q
+      - -O
+      - /dev/null
+      - http://127.0.0.1/
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    restart: unless-stopped
+    depends_on:
+      gateway-service:
+        condition: service_healthy
+      notifications-service:
+        condition: service_healthy
+    ports:
+    - 127.0.0.1:${PORT:?Falta puerto}:80
+  vehicles-migrations:
+    image: ghcr.io/merchelorenzo/migaraje-vehicles-service@${VEHICLES_SERVICE_DIGEST:?Falta digest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_vehicles
+    command:
+    - alembic
+    - upgrade
+    - head
+    restart: 'no'
+  maintenance-migrations:
+    image: ghcr.io/merchelorenzo/migaraje-maintenance-service@${MAINTENANCE_SERVICE_DIGEST:?Falta digest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_maintenance
+    command:
+    - alembic
+    - upgrade
+    - head
+    restart: 'no'
+  planning-migrations:
+    image: ghcr.io/merchelorenzo/migaraje-maintenance-planning-service@${MAINTENANCE_PLANNING_SERVICE_DIGEST:?Falta digest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_planning
+    command:
+    - alembic
+    - upgrade
+    - head
+    restart: 'no'
+  vehicles-service:
+    image: ghcr.io/merchelorenzo/migaraje-vehicles-service@${VEHICLES_SERVICE_DIGEST:?Falta digest}
+    environment:
+      APP_NAME: MiGaraje Vehicles Service
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_vehicles
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Falta INTERNAL_API_KEY}
+    depends_on:
+      vehicles-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+  maintenance-service:
+    image: ghcr.io/merchelorenzo/migaraje-maintenance-service@${MAINTENANCE_SERVICE_DIGEST:?Falta digest}
+    environment:
+      APP_NAME: MiGaraje Maintenance Service
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_maintenance
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Falta INTERNAL_API_KEY}
+      VEHICLES_SERVICE_URL: http://vehicles-service:8000
+    depends_on:
+      vehicles-service:
+        condition: service_healthy
+      maintenance-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health/ready', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+  maintenance-planning-service:
+    image: ghcr.io/merchelorenzo/migaraje-maintenance-planning-service@${MAINTENANCE_PLANNING_SERVICE_DIGEST:?Falta digest}
+    environment:
+      APP_NAME: MiGaraje Maintenance Planning Service
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_planning
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Falta INTERNAL_API_KEY}
+      VEHICLES_SERVICE_URL: http://vehicles-service:8000
+    depends_on:
+      vehicles-service:
+        condition: service_healthy
+      planning-migrations:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health/ready', timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+  gateway-migrations:
+    image: ghcr.io/merchelorenzo/migaraje-gateway-service@${GATEWAY_SERVICE_DIGEST:?Falta digest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_gateway
+    command:
+    - alembic
+    - upgrade
+    - head
+    restart: 'no'
+  notifications-migrations:
+    image: ghcr.io/merchelorenzo/migaraje-notifications-service@${NOTIFICATIONS_SERVICE_DIGEST:?Falta digest}
+    environment:
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_notifications
+    command:
+    - alembic
+    - upgrade
+    - head
+    restart: 'no'
+  statistics-service:
+    image: ghcr.io/merchelorenzo/migaraje-statistics-service@${STATISTICS_SERVICE_DIGEST:?Falta digest}
+    environment:
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Falta INTERNAL_API_KEY}
+      VEHICLES_SERVICE_URL: http://vehicles-service:8000
+      MAINTENANCE_SERVICE_URL: http://maintenance-service:8001
+    depends_on:
+      maintenance-service:
+        condition: service_healthy
+      vehicles-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8003/health/ready',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  gateway-service:
+    image: ghcr.io/merchelorenzo/migaraje-gateway-service@${GATEWAY_SERVICE_DIGEST:?Falta digest}
+    environment:
+      APP_NAME: MiGaraje API Gateway
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_gateway
+      JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Falta INTERNAL_API_KEY}
+      VEHICLES_SERVICE_URL: http://vehicles-service:8000
+      MAINTENANCE_SERVICE_URL: http://maintenance-service:8001
+      PLANNING_SERVICE_URL: http://maintenance-planning-service:8002
+      STATISTICS_SERVICE_URL: http://statistics-service:8003
+      NOTIFICATIONS_SERVICE_URL: http://notifications-service:8004
+    depends_on:
+      gateway-migrations:
+        condition: service_completed_successfully
+      statistics-service:
+        condition: service_healthy
+      maintenance-planning-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8090/health/ready',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+  notifications-service:
+    image: ghcr.io/merchelorenzo/migaraje-notifications-service@${NOTIFICATIONS_SERVICE_DIGEST:?Falta digest}
+    environment:
+      APP_NAME: MiGaraje Notifications Service
+      DATABASE_URL: postgresql+psycopg://migaraje:${POSTGRES_PASSWORD:?Falta contraseña}@db:5432/migaraje_notifications
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Falta INTERNAL_API_KEY}
+      PLANNING_SERVICE_URL: http://maintenance-planning-service:8002
+      VEHICLES_SERVICE_URL: http://vehicles-service:8000
+      GATEWAY_SERVICE_URL: http://gateway-service:8090
+      NOTIFICATION_INTERVAL_SECONDS: '3600'
+      DEPLOY_COLOR: ${COLOR:?Falta color}
+    depends_on:
+      notifications-migrations:
+        condition: service_completed_successfully
+      gateway-service:
+        condition: service_healthy
+      maintenance-planning-service:
+        condition: service_healthy
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import urllib.request; urllib.request.urlopen('http://127.0.0.1:8004/health/ready',timeout=3)
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    volumes:
+    - /opt/migaraje/worker:/run/migaraje:ro
+networks:
+  default:
+    external: true
+    name: migaraje-${COLOR:?Falta color}

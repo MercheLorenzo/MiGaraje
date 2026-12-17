@@ -1,7 +1,14 @@
 # Ubuntu Server 24.04 LTS (Canonical), AMI x86_64 oficial de la región.
 data "aws_ami" "ubuntu" {
   most_recent = true
-  owners      = ["099720109477"]
+  dynamic "filter" {
+    for_each = var.ami_id == null ? [] : [var.ami_id]
+    content {
+      name   = "image-id"
+      values = [filter.value]
+    }
+  }
+  owners = ["099720109477"]
   filter {
     name   = "name"
     values = ["ubuntu/images/hvm-ssd-gp3/ubuntu-noble-24.04-amd64-server-*"]
