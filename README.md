@@ -1,6 +1,7 @@
 # MiGaraje - Gestión inteligente del mantenimiento de vehículos
 
 [![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
+[![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
 [![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
@@ -9,7 +10,7 @@
 ![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E?logo=amazonwebservices&logoColor=white)
 
-> **Versiones anteriores para evaluación:** [README del Hito 1](docs/hito1readme.md) y [README del Hito 2](docs/readme_hito2.md). Esta portada describe la versión del **Hito 3**. Se conservan las entregas previas para facilitar su revisión por la profesora.
+> **Versiones anteriores para evaluación:** [README del Hito 1](docs/hito1readme.md) y [README del Hito 2](docs/readme_hito2.md). La [memoria del Hito 3](docs/HITO3.md) conserva sus evidencias. Esta portada describe el **Hito 4**. Se conservan las entregas previas para facilitar su revisión por la profesora.
 
 <p align="center">
   <img src="MiGaraje.png" alt="Logo de MiGaraje" width="190">
@@ -19,6 +20,14 @@
 **Asignatura:** Cloud Computing: Fundamentos e Infraestructuras  
 **Titulación:** Máster Universitario en Ingeniería Informática  
 **Curso:** 2026–2027 · **Universidad:** Universidad de Granada (UGR)
+
+## Hito 4. Despliegue continuo en AWS
+
+La [memoria técnica](docs/HITO4.md) explica los siete issues de la entrega. La [guía de ejecución](docs/HITO4_GUIA.md) incluye preparación, pruebas, diagnóstico y limpieza. El [registro de evidencias](docs/evidencias_hito4/README.md) distingue la validación local de las demostraciones que requieren la cuenta de AWS.
+
+Un push a `main` que supera [MiGaraje CI](.github/workflows/ci.yml) puede activar [MiGaraje CD](.github/workflows/cd.yml). La auditoría bloquea las diferencias de infraestructura antes de comprobar los siete digests de GHCR. El despliegue usa SSM y dos versiones de la aplicación en una EC2. El tráfico pasa a la candidata después de validar su salud.
+
+El laboratorio usa [Terraform para H4](infra/terraform/cd/main.tf) en Estocolmo con un estado S3 distinto del anterior. La variable de repositorio `H4_ENABLED` permite desactivar CD mientras la infraestructura temporal está retirada.
 
 ## Índice
 
@@ -44,8 +53,9 @@ La evolución se documenta sin sobrescribir las entregas anteriores:
 | **Hito 1** | Definición del problema, requisitos y arquitectura inicial | [README Hito 1](docs/hito1readme.md) |
 | **Hito 2** | Microservicios iniciales, Docker Compose, pruebas y CI/GHCR | [README Hito 2 (versión conservada de `main`)](docs/readme_hito2.md) |
 | **Hito 3** | Terraform en AWS, estado remoto S3, drift, reconciliación y `destroy` | [Memoria Hito 3 con capturas](docs/HITO3.md) y [Guía técnica Terraform](infra/terraform/aws/README.md) |
+| **Hito 4** | CD tras CI, control de deriva, actualizaciones inmutables, IAM y residencia en la UE | [Memoria](docs/HITO4.md) y [evidencias](docs/evidencias_hito4/README.md) |
 
-**Estado actual de la nube:** la infraestructura temporal desplegada para el Hito 3 fue **destruida controladamente** tras las pruebas (`20 destroyed`). La instancia EC2 y el volumen EBS de laboratorio ya no están activos. Se mantiene **únicamente el bucket privado S3 del backend**, fuera de esos 20 recursos, para reutilizarlo en los hitos siguientes. En consecuencia, no se ofrece ahora una URL pública de AWS: la demostración puede reproducirse mediante Terraform.
+**Estado al finalizar el Hito 3:** la infraestructura temporal desplegada para el Hito 3 fue **destruida controladamente** tras las pruebas (`20 destroyed`). La instancia EC2 y el volumen EBS de laboratorio ya no están activos. Se mantiene **únicamente el bucket privado S3 del backend**, fuera de esos 20 recursos, para reutilizarlo en los hitos siguientes. En consecuencia, no se ofrece ahora una URL pública de AWS: la demostración puede reproducirse mediante Terraform.
 
 ## 2. Funcionalidades de MiGaraje
 
@@ -183,7 +193,7 @@ Para reproducir el aprovisionamiento es necesario configurar AWS CLI y `backend.
 
 ## 7. Verificación e integración continua
 
-El repositorio contiene dos workflows: [MiGaraje CI](.github/workflows/ci.yml) y [Terraform Validation](.github/workflows/terraform.yml). En el commit de revisión del Hito 3 se han verificado las comprobaciones siguientes:
+El Hito 4 incorpora [MiGaraje CD](.github/workflows/cd.yml) a los dos workflows anteriores, [MiGaraje CI](.github/workflows/ci.yml) y [Terraform Validation](.github/workflows/terraform.yml). En el commit de revisión del Hito 3 se han verificado las comprobaciones siguientes:
 
 - **CI general:** pruebas `pytest` por cada uno de los seis servicios, análisis de Ruff y formato **obligatorios**, Hadolint, construcción de imágenes, comprobación del frontend e integración end-to-end con PostgreSQL en un entorno desechable. La publicación GHCR se ejecuta en `main`, no en ramas `feature/`.
 - **Terraform CI:** `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` y siete pruebas estructurales. La validación no requiere credenciales AWS ni inicia EC2.
@@ -194,6 +204,7 @@ Para repetir localmente la revisión de estructura:
 
 ```powershell
 python scripts/test_hito3_structure.py
+python scripts/test_hito4.py --compose --terraform
 ```
 
 ## 8. Documentación y referencias
@@ -209,6 +220,6 @@ python scripts/test_hito3_structure.py
 | [Documentación general](docs/README.md) | Arquitectura y guía de ejecución |
 | [Contenedores](docs/docker.md), [CI](docs/ci.md), [Pruebas](docs/testing.md) | Documentación técnica complementaria |
 
-Guiones oficiales: [Hito 1](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito1.md) - [Hito 2](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito2.md) - [Hito 3](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md).
+Guiones oficiales: [Hito 1](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito1.md) - [Hito 2](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito2.md) - [Hito 3](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md) y [Hito 4](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md).
 
 © 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no incluye credenciales privadas ni datos de usuarios.
