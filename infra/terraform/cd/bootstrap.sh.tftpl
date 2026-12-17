@@ -1,0 +1,46 @@
+#!/bin/bash
+set -euo pipefail
+exec >> /var/log/migaraje-bootstrap.log 2>&1
+trap 'echo "Error de bootstrap en línea $LINENO"' ERR
+export DEBIAN_FRONTEND=noninteractive
+# El disco raíz y el EBS de PostgreSQL son distintos. Solo se usa el NVMe esperado.
+disk=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_$(echo '${volume_id}' | tr -d '-')
+for ((attempt=0;attempt<180;attempt++)); do
+  if test -b "$disk"; then break; fi
+  sleep 5
+done
+test -b "$disk"
+if ! blkid "$disk" >/dev/null; then
+  test -z "$(wipefs -n --noheadings -o TYPE "$disk")"
+  mkfs.ext4 "$disk"
+fi
+test "$(blkid -s TYPE -o value "$disk")" = ext4
+uuid=$(blkid -s UUID -o value "$disk")
+install -d -m 700 /mnt/migaraje-data
+grep -q "^UUID=$uuid " /etc/fstab || echo "UUID=$uuid /mnt/migaraje-data ext4 defaults,nofail 0 2" >> /etc/fstab
+mountpoint -q /mnt/migaraje-data || mount /mnt/migaraje-data
+test "$(findmnt -no UUID /mnt/migaraje-data)" = "$uuid"
+chmod 700 /mnt/migaraje-data
+install -d -m 700 /opt/migaraje /mnt/migaraje-data/postgres
+install -d -m 755 /opt/migaraje/worker
+apt-get -o Acquire::Retries=5 update
+apt-get -o Acquire::Retries=5 install -y ca-certificates curl nginx python3-boto3
+rm -f /etc/nginx/sites-enabled/default
+nginx -t
+systemctl enable --now nginx
+systemctl reload nginx
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL --retry 5 https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu noble stable" > /etc/apt/sources.list.d/docker.list
+apt-get -o Acquire::Retries=5 update
+apt-get -o Acquire::Retries=5 install -y docker-ce docker-ce-cli containerd.io docker-compose-plugin
+install -d /etc/docker /etc/systemd/system/docker.service.d
+echo '{"log-driver":"local","log-opts":{"max-size":"5m","max-file":"2"}}' > /etc/docker/daemon.json
+printf '[Unit]\nRequiresMountsFor=/mnt/migaraje-data\nConditionPathIsMountPoint=/mnt/migaraje-data\n' > /etc/systemd/system/docker.service.d/ebs.conf
+systemctl daemon-reload
+systemctl enable docker
+systemctl restart docker
+docker compose version
+touch /opt/migaraje/ready
+echo "HOST_READY"
