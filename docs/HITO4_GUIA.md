@@ -2,44 +2,39 @@
 
 Continuación de la [memoria técnica y mapa de issues](HITO4.md). Los comandos de Windows utilizan PowerShell. Todo el recorrido parte de la raíz del repositorio. Antes de crear o eliminar recursos, revisa tu presupuesto y el plan de Terraform.
 
-## 7. Incorporar el ZIP sin perder cambios
+## 7. Adaptar la rama al Free Plan
 
-Trabaja desde la raíz de tu copia local de MiGaraje en PowerShell. El paquete contiene solo archivos nuevos o modificados sobre la copia del Hito 3. Conserva aparte el ZIP original. Si ya hay trabajo en la rama, revisa las diferencias antes de copiar encima, en especial las de CI y del README.
+El ajuste parte de `feature/hito4-cd` en el commit `1398ac3`. Mantiene la infraestructura de Estocolmo, las imágenes de GHCR, el bloqueo por deriva y la actualización blue-green. Cambia la autenticación de los dos trabajos con acceso a AWS. Si la rama ya incluye el ajuste, continúa en el apartado 8.
+
+### Revisar la copia de trabajo
+
+Abre PowerShell. Cierra la pantalla de actualización de AWS sin confirmar el cambio. Conserva tus dos entornos de GitHub, los perfiles locales y el backend del Hito 3.
 
 ```powershell
-Set-Location C:\Users\ASUS\Documents\MiGaraje
-git status --short
+Set-Location "$HOME\Documents\MiGaraje"
 git branch --show-current
-git fetch origin
-git switch feature/hito4-cd
-```
-
-Si la rama aún no existe localmente ni en GitHub, créala desde la versión actual de main con `git switch -c feature/hito4-cd origin/main`. Si tiene cambios propios, guárdalos antes de continuar. El ZIP de partida identifica el commit f740081 de main.
-
-### Extraer primero en una carpeta temporal
-
-```powershell
-$zip = "$HOME\Downloads\MiGaraje_Hito4_Cambios.zip"
-$tmp = Join-Path $env:TEMP ("MiGaraje-" + [guid]::NewGuid())
-Expand-Archive -LiteralPath $zip -DestinationPath $tmp
-Get-ChildItem $tmp -Force
-git diff --no-index -- README.md "$tmp\README.md"
-```
-
-Un código 1 en este último comando significa que hay diferencias. El ZIP incluye la carpeta .github. Si la rama contiene una edición posterior de un archivo afectado, integra ese archivo manualmente en lugar de sobrescribirlo. Para una rama limpia basada en el Hito 3 puedes copiar el conjunto completo.
-
-```powershell
-Get-ChildItem $tmp -Force | Copy-Item -Destination . -Recurse -Force
+git rev-parse --short HEAD
 git status --short
-git diff --stat
-git ls-files -- backups .env "*.tfvars" "*.tfplan" "*.tfstate"
 ```
 
-**Atención al volcado de H3.** El índice del ZIP incluía `backups/migaraje-backup.dump`, descrito como ficticio en la documentación previa. Las nuevas exclusiones de Git previenen altas futuras. Si quieres dejar de versionar esa copia, usa `git rm --cached -- backups/migaraje-backup.dump`. El archivo seguirá en tu equipo y en el historial previo. El paquete de H4 lo excluye.
+Si hay cambios en archivos versionados o la revisión de partida es otra, compara los archivos afectados antes de copiar. El archivo local README_hito3.md puede quedarse sin seguimiento. Evita añadirlo al commit del ajuste.
+
+### Incorporar los seis archivos
+
+Guarda el ZIP del ajuste en Descargas. Desde la raíz de la rama indicada, extrae el contenido. Se sustituyen únicamente seis archivos versionados de H4. Asegúrate de que se incluye la carpeta .github.
+
+```powershell
+$zip = "$HOME\Downloads\MiGaraje_Hito4_FreePlan.zip"
+Expand-Archive -LiteralPath $zip -DestinationPath . -Force
+git diff --name-only
+git diff --check
+```
+
+Deben aparecer cd.yml, iam.tf, hito4.py, test_hito4.py, HITO4.md y HITO4_GUIA.md. Comprueba que la nueva política declara dos usuarios técnicos mediante for_each y conserva los dos roles. Mantén fuera de Git el backend local, los tfvars, los planes y el estado.
 
 ## 8. Preparar herramientas y validar la rama
 
-Necesitas Git, GitHub CLI, Python 3.12, Terraform 1.17.2, AWS CLI v2, el complemento Session Manager y Docker Desktop con Compose v2 o posterior. Si falta GitHub CLI, instálalo con `winget install --id GitHub.cli -e` y abre otra terminal. Comprueba los programas desde la raíz del proyecto.
+Necesitas Git, GitHub CLI, Python 3.11 o 3.12 para estas pruebas, Terraform 1.17.2, AWS CLI v2, el complemento Session Manager y Docker Desktop con Compose v2 o posterior. Si falta GitHub CLI, instálalo con `winget install --id GitHub.cli -e` y abre otra terminal. Comprueba los programas desde la raíz del proyecto.
 
 ```powershell
 git --version
@@ -57,36 +52,34 @@ Si no tienes sesión en GitHub CLI, ejecuta `gh auth login --web --scopes workfl
 ### Pruebas que no crean recursos
 
 ```powershell
-python scripts/test_hito3_structure.py
-python scripts/test_hito4.py --compose --terraform
+python -X utf8 scripts/test_hito3_structure.py
+python -X utf8 scripts/test_hito4.py --compose --terraform
 terraform fmt -check -recursive infra/terraform
 $tf = "infra/terraform/cd"
 terraform "-chdir=$tf" init -backend=false -lockfile=readonly
 terraform "-chdir=$tf" validate
 ```
 
-Deben pasar siete pruebas de H3 y veinte de H4. Si Terraform detecta errores, resuélvelos antes de crear recursos. El modo sin backend no consulta el estado de producción.
+Deben pasar siete pruebas de H3 y veinticuatro de H4. Si Terraform detecta errores, resuélvelos antes de crear recursos. El modo sin backend no consulta el estado de producción.
 
-### Preparar el pull request
+### Preparar el commit del ajuste
 
 ```powershell
-git add .gitattributes .gitignore .github/workflows README.md
-git add deploy scripts/hito4.py scripts/test_hito4.py
-git add infra/terraform/cd infra/terraform/aws/modules/compute
-git add frontend/nginx.conf services/notifications-service/app/main.py
-git add docs/HITO4.md docs/HITO4_GUIA.md docs/evidencias_hito4
+git add -- .github/workflows/cd.yml infra/terraform/cd/iam.tf
+git add -- scripts/hito4.py scripts/test_hito4.py
+git add -- docs/HITO4.md docs/HITO4_GUIA.md
 git diff --cached --name-only
 git diff --cached --check
 ```
 
-Comprueba que aparece .terraform.lock.hcl y que quedan fuera .env, volcados, planes, backend.hcl, archivos tfvars y .terraform. No uses `git add -f` para incorporar credenciales o archivos generados.
+Revisa que solo aparezcan los seis archivos anteriores. Resuelve cualquier error antes de subir la rama.
 
-## 9. GitHub y proveedor de identidad de AWS
+## 9. GitHub y acceso a AWS desde el Free Plan
 
 Antes de gastar créditos, sube la rama y espera a que pase CI. Abre un pull request de feature/hito4-cd hacia main y mantenlo sin fusionar mientras preparas el laboratorio.
 
 ```powershell
-git commit -m "feat(cd): desplegar MiGaraje en AWS con auditoría y rollback"
+git commit -m "fix: support AWS Free Plan with scoped IAM roles (#32, #33)"
 git push -u origin feature/hito4-cd
 ```
 
@@ -100,42 +93,44 @@ En la descripción puedes escribir `Refs #31, #32, #33, #34, #35, #36, #37`. Gua
 
 **3.** En Settings, Actions, General, permite las acciones de GitHub, Docker, HashiCorp, AWS y Hadolint. En los paquetes GHCR ya existentes revisa Package settings y Manage Actions access. MiGaraje necesita publicar desde CI y leer desde CD. Los paquetes pueden seguir privados.
 
-### Crear o reutilizar OIDC una sola vez
+### Comprobar la restricción del proyecto
 
-En AWS abre IAM, Identity providers. Busca `token.actions.githubusercontent.com`. Si existe, revisa su audiencia. Si falta, pulsa Add provider, OpenID Connect. Introduce `https://token.actions.githubusercontent.com` y la audiencia `sts.amazonaws.com`. Guarda el proveedor. Terraform creará los dos roles. No crees usuarios IAM ni pares SSH para CD.
+En IAM, el aviso de funciones avanzadas en Proveedores de identidad explica la elección de las claves de servicio. Omite esa pantalla. En Usuarios de IAM comprueba que puedes acceder al listado. Terraform creará los usuarios del laboratorio en el apartado 11. No añadas usuarios, roles ni claves ahora.
 
-Conserva desactivada o sin crear la variable de repositorio H4_ENABLED hasta que la EC2 y los secretos estén preparados.
+```powershell
+python -X utf8 -c "from scripts.hito4 import check_environments; check_environments()"
+git status --short
+```
+
+Debe aparecer «Ambos entornos limitados a la rama main». Mantén la variable de repositorio H4_ENABLED ausente o con valor false hasta que la EC2 y los secretos estén preparados.
+
+[Actualizar la cuenta](https://docs.aws.amazon.com/accounts/latest/reference/upgrade-account.html) afecta a todos los proyectos y es irreversible. [Activar las funciones avanzadas](https://docs.aws.amazon.com/accounts/latest/reference/activate-advanced-features.html) retira el límite de gasto. El laboratorio se prepara con el plan gratuito actual.
 
 ## 10. Recuperar la sesión y comprobar el presupuesto
 
-En AWS revisa el plan, los créditos restantes, la fecha de caducidad, los límites del proyecto y las cuotas de EC2. El laboratorio consume capacidad de cómputo, IPv4 pública, EBS, S3 y tráfico. Comprueba que están permitidos IAM, el proveedor OIDC, SSM Run Command, Parameter Store y el cifrado con la clave administrada de SSM.
+En [AWS Settings](https://settings.aws.com), abre Facturación y confirma Free Plan, saldo y caducidad. Revisa las cuotas de EC2. El laboratorio consume créditos por recursos como EC2, IPv4, EBS, S3 y tráfico. De acuerdo con las [condiciones de AWS](https://aws.amazon.com/free/free-tier-faqs/), el saldo del plan de pago solo se aplica al consumo cubierto. Si un servicio necesario exige cambiar de plan, detente y revisa la operación denegada.
 
 ### Reutilizar los perfiles del Hito 3
 
 ```powershell
 aws login --profile migaraje-lab
-aws configure set region eu-north-1 --profile migaraje-lab
-$proc = 'aws configure export-credentials --profile migaraje-lab --format process'
-aws configure set credential_process $proc --profile migaraje-terraform
-aws configure set region eu-north-1 --profile migaraje-terraform
 $env:AWS_PROFILE = "migaraje-terraform"
 $env:AWS_REGION = "eu-north-1"
 $env:AWS_DEFAULT_REGION = "eu-north-1"
-aws sts get-caller-identity
-.\infra\terraform\aws\scripts\preflight-free-plan.ps1 -Profile migaraje-lab
-$env:AWS_PROFILE = "migaraje-terraform"
+aws sts get-caller-identity --query Account --output text | Out-Null
+$LASTEXITCODE
 ```
 
-El segundo perfil permite al proveedor de AWS 5.x consumir las credenciales temporales del primero. No ejecutes el contenido de $proc como un comando suelto, porque imprimiría credenciales. Oculta el ID de cuenta y el ARN en las capturas.
+El perfil migaraje-terraform ya configurado en el Hito 3 toma la sesión de migaraje-lab. El código esperado es 0. Si falla, revisa el proyecto seleccionado y la configuración del segundo perfil en la guía del Hito 3. Evita imprimir las credenciales temporales.
 
 ### Comprobar el backend y fijar Ubuntu
 
 ```powershell
 Test-Path .\infra\terraform\aws\backend.hcl
-python scripts/hito4.py prepare
+python -X utf8 scripts/hito4.py prepare
 ```
 
-El asistente lee el nombre del bucket local, comprueba propietario, ubicación, versionado, cifrado, acceso público y OIDC. Obtiene los IDs de GitHub, selecciona una AMI oficial de Canonical y genera en `infra/terraform/cd` los archivos ignorados backend.hcl y terraform.tfvars.json. Al repetir conserva la AMI.
+El asistente lee el nombre del bucket local y comprueba su propietario, región, versionado, cifrado y acceso público. Verifica los entornos y consulta la elegibilidad y la oferta de m7i-flex.large en eu-north-1a. La oferta en catálogo no garantiza capacidad, permiso de creación ni coste cero. Genera backend.hcl y terraform.tfvars.json en infra/terraform/cd y conserva la AMI al repetir. Solo consulta servicios remotos y escribe archivos locales ignorados por Git.
 
 Si falta el archivo de H3, confirma el bucket existente en S3 y crea en la ruta indicada un archivo de texto con la línea `bucket = "NOMBRE_REAL"`. Si la cuenta impide estas operaciones, revisa el permiso concreto. Evita cambiar de región o de plan para sortear la restricción.
 
@@ -150,7 +145,7 @@ terraform "-chdir=$tf" validate
 terraform "-chdir=$tf" plan "-out=h4.tfplan"
 ```
 
-Revisa lo que se creará y si hay eliminaciones o reemplazos. Confirma la región, los dos discos cifrados, el rol de la instancia, los roles de GitHub y el documento SSM. Si el primer plan incluye recursos ajenos o algo inesperado, detente. El siguiente comando ejecuta el plan guardado directamente y puede consumir créditos.
+Revisa lo que se creará y si hay eliminaciones o reemplazos. Confirma la región, los dos discos cifrados, el rol de la instancia, los dos usuarios y roles de GitHub y el documento SSM. El primer plan debe tener cero cambios y cero eliminaciones. Si el plan incluye recursos ajenos o algo inesperado, detente. El siguiente comando ejecuta el plan guardado directamente y puede consumir créditos.
 
 ```powershell
 terraform "-chdir=$tf" apply h4.tfplan
@@ -173,15 +168,27 @@ exit
 
 Antes del primer CD se espera HOST_READY y todavía no hay interfaz de MiGaraje. Si falla el arranque, revisa el registro sin publicar datos privados. No construyas ni arranques la aplicación manualmente en la EC2.
 
-## 12. Configurar Secrets y activar la entrega
+## 12. Configurar las credenciales de los dos entornos
 
-El asistente verifica las restricciones de ambos entornos y lee los ARN generados por Terraform. En una instalación nueva, ejecuta desde la raíz el primer comando. Genera tres valores aleatorios independientes de 32 bytes en hexadecimal y los envía por entrada estándar a GitHub CLI. No imprime sus valores.
+### Crear las dos claves después de comprobar la EC2
+
+Mantén H4_ENABLED desactivado. Abre IAM, Usuarios de IAM en el proyecto correcto y, en otra pestaña, Settings, Environments del repositorio. Usa las [claves de acceso de IAM](https://docs.aws.amazon.com/IAM/latest/UserGuide/access-keys-admin-managed.html) solo para estos usuarios técnicos.
+
+**1.** Abre `migaraje-h4-audit-ci` y entra en Credenciales de seguridad, Claves de acceso, Crear clave. Elige el caso de uso de un servicio externo y deja vacía la descripción opcional. AWS puede añadirla como etiqueta y producir deriva.
+
+**2.** En GitHub entra en `h4-audit`. Pulsa Add environment secret. Guarda el identificador como `AWS_ACCESS_KEY_ID` y la clave secreta como `AWS_SECRET_ACCESS_KEY`, cada uno por separado. Evita el CSV, el historial del portapapeles, capturas y mensajes. Cierra el asistente de AWS una vez guardados ambos valores.
+
+**3.** Repite con `migaraje-h4-deploy-ci` y el entorno `production`. Usa los mismos nombres con un par diferente. Si se bloquea la creación de claves, detente, retira las claves parciales y revisa la retirada de recursos del apartado 18.
+
+**4.** Para una base recién creada ejecuta el comando siguiente. El asistente revisa usuarios, etiquetas, roles, número de claves activas y nombres de secretos. Solo la ejecución real acredita que los valores funcionan. Genera las tres claves de aplicación ausentes y conserva las existentes.
 
 ```powershell
-python scripts/hito4.py settings --init-secrets
+python -X utf8 scripts/hito4.py settings --init-secrets
 ```
 
-Si ya existen las claves y los datos, usa `python scripts/hito4.py settings` sin la opción de inicialización. El asistente actualiza las referencias AWS y conserva los secretos de aplicación existentes. Nunca generes una nueva contraseña para una base ya inicializada sin coordinar el cambio en PostgreSQL.
+Con datos existentes ejecuta `settings` sin `--init-secrets`. Si falta la contraseña de una base inicializada, recupera su secreto antes de continuar.
+
+### Configuración adicional
 
 | Lugar | Tipo y nombre | Valor o procedencia |
 |---|---|---|
@@ -193,17 +200,17 @@ Si ya existen las claves y los datos, usa `python scripts/hito4.py settings` sin
 | production | Secrets JWT_SECRET e INTERNAL_API_KEY | Dos valores distintos, cada uno de 64 caracteres hexadecimales en minúsculas. |
 | production | Variable H4_SIMULATE_FAILURE | Ausente o false durante el funcionamiento normal. |
 
-En Settings, Environments, comprueba los nombres, nunca sus valores. Si configuras las entradas manualmente utiliza Environment secrets y Environment variables siguiendo la tabla. El token temporal GITHUB_TOKEN lo genera GitHub en cada trabajo.
+Comprueba los nombres en cada entorno. GitHub genera GITHUB_TOKEN por trabajo. Cada entorno tendrá también los dos secretos de la clave IAM que has creado.
 
-**Activación final.** Abre Settings, Secrets and variables, Actions, Variables, New repository variable. Crea `H4_ENABLED` con valor `true`. También puedes ejecutar el comando equivalente.
+## 13. Activar CD y verificar el primer despliegue
+
+**Activación final.** Cuando las comprobaciones anteriores hayan pasado, habilita CD.
 
 ```powershell
 gh variable set H4_ENABLED --body true -R MercheLorenzo/MiGaraje
 ```
 
 Solo ahora fusiona el pull request hacia main. La fusión debe producir el push que inicia la entrega automática.
-
-## 13. Verificar el primer despliegue y la actualización
 
 En [GitHub Actions](https://github.com/MercheLorenzo/MiGaraje/actions) abre MiGaraje CI para el push a main. Guarda su URL y el SHA completo. Tras las siete publicaciones debe aparecer MiGaraje CD automáticamente. Abre el resumen y comprueba trust, audit, images y deploy. Guarda la URL, el código 0, los siete digests y las líneas HEALTH_OK y DEPLOYED.
 
@@ -302,7 +309,7 @@ Consulta el último paso correcto antes de repetir una entrega. Evita imprimir v
 | Síntoma | Qué revisar |
 |---|---|
 | CD ausente u omitido | Comprueba que cd.yml ya está en la rama predeterminada, que H4_ENABLED vale true y que el evento fue push a main, con CI correcta. Una ejecución manual de CI queda excluida. |
-| OIDC o AccessDenied | Comprueba proveedor, audiencia, IDs, rama y entorno. Revisa el ARN del rol y la acción denegada en AWS. Corrige el permiso concreto con Terraform local. |
+| AccessDenied | Revisa la acción denegada, el usuario, el rol, el entorno y la sesión. Si el plan bloquea una acción, detente. Evita ampliar permisos a administrador. |
 | Plan con código 1 o 2 | Reproduce el plan local. Comprueba la clave de H4, sesión, bloqueo y AMI. Si cambiaste release.py o los Compose, revisa y aplica la nueva versión del documento SSM. |
 | Falta un digest | Revisa la publicación, la retención de siete días y el acceso de Actions a cada paquete. Un nuevo push legítimo reconstruye las evidencias. |
 | HOST_NOT_READY o BUSY | Revisa cloud-init y el montaje. Si ya hay una orden ejecutándose, espera antes de reintentar. |
@@ -311,7 +318,7 @@ Consulta el último paso correcto antes de repetir una entrega. Evita imprimir v
 
 ### Rotación y revocación
 
-Desactiva H4_ENABLED para tareas de mantenimiento. Si una clave se filtra, revoca el acceso afectado y cambia el secreto. Rotar JWT_SECRET invalida sesiones. Rota INTERNAL_API_KEY de forma coherente entre servicios. El cambio de POSTGRES_PASSWORD requiere actualizar también el rol de PostgreSQL en una ventana protegida y verificar la copia de recuperación.
+Para rotar claves, desactiva H4_ENABLED y espera a que terminen los trabajos. Crea un segundo par para el mismo usuario, sustituye ambos secretos en su entorno y retira la clave anterior en IAM. Repite settings y comprueba el siguiente CD. Ante una filtración, desactiva la clave inmediatamente y revoca las sesiones del rol afectado. Rotar JWT_SECRET invalida sesiones. Rota INTERNAL_API_KEY de forma coherente entre servicios. El cambio de POSTGRES_PASSWORD requiere actualizar también el rol de PostgreSQL en una ventana protegida y verificar la copia de recuperación.
 
 Si se interrumpe el runner, revisa en Parameter Store el prefijo /migaraje/h4/run/. Elimina solo parámetros huérfanos de ejecuciones ya terminadas. El acceso a otras identidades con permisos de lectura de parámetros y descifrado también debe revisarse.
 
@@ -322,7 +329,7 @@ Si se interrumpe el runner, revisa en Parameter Store el prefijo /migaraje/h4/ru
 | Comprobación | Resultado y alcance |
 |---|---|
 | Seis servicios | 111 pruebas pytest superadas. Vehicles 17, Maintenance 30, Planning 50, Gateway 11, Statistics 1 y Notifications 2. Ruff y formato correctos. |
-| H3 y H4 | 7 pruebas estructurales y 20 pruebas nuevas superadas. Las de H4 incluyen configuración de ambos Compose, control de versiones, bloqueo, secretos y recuperación simulada. |
+| H3 y H4 | 7 pruebas estructurales y 24 pruebas de H4 superadas. Incluyen Compose, separación de identidades, secretos, elegibilidad simulada, bloqueo y recuperación. |
 | Terraform 1.17.2 | Formato e inicialización sin backend correctos. Terraform local produjo 0 sin cambios, 2 con cambios y 1 con sintaxis inválida en un directorio temporal. |
 | Automatización | actionlint validó los workflows. ShellCheck revisó el arranque y la orden SSM renderizados. Las comprobaciones JavaScript y la prueba de estados del frontend pasaron. |
 
@@ -348,13 +355,18 @@ Cuando ya tengas las pruebas y no se necesite la EC2 para la evaluación, desact
 
 ```powershell
 gh variable set H4_ENABLED --body false -R MercheLorenzo/MiGaraje
+```
+
+**Revocar las claves antes de destruir.** En IAM, abre Credenciales de seguridad de cada usuario técnico de H4. Desactiva y elimina sus claves de acceso. Retira también AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY y AWS_ROLE_ARN de cada entorno de GitHub. La eliminación de secretos de GitHub por sí sola deja activas las claves en AWS. Terraform usa force_destroy = false para evitar eliminar usuarios que conserven claves.
+
+```powershell
 $tf = "infra/terraform/cd"
 terraform "-chdir=$tf" state list
 terraform "-chdir=$tf" plan -destroy "-out=retirada.tfplan"
 terraform "-chdir=$tf" show retirada.tfplan
 ```
 
-**Operación irreversible.** El plan de retirada elimina también el volumen de PostgreSQL y las roles de IAM de H4. Comprueba que no incluye el bucket compartido ni otros recursos ajenos. El siguiente comando aplica el plan sin otra confirmación. Ejecútalo únicamente cuando quieras retirar el laboratorio.
+**Operación irreversible.** El plan de retirada elimina también el volumen de PostgreSQL y los usuarios y roles IAM de H4. Comprueba que no incluye el bucket compartido ni otros recursos ajenos. El siguiente comando aplica el plan sin otra confirmación. Ejecútalo únicamente cuando quieras retirar el laboratorio.
 
 ```powershell
 terraform "-chdir=$tf" apply retirada.tfplan
@@ -363,7 +375,7 @@ terraform "-chdir=$tf" plan -destroy -detailed-exitcode
 $LASTEXITCODE
 ```
 
-Se espera una lista de estado vacía y un plan de retirada con código 0. Verifica además en AWS la ausencia de EC2 activas y discos H4. Revisa instantáneas, parámetros temporales, IPv4 y facturación. El bucket con versiones y el proveedor OIDC se conservan fuera de ese estado. S3 y las copias retenidas pueden seguir consumiendo créditos.
+Se espera una lista de estado vacía y un plan de retirada con código 0. Verifica además en AWS la ausencia de EC2 activas y discos H4. Revisa instantáneas, parámetros temporales, IPv4 y facturación. El bucket compartido queda fuera de ese estado. S3 y las copias retenidas pueden seguir consumiendo créditos.
 
 ### Cerrar la documentación
 

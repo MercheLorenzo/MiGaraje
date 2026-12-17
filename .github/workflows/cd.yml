@@ -47,7 +47,6 @@ jobs:
     timeout-minutes: 12
     permissions:
       contents: read
-      id-token: write
     outputs:
       instance: ${{ steps.plan.outputs.instance }}
       document: ${{ steps.plan.outputs.document }}
@@ -62,7 +61,11 @@ jobs:
           terraform_wrapper: false
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-skip-session-tagging: true
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-duration-seconds: 900
           role-session-name: audit-${{ github.run_id }}
           aws-region: eu-north-1
           mask-aws-account-id: true
@@ -116,7 +119,6 @@ jobs:
     permissions:
       contents: read
       packages: read
-      id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
@@ -124,8 +126,12 @@ jobs:
           persist-credentials: false
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          role-skip-session-tagging: true
           role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          role-session-name: release-${{ github.run_id }}
+          role-duration-seconds: 2100
+          role-session-name: deploy-${{ github.run_id }}
           aws-region: eu-north-1
           mask-aws-account-id: true
       - name: Revalidar main, actualizar por SSM y esperar salud o rollback

@@ -90,15 +90,27 @@ def prepare():
         ),
         "Revisar SSE-S3.",
     )
-    oidc = aws(
-        "iam",
-        "get-open-id-connect-provider",
-        "--open-id-connect-provider-arn",
-        f"arn:aws:iam::{account}:oidc-provider/token.actions.githubusercontent.com",
-    )
+    check_environments()
+    instance_type = "m7i-flex.large"
+    types = aws("ec2", "describe-instance-types", "--instance-types", instance_type)[
+        "InstanceTypes"
+    ]
     require(
-        "sts.amazonaws.com" in oidc["ClientIDList"],
-        "Falta la audiencia sts.amazonaws.com.",
+        len(types) == 1 and types[0].get("FreeTierEligible") is True,
+        "AWS no indica elegibilidad Free Tier de m7i-flex.large. Detente antes de apply.",
+    )
+    offers = aws(
+        "ec2",
+        "describe-instance-type-offerings",
+        "--location-type",
+        "availability-zone",
+        "--filters",
+        "Name=location,Values=eu-north-1a",
+        f"Name=instance-type,Values={instance_type}",
+    )["InstanceTypeOfferings"]
+    require(offers, "Tipo no ofertado en eu-north-1a. No ejecutes apply.")
+    print(
+        "S3 verificado. EC2 elegible en el catálogo de eu-north-1a. Revisa saldo y plan en AWS."
     )
     repo = api("")
     require(
@@ -167,6 +179,32 @@ def check_environments():
     print("Ambos entornos limitados a la rama main.")
 
 
+def check_keys(env, role, account, ids):
+    # Solo metadatos. Nunca se solicitan ni se imprimen valores secretos.
+    user = f"migaraje-h4-{role}-ci"
+    data = aws("iam", "get-user", "--user-name", user)["User"]
+    tags = {t["Key"]: t["Value"] for t in data.get("Tags", [])}
+    require(
+        data["Arn"] == f"arn:aws:iam::{account}:user/{user}"
+        and tags.get("GitHubEnvironment") == env
+        and tags.get("GitHubIds") == ids,
+        f"Identidad IAM inesperada para {env}. Revisa la cuenta y el plan.",
+    )
+    keys = aws("iam", "list-access-keys", "--user-name", user)["AccessKeyMetadata"]
+    require(
+        len(keys) == 1 and keys[0]["Status"] == "Active",
+        f"Se espera una clave activa para {user}. Consulta docs/HITO4_GUIA.md, apartado 12.",
+    )
+    names = {
+        s["name"] for s in api(f"/environments/{env}/secrets?per_page=100")["secrets"]
+    }
+    require(
+        {"AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"} <= names,
+        f"Faltan los secretos AWS de {env}. Consulta el apartado 12 de la guía.",
+    )
+    print(env, "tiene los dos nombres de secreto y su usuario tiene una clave activa.")
+
+
 def settings(init):
     check_environments()
     cfg = json.loads(CONFIG.read_text(encoding="utf-8-sig"))
@@ -176,17 +214,15 @@ def settings(init):
         "IDs de GitHub distintos.",
     )
     account = aws("sts", "get-caller-identity")["Account"]
-    roles = {
-        env: tf(role + "_role")
-        for env, role in [("h4-audit", "audit"), ("production", "deploy")]
-    }
-    require(
-        all(
-            v.startswith(f"arn:aws:iam::{account}:role/migaraje-h4-")
-            for v in roles.values()
-        ),
-        "Cuenta o estado incorrectos.",
-    )
+    roles = {}
+    for env, role in [("h4-audit", "audit"), ("production", "deploy")]:
+        arn = tf(role + "_role")
+        require(
+            arn == f"arn:aws:iam::{account}:role/migaraje-h4-{role}",
+            "Cuenta, rol o estado incorrectos.",
+        )
+        check_keys(env, role, account, cfg["github_ids"])
+        roles[env] = arn
 
     def put(env, key, value):
         run("gh", "secret", "set", key, "--env", env, "-R", REPO, value=value)

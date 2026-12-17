@@ -1,14 +1,21 @@
 locals {
   account      = data.aws_caller_identity.current.account_id
   iam          = "arn:aws:iam::${local.account}"
-  oidc         = "token.actions.githubusercontent.com"
-  ids          = split("-", var.github_ids)
   state        = "arn:aws:s3:::${var.bucket}/migaraje/hito4/terraform.tfstate"
   transfer     = "arn:aws:ssm:${local.region}:${local.account}:parameter/migaraje/h4/run/*"
   host_role    = "${local.name}-ssm-role"
   environments = { audit = "h4-audit", deploy = "production" }
 }
-# Proveedor OIDC compartido fuera de este estado. Restringir AMBOS entornos a main.
+# Free Plan de AWS. Usuarios de servicio sin acceso a consola ni permisos directos.
+# Cada rol confía exclusivamente en su propio usuario de la misma cuenta.
+# Las claves se gestionan fuera de Terraform para que no lleguen al estado ni al plan.
+resource "aws_iam_user" "github" {
+  for_each      = local.environments
+  name          = "${local.name}-${each.key}-ci"
+  force_destroy = false
+  tags          = { GitHubEnvironment = each.value, GitHubIds = var.github_ids }
+}
+
 resource "aws_iam_role" "github" {
   for_each = local.environments
   name     = "${local.name}-${each.key}"
@@ -16,16 +23,10 @@ resource "aws_iam_role" "github" {
     Version = "2012-10-17"
     Statement = [{
       Effect    = "Allow"
-      Action    = "sts:AssumeRoleWithWebIdentity"
-      Principal = { Federated = "${local.iam}:oidc-provider/${local.oidc}" }
+      Action    = "sts:AssumeRole"
+      Principal = { AWS = aws_iam_user.github[each.key].arn }
       Condition = {
-        StringEquals = {
-          "${local.oidc}:aud" = "sts.amazonaws.com"
-          "${local.oidc}:sub" = [
-            "repo:MercheLorenzo/MiGaraje:environment:${each.value}",
-            "repo:MercheLorenzo@${local.ids[0]}/MiGaraje@${local.ids[1]}:environment:${each.value}"
-          ]
-        }
+        StringLike = { "sts:RoleSessionName" = "${each.key}-*" }
       }
     }]
   })
@@ -59,6 +60,11 @@ resource "aws_iam_role_policy" "audit" {
           "${local.iam}:role/${local.host_role}", "${local.iam}:role/${local.name}-audit",
           "${local.iam}:role/${local.name}-deploy", "${local.iam}:instance-profile/${local.name}-ssm-profile"
         ]
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["iam:GetUser", "iam:ListUserTags"]
+        Resource = [for user in aws_iam_user.github : user.arn]
       },
       { Effect = "Allow", Action = ["ssm:GetDocument", "ssm:DescribeDocument", "ssm:DescribeDocumentPermission", "ssm:ListTagsForResource", "ssm:ListDocumentVersions"], Resource = "arn:aws:ssm:${local.region}:${local.account}:document/${local.name}-release-*" }
     ]

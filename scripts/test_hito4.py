@@ -177,6 +177,146 @@ class Gate(unittest.TestCase):
         ):
             setup.check_environments()
 
+    def test_free_plan_iam_and_workflow(self):
+        iam = (ROOT / "infra/terraform/cd/iam.tf").read_text(encoding="utf-8")
+        cd = (ROOT / ".github/workflows/cd.yml").read_text(encoding="utf-8")
+        self.assertIn('resource "aws_iam_user" "github"', iam)
+        self.assertIn("AWS = aws_iam_user.github[each.key].arn", iam)
+        self.assertIn('"sts:AssumeRole"', iam)
+        self.assertIn('"${each.key}-*"', iam)
+        self.assertNotIn("AssumeRoleWithWebIdentity", iam)
+        self.assertNotIn("aws_iam_access_key", iam)
+        self.assertNotIn("aws_iam_user_policy", iam)
+        self.assertNotIn("id-token:", cd)
+        for key in ["AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY", "AWS_ROLE_ARN"]:
+            self.assertEqual(cd.count("secrets." + key), 2)
+        for role, environment in [("audit", "h4-audit"), ("deploy", "production")]:
+            job = cd.split(f"\n  {role}:\n", 1)[1].split("\n\n  ", 1)[0]
+            self.assertIn("environment: " + environment, job)
+            self.assertIn(f"role-session-name: {role}-", job)
+            self.assertIn("role-skip-session-tagging: true", job)
+            self.assertIn("role-to-assume: ${{ secrets.AWS_ROLE_ARN }}", job)
+
+    def test_key_checks(self):
+        user = {
+            "User": {
+                "Arn": "arn:aws:iam::000000000000:user/migaraje-h4-audit-ci",
+                "Tags": [
+                    {"Key": "GitHubEnvironment", "Value": "h4-audit"},
+                    {"Key": "GitHubIds", "Value": "12-34"},
+                ],
+            }
+        }
+        item = {"Status": "Active", "AccessKeyId": "NEVER-LOG-THIS"}
+        names = [{"name": "AWS_ACCESS_KEY_ID"}, {"name": "AWS_SECRET_ACCESS_KEY"}]
+        for keys, secrets, ids, ok in [
+            ([item], names, "12-34", True),
+            ([], names, "12-34", False),
+            ([item, item], names, "12-34", False),
+            ([{"Status": "Inactive"}], names, "12-34", False),
+            ([item], names[:1], "12-34", False),
+            ([item], names, "34-12", False),
+        ]:
+            log = io.StringIO()
+            with (
+                patch.object(
+                    setup, "aws", side_effect=[user, {"AccessKeyMetadata": keys}]
+                ),
+                patch.object(setup, "api", return_value={"secrets": secrets}),
+                contextlib.redirect_stdout(log),
+                contextlib.nullcontext() if ok else self.assertRaises(SystemExit),
+            ):
+                setup.check_keys("h4-audit", "audit", "000000000000", ids)
+            self.assertNotIn("NEVER-LOG-THIS", log.getvalue())
+
+    def test_prepare_free_plan(self):
+        def fake_aws(service, op, *args):
+            return {
+                "get-caller-identity": {"Account": "000000000000"},
+                "get-bucket-location": {"LocationConstraint": "eu-north-1"},
+                "get-bucket-versioning": {"Status": "Enabled"},
+                "get-public-access-block": {
+                    "PublicAccessBlockConfiguration": {k: True for k in range(4)}
+                },
+                "get-bucket-encryption": {
+                    "ServerSideEncryptionConfiguration": {
+                        "Rules": [
+                            {
+                                "ApplyServerSideEncryptionByDefault": {
+                                    "SSEAlgorithm": "AES256"
+                                }
+                            }
+                        ]
+                    }
+                },
+                "describe-instance-types": {
+                    "InstanceTypes": [{"FreeTierEligible": eligible}]
+                },
+                "describe-instance-type-offerings": {"InstanceTypeOfferings": offers},
+                "describe-images": {
+                    "Images": [{"ImageId": "ami-" + "a" * 17, "CreationDate": "2026"}]
+                },
+            }[op]
+
+        for eligible, offers, ok in [
+            (False, [{}], False),
+            (True, [], False),
+            (True, [{}], True),
+        ]:
+            with tempfile.TemporaryDirectory() as d:
+                cd = Path(d) / "cd"
+                cd.mkdir()
+                (cd.parent / "aws").mkdir()
+                (cd.parent / "aws/backend.hcl").write_text('bucket = "lab-test"')
+                cfg = cd / "terraform.tfvars.json"
+                with (
+                    patch.object(setup, "CD", cd),
+                    patch.object(setup, "CONFIG", cfg),
+                    patch.object(setup, "aws", side_effect=fake_aws) as client,
+                    patch.object(
+                        setup,
+                        "api",
+                        return_value={
+                            "full_name": setup.REPO,
+                            "default_branch": "main",
+                            "owner": {"id": 12},
+                            "id": 34,
+                        },
+                    ),
+                    patch.object(setup, "check_environments") as check,
+                    contextlib.redirect_stdout(io.StringIO()),
+                    contextlib.nullcontext() if ok else self.assertRaises(SystemExit),
+                ):
+                    setup.prepare()
+                check.assert_called_once()
+                self.assertEqual(cfg.exists(), ok)
+                self.assertEqual((cd / "backend.hcl").exists(), ok)
+                for c in client.call_args_list:
+                    self.assertTrue(c.args[1].startswith(("describe-", "get-")))
+                if ok:
+                    self.assertEqual(
+                        set(json.loads(cfg.read_text())),
+                        {"bucket", "ami", "github_ids"},
+                    )
+
+    def test_swapped_roles_are_rejected_before_updating_secrets(self):
+        with (
+            patch.object(setup, "check_environments"),
+            patch.object(setup, "CONFIG") as cfg,
+            patch.object(setup, "api", return_value={"owner": {"id": 12}, "id": 34}),
+            patch.object(setup, "aws", return_value={"Account": "000000000000"}),
+            patch.object(
+                setup,
+                "tf",
+                return_value="arn:aws:iam::000000000000:role/migaraje-h4-deploy",
+            ),
+            patch.object(setup, "run") as client,
+            self.assertRaises(SystemExit),
+        ):
+            cfg.read_text.return_value = '{"github_ids":"12-34"}'
+            setup.settings(True)
+        client.assert_not_called()
+
     def test_iam(self):
         iam = (ROOT / "infra/terraform/cd/iam.tf").read_text()
         self.assertIn('"${local.state}.tflock"', iam)

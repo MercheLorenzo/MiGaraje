@@ -15,7 +15,7 @@ El número del título sigue la planificación de la asignatura. El enlace apunt
 | Título | GitHub | Trabajo y criterio de comprobación |
 |---|---|---|
 | 18 | [#31](https://github.com/MercheLorenzo/MiGaraje/issues/31) | Preparar AWS y Compose. La EC2 recibe siete imágenes y conserva las cinco bases de la aplicación. |
-| 19 | [#32](https://github.com/MercheLorenzo/MiGaraje/issues/32) | Separar los permisos de auditoría y despliegue. Comprobar OIDC, Secrets y acceso por SSM. |
+| 19 | [#32](https://github.com/MercheLorenzo/MiGaraje/issues/32) | Separar los permisos de auditoría y despliegue. Verificar roles, secretos de entorno y acceso por SSM. |
 | 20 | [#33](https://github.com/MercheLorenzo/MiGaraje/issues/33) | Enlazar CI con CD y verificar el commit y las siete huellas antes de desplegar. |
 | 21 | [#34](https://github.com/MercheLorenzo/MiGaraje/issues/34) | Sustituir contenedores, comprobar salud, medir disponibilidad y ensayar la reversión. |
 | 22 | [#35](https://github.com/MercheLorenzo/MiGaraje/issues/35) | Bloquear la entrega ante error o diferencias. Demostrar la deriva y su corrección. |
@@ -109,12 +109,16 @@ La reconciliación exige una revisión independiente del operador. El experiment
 
 ## 5. Identidad, secretos y permisos
 
-La [política IAM](../infra/terraform/cd/iam.tf) utiliza la [federación OIDC de GitHub con AWS](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws). AWS comprueba la audiencia sts.amazonaws.com y el sujeto del repositorio y del entorno. Se admiten los formatos de sujeto clásico y con identificadores numéricos. GitHub restringe los dos entornos a main. Las credenciales temporales de AWS caducan sin mantener claves de acceso en el repositorio.
+El proyecto usa el Free Plan de AWS. La [política de los proyectos](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html) bloquea las operaciones `iam:*Provider*`, incluida la creación del proveedor OIDC de GitHub. Se aplica la alternativa del issue #32, con dos usuarios técnicos sin consola y dos roles separados en la [configuración IAM](../infra/terraform/cd/iam.tf).
+
+Cada usuario tiene una clave propia en su entorno de GitHub y carece de políticas directas. El rol correspondiente confía en ese usuario de la misma cuenta mediante [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html). El workflow solicita sesiones de 15 minutos para auditoría y 35 para despliegue. Los nombres de sesión permiten rastrear la ejecución.
+
+GitHub limita ambos entornos a main. AWS verifica la identidad IAM, pero carece de prueba criptográfica de la rama y del repositorio. Una clave filtrada permite solicitar sesiones fuera de GitHub. Hay que proteger main, revisar los workflows, retirar ambas claves al terminar y revocar las sesiones si hay indicios de exposición.
 
 | Identidad | Alcance efectivo y límites |
 |---|---|
 | Operadora local | Crea y retira infraestructura con su sesión temporal. Revisa cambios de red, costes, políticas y acciones de Terraform fuera de CD. |
-| migaraje-h4-audit | Lee metadatos de S3, estado, EC2, roles concretos y documentos de H4. Escribe y elimina solo el bloqueo de S3. |
+| migaraje-h4-audit | Lee estado, S3, EC2, usuarios técnicos, roles y documentos de H4. Escribe y elimina solo el bloqueo de S3. |
 | migaraje-h4-deploy | Envía únicamente el documento de la entrega al ID de EC2 previsto. Crea y elimina parámetros temporales sin sobrescribirlos. No administra IAM ni lee el estado. |
 | migaraje-h4-ssm-role | Gestiona la conexión SSM de la instancia. Se restringe la lectura general de parámetros de la política estándar al prefijo de tránsito de H4. |
 
@@ -128,7 +132,7 @@ Los secretos existen durante la ejecución en la memoria y en la configuración 
 
 ## 6. Residencia europea y protección de datos
 
-La [tabla de regiones de AWS](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) identifica eu-north-1 como Estocolmo, Suecia. El proveedor, el backend, los roles regionales y los clientes del despliegue utilizan esa región. CD comprueba la ubicación de S3, la zona de la EC2 y la de sus dos volúmenes cifrados. El estado de Terraform contiene metadatos de infraestructura y se trata por separado de las bases de negocio.
+La [tabla de regiones de AWS](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) identifica eu-north-1 como Estocolmo, Suecia. El proveedor, el backend y los clientes regionales del despliegue utilizan esa región. CD comprueba la ubicación de S3, la zona de la EC2 y la de sus dos volúmenes cifrados. El estado de Terraform contiene metadatos de infraestructura y se trata por separado de las bases de negocio.
 
 ### Reparto de responsabilidades
 
