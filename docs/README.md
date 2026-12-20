@@ -1,11 +1,11 @@
-# MiGaraje - Guía de uso e instalación (Hito 3)
+# MiGaraje - Guía de uso e instalación
 
 **Gestión de vehículos, historial de mantenimientos, planificación, recordatorios y análisis de gastos.**
 
-**Autora:** Mercedes Lorenzo Aragón  
+**Autora:** Mercedes Lorenzo Aragón
 **Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras · Máster Universitario en Ingeniería Informática · Universidad de Granada (2026–2027).
 
-> **Guía de la versión del Hito 3.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md) y el [README del Hito 2](readme_hito2.md) para facilitar la evaluación histórica.
+> **Ejecución local · Hito 4.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md) y el [README del Hito 2](readme_hito2.md) para facilitar la evaluación histórica.
 
 ## ¿Qué problema resuelve?
 
@@ -46,21 +46,21 @@ La arquitectura vigente contiene **seis microservicios FastAPI**: los tres origi
 
 **Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX, JWT y `hashlib.scrypt`, HTML/CSS/JavaScript sin framework ni compilación, Nginx, Node.js y Docker Compose. Cada servicio mantiene carpetas `app/api`, `app/services`, `app/models`, `app/clients`/`repositories` y `tests` cuando corresponden.
 
-```text
-Navegador (localhost:8081)
-     |
-   Nginx  -- /api/* --> API Gateway (JWT + permisos)
-                               |
-            +------------------+-------------------+
-            |                  |                   |
-         Vehículos        Mantenimientos      Planificación
-            |                  |                   |
-            +------------------+-----------+-------+
-                                       Estadísticas
-                                       Notificaciones
-
-      PostgreSQL: vehículos | mantenimiento | planificación
-                  gateway | notificaciones
+```mermaid
+flowchart TD
+  F["Navegador y Nginx"] --> G["Gateway · JWT y permisos"]
+  G --> V["Vehículos"]
+  G --> M["Mantenimiento"]
+  G --> P["Planificación"]
+  G --> S["Estadísticas"]
+  G --> N["Notificaciones"]
+  S --> V
+  S --> M
+  G --> D[("PostgreSQL · cinco bases")]
+  V --> D
+  M --> D
+  P --> D
+  N --> D
 ```
 
 Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**, Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. Para exponer MiGaraje a Internet hacen falta medidas adicionales (HTTPS, endurecimiento y limitación de peticiones).
@@ -76,12 +76,12 @@ git clone https://github.com/MercheLorenzo/MiGaraje.git
 Set-Location MiGaraje
 ```
 
-La versión del Hito 3 reside en `feature/hito3-terraform` **hasta que se integre en `main`**. Para probarla antes del merge, ejecuta `git switch feature/hito3-terraform` dentro del clon. Una vez fusionada, `main` será la versión de referencia.
+El código del Hito 4 está integrado en `main`. El [registro del laboratorio](evidencias_hito4/README.md) permite revisar la demostración de AWS por separado.
 
 **2. Crea tu configuración privada (solo si aún no existe `.env`):**
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
@@ -138,15 +138,17 @@ py -3.12 -m venv .venv
 Pop-Location
 ```
 
-**Las pruebas automatizadas de los seis servicios han pasado en GitHub Actions.** En CI se ejecuta una integración end-to-end con Docker Compose y PostgreSQL desechable. Además, en el Hito 3 se verificó un despliegue en AWS con Docker y PostgreSQL saludables, y la instancia del laboratorio fue destruida al finalizar las pruebas. Consulta [las evidencias de IaC](HITO3.md) y [CI](ci.md).
+Las [pruebas de los seis servicios](testing.md) y la integración HTTP con PostgreSQL finalizaron correctamente en la [CI de referencia](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996). El [workflow de CI](ci.md) también comprueba siete Dockerfiles, los recursos del frontend, los contratos de H4 y la configuración de Terraform.
 
-El workflow de GitHub Actions comprueba los seis servicios, **siete Dockerfiles y siete imágenes**, el frontend y la integración HTTP. Ruff y su formato son **comprobaciones obligatorias**, véanse [CI](ci.md) y [Pruebas](testing.md). En `feature/**`, la publicación de imágenes GHCR se omite intencionadamente: solo está habilitada sobre `main`.
+## Despliegue del Hito 4
+
+La [memoria de H4](HITO4.md) describe la auditoría previa y la entrega por digest en AWS. La [guía](HITO4_GUIA.md) separa las pruebas locales de la recreación opcional de la infraestructura. El [laboratorio](evidencias_hito4/retirada/README.md) quedó retirado tras completar las pruebas. Para ejecutar la aplicación local basta con Compose.
 
 ## Infraestructura del Hito 3 y evidencias
 
 Terraform define la VPC, las subredes, la seguridad, una instancia EC2 para los contenedores y un volumen EBS cifrado para los datos. El estado remoto se gestiona en un bucket S3 privado con bloqueo. La [memoria del Hito 3](HITO3.md) documenta el despliegue, la inducción manual de *drift*, su detección y reconciliación y la destrucción de los **20 recursos gestionados por Terraform**. En la fecha de esta entrega no se mantiene una EC2 activa del laboratorio, el backend S3 se conserva para posteriores hitos.
 
-Para el procedimiento técnico de aprovisionamiento y los requisitos de AWS, consulta [Guía Terraform](../infra/terraform/aws/README.md). La validación CI de Terraform no ejecuta `apply` ni requiere una infraestructura AWS encendida.
+Para el procedimiento técnico de aprovisionamiento y los requisitos de AWS, consulta [Guía Terraform](../infra/terraform/aws/README.md). La validación de H3 en CI utiliza el backend desactivado y no requiere una infraestructura AWS encendida.
 
 ## Avisos por correo
 
@@ -166,11 +168,11 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 ## Documentación
 
 - [README del Hito 1](hito1readme.md) y [README del Hito 2](readme_hito2.md): versiones anteriores conservadas.
-- [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 3.
+- [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 4.
 - [Memoria del Hito 3 con capturas](HITO3.md): IaC, reconciliación y teardown.
 - [Docker y persistencia](docker.md), [Frontend](frontend.md), [API REST y Swagger](API_REST_SWAGGER.md), [Administración](ADMINISTRACION.md), [Pruebas](testing.md), [CI](ci.md) y [Health checks](health-checks.md).
 - [Diagrama de arquitectura](architecture.mmd), [Guía Terraform](../infra/terraform/aws/README.md) y [convención de commits](COMMIT_CONVENTION.md).
 
 **Repositorio:** https://github.com/MercheLorenzo/MiGaraje
 
-© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no debe contener credenciales privadas ni datos personales reales, la copia de seguridad incluida se utiliza con datos ficticios de demostración.
+© 2026 Mercedes Lorenzo Aragón. Proyecto académico. Las pruebas utilizan datos ficticios de demostración.

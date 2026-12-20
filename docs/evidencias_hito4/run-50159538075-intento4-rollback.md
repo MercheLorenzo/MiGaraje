@@ -1,17 +1,21 @@
-# Ejecuciones vinculadas del Hito 4
+# Reversión automática · CD 50159538075 · Intento 4
+
+[Índice de evidencias](README.md)
 
 Commit CI `3f75198a41a2175ad18cef58a282764111907814`
 
 [CI 50159026996](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) — success, intento 1 (2026-12-17T21:13:26Z).
 
-[CD 50159538075](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075) — failure, intento 4 (2026-12-17T21:16:03Z).
+[CD 50159538075](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/4) — failure, intento 4.
+
+Primer trabajo iniciado a las 22:06:31 UTC del 17 de diciembre de 2026. Fin del último trabajo a las 22:09:39 UTC.
 
 ## Resultados de CD
 
-- trust — success
-- audit — success
-- images — success
-- deploy — failure
+- [trust](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154711994670) — `success`
+- [audit](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154712080313) — `success`
+- [images](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154712664303) — `success`
+- [deploy](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154712807570) — `failure`
 
 ## Extracto filtrado del registro de Actions
 
@@ -29,4 +33,4 @@ ghcr.io/merchelorenzo/migaraje-frontend:sha-3f75198a41a2175ad18cef58a28276411190
 ROLLBACK_OK
 ```
 
-Las cifras tras DEPLOYED indican segundos de la sustitución, no tiempo de caída.
+El fallo controlado provocó la reversión. `ROLLBACK_OK` indica que la versión anterior volvió a responder. [Ver la secuencia completa](rollback/README.md).

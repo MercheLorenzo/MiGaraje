@@ -1,6 +1,6 @@
 # Dockerización, orquestación y optimización de MiGaraje
 
-> **Estado del proyecto:** documentación actualizada para la arquitectura de seis microservicios y el Hito 3 de Cloud Computing (curso 2026–2027). La configuración descrita se encuentra en [`compose.yaml`](../compose.yaml), los Dockerfiles de `services/` y [`frontend/Dockerfile`](../frontend/Dockerfile).
+> Esta guía explica el [Compose local](../compose.yaml). El Hito 4 usa archivos distintos para [la aplicación](../deploy/compose.production.yaml) y [PostgreSQL](../deploy/compose.db.yaml). Consulta la [memoria de CD](HITO4.md) y las [evidencias](evidencias_hito4/README.md) para el despliegue en AWS.
 
 ## 1. Objetivo y alcance
 
@@ -199,7 +199,13 @@ El workflow [`MiGaraje CI`](../.github/workflows/ci.yml):
 
 Las imágenes publicadas siguen el patrón `ghcr.io/merchelorenzo/migaraje-<componente>:sha-<commit>`. La documentación detallada está en [CI](ci.md) y [Pruebas](testing.md).
 
-## 9. Relación con Terraform y el Hito 3
+## 9. Relación con Terraform y AWS
+
+### Hito 4
+
+En EC2, el despliegue descarga siete imágenes de GHCR por digest. Los proyectos `blue` y `green` utilizan el mismo PostgreSQL 17, que se ejecuta por separado y guarda los datos en `/mnt/migaraje-data/postgres`. El proxy Nginx del host escucha en `127.0.0.1:8081`. Solo se accedió a la aplicación mediante el túnel de Systems Manager. El [cambio de versión](evidencias_hito4/blue-green-y-deriva/README.md) mantuvo los datos de la cuenta de demostración y la [retirada](evidencias_hito4/retirada/README.md) eliminó el volumen temporal.
+
+### Hito 3
 
 La configuración Terraform de `infra/terraform/aws` aprovisionó, durante el experimento del Hito 3, una EC2 Ubuntu con Docker y un volumen **EBS gp3 cifrado**. La plantilla `templates/cloud-init.sh.tftpl` configura el directorio de datos de Docker bajo `/mnt/migaraje-data/docker`, de forma que el volumen de PostgreSQL también resida en el disco EBS, y arranca el **frontend de producción**, no el de desarrollo.
 

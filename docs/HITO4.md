@@ -1,26 +1,40 @@
-# MiGaraje. Hito 4 de Cloud Computing
+# Hito 4 · Despliegue continuo, reconciliación y seguridad
 
-**Mercedes Lorenzo Aragón**
-Máster Universitario en Ingeniería Informática, Universidad de Granada
-Cloud Computing, Fundamentos e Infraestructuras. Curso 2026–2027
+**Mercedes Lorenzo Aragón** · Máster Universitario en Ingeniería Informática, Universidad de Granada<br>
+Cloud Computing: Fundamentos e Infraestructuras · Curso 2026–2027
 
 El [enunciado del Hito 4](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md) pide desplegar desde GHCR tras superar CI, comprobar la infraestructura antes de cada entrega, limitar permisos y justificar la región europea. MiGaraje resuelve estas cuatro tareas con GitHub Actions, Terraform y una EC2 temporal en Estocolmo.
 
-**Estado de la entrega.** El código y las pruebas locales están preparados. La demostración en la cuenta de AWS, los enlaces de Actions y la retirada del laboratorio quedan pendientes de ejecución. La [guía paso a paso](HITO4_GUIA.md) explica cómo obtenerlos y el [registro de evidencias](evidencias_hito4/README.md) permite documentar los resultados.
+**Resultado del laboratorio** · El 17 de diciembre de 2026 se desplegaron dos versiones de la aplicación. La primera estableció la referencia en `blue`. La segunda permitió medir un cambio a `green` y ensayar el bloqueo por deriva, la reconciliación y la reversión. Tras comprobar la recuperación, se desactivó CD y se eliminaron los 28 recursos temporales. El estado remoto permanece en el bucket de S3 del Hito 3.
+
+[Portada](../README.md) · [Índice de capturas e informes](evidencias_hito4/README.md) · [Guía de reproducción](HITO4_GUIA.md)
+
+## Resultados por escenario
+
+| Escenario | Evidencia y observación |
+|---|---|
+| [Primer despliegue](evidencias_hito4/primer-despliegue/README.md) | La [CI 50130521564](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50130521564) produjo siete imágenes del commit `0939763`. El [CD 50131099170](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) activó `blue`. |
+| [Actualización](evidencias_hito4/blue-green-y-deriva/README.md) | La [CI 50159026996](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) originó el [CD 50159538075](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1). El primer intento activó `green` con el commit `3f75198`. El monitor registró 1.199 respuestas válidas en 600 s. |
+| [Bloqueo](evidencias_hito4/run-50159538075-intento2-drift.md) y [reconciliación](evidencias_hito4/reconciliacion/README.md) | En el segundo intento, el código `2` impidió verificar imágenes y desplegar. Se corrigió una etiqueta de EC2. El tercer intento obtuvo `0` y activó `blue`. |
+| [Reversión](evidencias_hito4/rollback/README.md) | En el cuarto intento, una sonda forzó el regreso a `blue`. El resultado fue `failure` en Actions y `ROLLBACK_OK` en el host. Las 839 consultas de disponibilidad respondieron durante los 420 s observados. |
+| [Recuperación](evidencias_hito4/recuperacion/README.md) | El quinto intento completó los cuatro trabajos y devolvió el tráfico a `green`. El historial de la cuenta de demostración conservaba el cambio de aceite de 90,00 €. |
+| [Retirada](evidencias_hito4/retirada/README.md) | Tras revocar las credenciales de despliegue se aplicó el plan de retirada. El estado quedó vacío y el plan posterior de destrucción devolvió `0`. |
+
+Los reintentos mantuvieron el SHA de la segunda versión. El ensayo de reversión comprueba el retorno al entorno anterior con los mismos digests. La observación de respuestas correctas cada medio segundo deja abiertos los intervalos entre muestras.
 
 ### Correspondencia con los siete issues
 
-El número del título sigue la planificación de la asignatura. El enlace apunta al número real de GitHub, que debe utilizarse en los commits y en el pull request.
+La primera columna recoge la numeración interna. La segunda enlaza cada issue por su identificador real en GitHub. La última abre las pruebas de cada control.
 
-| Título | GitHub | Trabajo y criterio de comprobación |
-|---|---|---|
-| 18 | [#31](https://github.com/MercheLorenzo/MiGaraje/issues/31) | Preparar AWS y Compose. La EC2 recibe siete imágenes y conserva las cinco bases de la aplicación. |
-| 19 | [#32](https://github.com/MercheLorenzo/MiGaraje/issues/32) | Separar los permisos de auditoría y despliegue. Verificar roles, secretos de entorno y acceso por SSM. |
-| 20 | [#33](https://github.com/MercheLorenzo/MiGaraje/issues/33) | Enlazar CI con CD y verificar el commit y las siete huellas antes de desplegar. |
-| 21 | [#34](https://github.com/MercheLorenzo/MiGaraje/issues/34) | Sustituir contenedores, comprobar salud, medir disponibilidad y ensayar la reversión. |
-| 22 | [#35](https://github.com/MercheLorenzo/MiGaraje/issues/35) | Bloquear la entrega ante error o diferencias. Demostrar la deriva y su corrección. |
-| 23 | [#36](https://github.com/MercheLorenzo/MiGaraje/issues/36) | Acreditar ubicación y cifrado. Delimitar las responsabilidades y los riesgos para los datos. |
-| 24 | [#37](https://github.com/MercheLorenzo/MiGaraje/issues/37) | Reunir evidencias de las ejecuciones, revisar la entrega y retirar los recursos temporales. |
+| Título | GitHub | Trabajo y criterio de comprobación | Evidencia |
+|---|---|---|---|
+| 18 | [#31](https://github.com/MercheLorenzo/MiGaraje/issues/31) | Preparar AWS y Compose. La EC2 recibe siete imágenes y conserva las cinco bases de la aplicación. | [Ver prueba](evidencias_hito4/primer-despliegue/README.md) |
+| 19 | [#32](https://github.com/MercheLorenzo/MiGaraje/issues/32) | Separar los permisos de auditoría y despliegue. Verificar roles, secretos de entorno y acceso por SSM. | [Ver prueba](evidencias_hito4/primer-despliegue/15-entornos-github.png) |
+| 20 | [#33](https://github.com/MercheLorenzo/MiGaraje/issues/33) | Enlazar CI con CD y verificar el commit y las siete huellas antes de desplegar. | [Ver prueba](evidencias_hito4/exclusiones/README.md) |
+| 21 | [#34](https://github.com/MercheLorenzo/MiGaraje/issues/34) | Sustituir contenedores, comprobar salud, medir disponibilidad y ensayar la reversión. | [Ver prueba](evidencias_hito4/rollback/README.md) |
+| 22 | [#35](https://github.com/MercheLorenzo/MiGaraje/issues/35) | Bloquear la entrega ante error o diferencias. Demostrar la deriva y su corrección. | [Ver prueba](evidencias_hito4/reconciliacion/README.md) |
+| 23 | [#36](https://github.com/MercheLorenzo/MiGaraje/issues/36) | Acreditar ubicación y cifrado. Delimitar las responsabilidades y los riesgos para los datos. | [Ver prueba](evidencias_hito4/primer-despliegue/12-volumenes-cifrados.png) |
+| 24 | [#37](https://github.com/MercheLorenzo/MiGaraje/issues/37) | Reunir evidencias de las ejecuciones, revisar la entrega y retirar los recursos temporales. | [Ver prueba](evidencias_hito4/retirada/README.md) |
 
 ## 1. Infraestructura y persistencia
 
@@ -61,7 +75,7 @@ El [workflow de CD](../.github/workflows/cd.yml) recibe el evento [workflow_run]
 | images | Obtiene los siete archivos del ID de ejecución de CI. Consulta las etiquetas de GHCR y rechaza cualquier ausencia o diferencia. Este trabajo carece de credenciales AWS. |
 | deploy | Revalida main, transmite la configuración temporal y envía la orden restringida por SSM. Espera la respuesta de la instancia y comprueba el SHA activo. |
 
-[El programa del runner](../deploy/pipeline.py) publica un resumen con los resultados y las referencias verificadas. Solo CI tiene permiso de escritura en paquetes. CD utiliza el [token temporal de GitHub](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) para leerlos. Una ejecución manual de CI sirve de diagnóstico y queda excluida del despliegue.
+[El programa de GitHub Actions](../deploy/pipeline.py) publica un resumen con los resultados y las referencias verificadas. Solo CI tiene permiso de escritura en paquetes. CD utiliza el [token temporal de GitHub](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry) para leerlos. Una ejecución manual de CI en `main` puede publicar imágenes tras superar los controles. El requisito de `push` impide que active un despliegue. Las [pruebas de exclusión](evidencias_hito4/exclusiones/README.md) separan los eventos observados en GitHub de los contextos evaluados localmente.
 
 ## 3. Actualización inmutable y recuperación
 
@@ -103,17 +117,17 @@ El [contrato de Terraform](https://developer.hashicorp.com/terraform/cli/command
 
 El [backend S3](https://developer.hashicorp.com/terraform/language/backend/s3) utiliza un objeto de bloqueo separado con sufijo .tflock. El rol auditor puede manipular ese objeto y leer el estado de H4. No dispone de permisos para escribir el estado ni modificar EC2. El plan completo se captura en memoria y se excluye de los registros públicos.
 
-La reconciliación exige una revisión independiente del operador. El experimento cambia la etiqueta DriftDemo y comprueba que CD omite la descarga de imágenes y el despliegue. Tras revisar y aplicar la corrección, el plan debe volver a cero.
+La reconciliación exige una revisión independiente del operador. En la prueba se cambió `DriftDemo` de `terraform-managed` a `manual-h4`. CD bloqueó la entrega antes de verificar las imágenes. El plan de corrección solo modificó la instancia existente. Tras revisarlo y aplicarlo desde la sesión autorizada, el plan volvió a cero. La ruta automatizada de CD no ejecuta `terraform apply`.
 
 **Alcance.** Un plan limpio cubre las propiedades gestionadas por Terraform. La comprobación adicional de las reglas de entrada permite detectar una apertura de red ajena a las reglas declaradas. Las sondas de aplicación se encargan del estado interno de los contenedores.
 
 ## 5. Identidad, secretos y permisos
 
-El proyecto usa el Free Plan de AWS. La [política de los proyectos](https://docs.aws.amazon.com/accounts/latest/reference/scps-and-rcps-for-projects.html) bloquea las operaciones `iam:*Provider*`, incluida la creación del proveedor OIDC de GitHub. Se aplica la alternativa del issue #32, con dos usuarios técnicos sin consola y dos roles separados en la [configuración IAM](../infra/terraform/cd/iam.tf).
+La cuenta utilizada para la práctica no permitió crear el proveedor OIDC de GitHub con las funciones disponibles. Se mantuvo el plan gratuito y se aplicó la alternativa prevista en el [issue #32](https://github.com/MercheLorenzo/MiGaraje/issues/32). La [configuración IAM](../infra/terraform/cd/iam.tf) define dos usuarios técnicos sin consola y dos roles separados. La [captura de configuración](evidencias_hito4/primer-despliegue/15-entornos-github.png) muestra la restricción a `main` y únicamente los nombres de los secretos.
 
-Cada usuario tiene una clave propia en su entorno de GitHub y carece de políticas directas. El rol correspondiente confía en ese usuario de la misma cuenta mediante [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html). El workflow solicita sesiones de 15 minutos para auditoría y 35 para despliegue. Los nombres de sesión permiten rastrear la ejecución.
+Durante la demostración, cada usuario tenía su propia clave en su entorno de GitHub y carecía de políticas directas. El rol correspondiente confía en ese usuario de la misma cuenta mediante [STS AssumeRole](https://docs.aws.amazon.com/STS/latest/APIReference/API_AssumeRole.html). El workflow solicita sesiones de 15 minutos para auditoría y 35 para despliegue. Los nombres de sesión permiten rastrear la ejecución.
 
-GitHub limita ambos entornos a main. AWS verifica la identidad IAM, pero carece de prueba criptográfica de la rama y del repositorio. Una clave filtrada permite solicitar sesiones fuera de GitHub. Hay que proteger main, revisar los workflows, retirar ambas claves al terminar y revocar las sesiones si hay indicios de exposición.
+GitHub restringe los dos entornos a `main`. AWS verifica la identidad IAM, pero carece de prueba criptográfica de la rama y del repositorio. Una clave válida expuesta permitiría solicitar sesiones fuera de GitHub. Hay que proteger main, revisar los workflows, retirar ambas claves al terminar y revocar las sesiones si hay indicios de exposición.
 
 | Identidad | Alcance efectivo y límites |
 |---|---|
@@ -121,6 +135,8 @@ GitHub limita ambos entornos a main. AWS verifica la identidad IAM, pero carece 
 | migaraje-h4-audit | Lee estado, S3, EC2, usuarios técnicos, roles y documentos de H4. Escribe y elimina solo el bloqueo de S3. |
 | migaraje-h4-deploy | Envía únicamente el documento de la entrega al ID de EC2 previsto. Crea y elimina parámetros temporales sin sobrescribirlos. No administra IAM ni lee el estado. |
 | migaraje-h4-ssm-role | Gestiona la conexión SSM de la instancia. Se restringe la lectura general de parámetros de la política estándar al prefijo de tránsito de H4. |
+
+El permiso `s3:ListBucket` se concede sobre el bucket compartido. La lectura del contenido mediante `s3:GetObject` se limita al objeto de estado de H4 y a su bloqueo. Esta distinción importa al evaluar el alcance de IAM.
 
 Las operaciones de descripción de EC2 y la [consulta del resultado de SSM](https://docs.aws.amazon.com/service-authorization/latest/reference/list_ssm.html) que exigen recurso global se acotan a Estocolmo. El [documento de SSM](../infra/terraform/cd/ssm.tf) solo admite un identificador de ejecución numérico con guion. Su contenido queda ligado al plan revisado.
 
@@ -134,6 +150,8 @@ Los secretos existen durante la ejecución en la memoria y en la configuración 
 
 La [tabla de regiones de AWS](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) identifica eu-north-1 como Estocolmo, Suecia. El proveedor, el backend y los clientes regionales del despliegue utilizan esa región. CD comprueba la ubicación de S3, la zona de la EC2 y la de sus dos volúmenes cifrados. El estado de Terraform contiene metadatos de infraestructura y se trata por separado de las bases de negocio.
 
+[Ver auditoría de la región](evidencias_hito4/primer-despliegue/01-auditoria.webp) · [Discos, tamaños y cifrado](evidencias_hito4/primer-despliegue/12-volumenes-cifrados.png) · [Grupo sin reglas de entrada](evidencias_hito4/primer-despliegue/13-reglas-entrada.png)
+
 ### Reparto de responsabilidades
 
 El [modelo de responsabilidad compartida](https://aws.amazon.com/compliance/shared-responsibility-model/) asigna al proyecto tareas concretas por utilizar EC2.
@@ -146,8 +164,20 @@ El [modelo de responsabilidad compartida](https://aws.amazon.com/compliance/shar
 
 ### Inventario, conservación y límites
 
-Las cinco bases tratan cuentas, correo, identificadores de vehículos, mantenimientos, costes, reglas y avisos. Los registros también pueden contener identificadores. En la práctica se usarán datos ficticios, SMTP desactivado y capturas sin datos de cuenta. Docker limita los registros de cada contenedor a dos archivos de 5 MB. Se retirarán los datos de laboratorio al finalizar la demostración.
+| Datos o soporte | Ubicación y control | Conservación y límites |
+|---|---|---|
+| Cuentas, correo, vehículos, kilometraje, intervenciones, costes, reglas y avisos | Cinco bases PostgreSQL en el EBS cifrado de 20 GiB de `eu-north-1a`. El Gateway comprueba el propietario y el rol. | Los datos persistieron entre cambios de versión. El volumen se eliminó al retirar la instalación. La consulta regional posterior devolvió cero instantáneas propias. |
+| Registros de aplicación y sistema | En EC2, los registros pueden incluir identificadores. Docker limita cada contenedor a dos archivos de 5 MB. | La rotación por tamaño limita el volumen, sin fijar una duración en días. Las capturas seleccionadas evitan datos privados de acceso. |
+| Estado y bloqueo de Terraform | Bucket privado de S3 en `eu-north-1`, cifrado y con versiones. | Se conserva para posteriores prácticas. Debe revisarse la retención de versiones. El estado describe infraestructura, sin sustituir una copia de PostgreSQL. |
+| GitHub Actions y GHCR | Los artefactos de CI contienen las huellas de imágenes. Los trabajos de CD muestran resultados filtrados. | Las huellas de CI se conservan siete días como artefactos. Las imágenes, la documentación y los registros tienen ciclos distintos. GitHub y otros proveedores pueden tratar metadatos fuera de Suecia. |
+| Correo y exportaciones | SMTP quedó sin configurar en el despliegue. Las exportaciones se descargan en el dispositivo del usuario. | Un proveedor de correo recibiría direcciones y contenido si se habilitase. Habría que evaluar al encargado y sus posibles transferencias antes de utilizarlo con datos reales. |
 
-Las correcciones o supresiones deben comprobarse en el perfil, los registros vinculados, las notificaciones y cualquier copia. El borrado integral y la restauración de copias no están certificados. El control de GitHub, GHCR y los servicios de identidad puede procesar metadatos fuera de Suecia.
+Las capturas funcionales muestran únicamente **Usuario Demo Hito 4**, el Toyota Corolla y el cambio de aceite de **90,00 €**. El perfil permite editar el nombre y la aplicación permite corregir y eliminar registros de vehículos y mantenimientos. Una supresión integral exige verificar las relaciones entre servicios, notificaciones, registros y copias. Esa operación completa y una restauración de copias quedan fuera de las pruebas realizadas.
 
 La residencia europea aporta una evidencia concreta. Para utilizar datos personales reales habría que justificar finalidad y base jurídica, informar a los usuarios, atender sus derechos y revisar conservación, encargados, incidentes y transferencias internacionales conforme al [RGPD](https://eur-lex.europa.eu/legal-content/ES/TXT/?uri=CELEX%3A32016R0679), en especial sus artículos 5, 6, 12 a 22, 25, 28, 32 a 34 y 44 a 49.
+
+## Cierre del laboratorio
+
+En la [retirada documentada](evidencias_hito4/retirada/README.md) se desactivó `H4_ENABLED` y se eliminaron las claves IAM y seis entradas de GitHub Secrets asociadas a AWS. Terraform retiró los 28 recursos previstos. La revisión regional no encontró instancias activas del proyecto, volúmenes EBS, instantáneas propias, direcciones IP elásticas ni parámetros temporales de despliegue. El bucket privado de S3 permanece fuera del plan y sus versiones pueden generar costes. El alcance de la verificación se limita al laboratorio.
+
+La [guía](HITO4_GUIA.md) permite revisar las pruebas sin crear recursos y describe por separado cómo reproducir un despliegue en un entorno autorizado.

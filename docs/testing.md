@@ -1,6 +1,6 @@
 # Pruebas automatizadas - MiGaraje
 
-MiGaraje incorpora pruebas automatizadas para verificar el funcionamiento de los **seis microservicios backend**, la interfaz web y la integración de la aplicación con PostgreSQL. El proyecto combina **pytest** y **FastAPI TestClient** (pruebas independientes), pruebas HTTP reales con Docker Compose, comprobaciones del frontend con Node.js y validaciones estáticas de la infraestructura Terraform del Hito 3.
+MiGaraje incorpora pruebas automatizadas para verificar el funcionamiento de los **seis microservicios backend**, la interfaz web y la integración de la aplicación con PostgreSQL. El proyecto combina **pytest** y **FastAPI TestClient** (pruebas independientes), pruebas HTTP reales con Docker Compose, comprobaciones del frontend con Node.js y validaciones de la infraestructura y los contratos de despliegue de los hitos 3 y 4.
 
 La integración continua se ejecuta mediante [GitHub Actions](../.github/workflows/ci.yml). Su configuración y el proceso de publicación de imágenes se describen con más detalle en [Integración continua](ci.md).
 
@@ -115,7 +115,7 @@ El workflow [`MiGaraje CI`](../.github/workflows/ci.yml) se ejecuta con:
 - `pull_request` cuyo destino es `main`.
 - Ejecución manual mediante `workflow_dispatch`.
 
-Sus **seis jobs principales** son:
+El workflow se organiza en siete trabajos.
 
 | Job | Validación |
 |---|---|
@@ -124,6 +124,7 @@ Sus **seis jobs principales** son:
 | `build-images` | Construcción del target `production` de las siete imágenes Docker |
 | `frontend-checks` | Sintaxis de `frontend/js/app.js` y `frontend/js/theme.js`, regresión del estado de tareas y comprobación de recursos estáticos |
 | `integration-tests` | PostgreSQL, migraciones y entorno completo con tres scripts HTTP de integración |
+| `h4-checks` | Formato, inicialización sin backend, validación de Terraform y pruebas de H3 y H4 |
 | `publish-images` | Publicación de las siete imágenes en GHCR **solo en `main`**, una vez completadas las comprobaciones previas |
 
 Las comprobaciones de **Ruff son obligatorias**: no utilizan `continue-on-error`. Si falla un test, lint, formato, Dockerfile o integración, el job correspondiente falla y no se cumplen las condiciones para publicar nuevas imágenes.
@@ -164,6 +165,14 @@ python scripts/test_hito3_structure.py
 ```
 
 `terraform init -backend=false` evita conectar con el backend remoto de estado, aun así, la inicialización puede descargar proveedores. **Esta validación no ejecuta `terraform apply`, no crea recursos AWS y no sustituye al experimento real de drift ni a la verificación de `terraform destroy`.** Sus evidencias se encuentran en [Memoria del Hito 3](HITO3.md) y en [la documentación Terraform](../infra/terraform/aws/README.md).
+
+### Comprobaciones del Hito 4
+
+```powershell
+python -X utf8 scripts/test_hito4.py --compose --terraform
+```
+
+Las 24 pruebas comprueban la configuración de los dos proyectos Compose, la correspondencia de imágenes y digests, los controles de seguridad y las rutas de fallo y recuperación. Se valida la configuración de Compose sin iniciar contenedores. El escenario temporal de Terraform obtiene los códigos de salida `0`, `2` y `1`. La [prueba complementaria de eventos](evidencias_hito4/exclusiones/README.md) evalúa la expresión de `trust` con once contextos locales. La [demostración en AWS](evidencias_hito4/README.md) recoge por separado los resultados del entorno real.
 
 ## 8. Interpretación de resultados y precauciones
 
