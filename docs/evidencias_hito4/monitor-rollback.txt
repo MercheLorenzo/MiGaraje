@@ -1,0 +1,4 @@
+﻿0.0 s   blue-3f75198a41a2175ad18cef58a282764111907814
+200.8 s   green-3f75198a41a2175ad18cef58a282764111907814
+201.8 s   blue-3f75198a41a2175ad18cef58a282764111907814
+839 muestras, 0 errores observados, mayor duración de petición 0.594 s.
