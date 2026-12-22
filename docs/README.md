@@ -6,7 +6,7 @@
 
 **Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras - Máster Universitario en Ingeniería Informática - Universidad de Granada (2026–2027).
 
-> **Ejecución local - Hito 4.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md) y el [README del Hito 2](readme_hito2.md) para facilitar la evaluación histórica.
+> **Ejecución local - Hito 4.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md), el [README del Hito 2](readme_hito2.md) y el [README del Hito 3](docs/hito3readme.md) para facilitar la evaluación histórica.
 
 ## ¿Qué problema resuelve?
 
@@ -168,7 +168,7 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 
 ## Documentación
 
-- [README del Hito 1](hito1readme.md) y [README del Hito 2](readme_hito2.md): versiones anteriores conservadas.
+- [README del Hito 1](hito1readme.md), [README del Hito 2](readme_hito2.md) y [README del Hito 3](docs/hito3readme.md): versiones anteriores conservadas.
 - [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 4.
 - [Memoria del Hito 3 con capturas](HITO3.md): IaC, reconciliación y teardown.
 - [Docker y persistencia](docker.md), [Frontend](frontend.md), [API REST y Swagger](API_REST_SWAGGER.md), [Administración](ADMINISTRACION.md), [Pruebas](testing.md), [CI](ci.md) y [Health checks](health-checks.md).
