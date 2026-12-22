@@ -57,7 +57,7 @@ El job `test` utiliza una matriz con los **seis microservicios**:
 
 Para cada servicio se llevan a cabo las siguientes operaciones:
 
-1. Obtener el código del repositorio con `actions/checkout@v6`.
+1. Obtener el código del repositorio con `actions/checkout`, fijado al commit que figura en `ci.yml`.
 2. Configurar **Python 3.12** con `actions/setup-python@v6`, utilizando caché de dependencias de `pip`.
 3. Instalar `requirements-dev.txt`.
 4. Ejecutar `ruff check .` para el análisis estático del código.
@@ -210,4 +210,4 @@ MiGaraje dispone de una integración continua que abarca **seis microservicios, 
 
 La [CI del 17 de diciembre](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) completó 30 trabajos. Con `H4_ENABLED=true`, un `push` válido a `main` que supera CI habilita la secuencia `trust → audit → images → deploy`. La comprobación de cada digest vincula la entrega con la ejecución exacta de CI. Las [pruebas de exclusión](evidencias_hito4/exclusiones/README.md) documentan los demás eventos.
 
-El [laboratorio de H4](evidencias_hito4/retirada/README.md) quedó retirado con `H4_ENABLED=false`. La validación y la publicación de CI siguen sus propias condiciones. Un posterior cambio de documentación en `main` puede publicar imágenes aunque no se ejecute ningún despliegue.
+El [laboratorio de H4](evidencias_hito4/retirada/README.md) quedó retirado con `H4_ENABLED=false`. La validación y la publicación de CI siguen sus propias condiciones. El 20 de diciembre un cambio de documentación en `main` superó [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611698700) y los [cuatro trabajos de CD](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263) quedaron omitidos.
