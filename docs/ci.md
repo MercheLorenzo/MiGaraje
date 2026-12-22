@@ -1,6 +1,6 @@
 # Integración continua (CI) - MiGaraje
 
-[MiGaraje CI](../.github/workflows/ci.yml) · [Validación de Terraform](../.github/workflows/terraform.yml) · [MiGaraje CD](../.github/workflows/cd.yml) · [Evidencias](evidencias_hito4/README.md)
+[MiGaraje CI](../.github/workflows/ci.yml) - [Validación de Terraform](../.github/workflows/terraform.yml) - [MiGaraje CD](../.github/workflows/cd.yml) - [Evidencias](evidencias_hito4/README.md)
 
 ## 1. Introducción
 
