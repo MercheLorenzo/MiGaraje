@@ -1,16 +1,16 @@
-# MiGaraje · Primer despliegue automático en AWS
+# MiGaraje - Primer despliegue automático en AWS
 
-[Índice de evidencias](../README.md) · [Memoria técnica](../../HITO4.md)
+[Índice de evidencias](../README.md) - [Memoria técnica](../../HITO4.md)
 
-**17 de diciembre de 2026 · Hito 4 · Versión blue**
+**17 de diciembre de 2026 - Hito 4 - Versión blue**
 
 Tras la fusión de la [PR #38](https://github.com/MercheLorenzo/MiGaraje/pull/38), la integración continua publicó siete imágenes en GHCR. El flujo de despliegue verificó la infraestructura y los siete digests antes de activar la versión en EC2. El identificador de versión de la respuesta HTTP coincide con el commit que pasó la CI.
 
 | Referencia | Resultado |
 | --- | --- |
 | [Commit de main](https://github.com/MercheLorenzo/MiGaraje/commit/09397635314155421a372387c8a843ed6f2dd3a5) | `09397635314155421a372387c8a843ed6f2dd3a5` |
-| [MiGaraje CI · 50130521564](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50130521564) | Evento `push` en `main`. Los 30 trabajos finalizaron correctamente, incluidas las siete publicaciones. |
-| [MiGaraje CD · 50131099170](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) | Evento `workflow_run`. Los cuatro trabajos finalizaron correctamente en 3 min 28 s en total. |
+| [MiGaraje CI - 50130521564](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50130521564) | Evento `push` en `main`. Los 30 trabajos finalizaron correctamente, incluidas las siete publicaciones. |
+| [MiGaraje CD - 50131099170](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) | Evento `workflow_run`. Los cuatro trabajos finalizaron correctamente en 3 min 28 s en total. |
 | Versión servida por Nginx | `blue-09397635314155421a372387c8a843ed6f2dd3a5` |
 | Medición en reposo | 60 muestras de disponibilidad en 30 s. Cero errores observados y duración máxima de petición de 157 ms. |
 
