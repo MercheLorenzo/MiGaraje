@@ -1,17 +1,21 @@
-# Ejecuciones vinculadas del Hito 4
+# Reconciliación · CD 50159538075 · Intento 3
+
+[Índice de evidencias](README.md)
 
 Commit CI `3f75198a41a2175ad18cef58a282764111907814`
 
 [CI 50159026996](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) — success, intento 1 (2026-12-17T21:13:26Z).
 
-[CD 50159538075](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075) — success, intento 3 (2026-12-17T21:16:03Z).
+[CD 50159538075](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/3) — success, intento 3.
+
+Primer trabajo iniciado a las 21:51:50 UTC del 17 de diciembre de 2026. Fin del último trabajo a las 21:55:33 UTC.
 
 ## Resultados de CD
 
-- trust — success
-- audit — success
-- images — success
-- deploy — success
+- [trust](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154702383215) — `success`
+- [audit](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154702472078) — `success`
+- [images](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154703297367) — `success`
+- [deploy](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/job/154703498657) — `success`
 
 ## Extracto filtrado del registro de Actions
 
@@ -30,4 +34,4 @@ HEALTH_OK frontend gateway live ready auth401 services=7
 DEPLOYED blue 3f75198a41a2175ad18cef58a282764111907814 65
 ```
 
-Las cifras tras DEPLOYED indican segundos de la sustitución, no tiempo de caída.
+El último valor de `DEPLOYED` expresa la duración del proceso de sustitución en segundos. La disponibilidad se midió de forma independiente.

@@ -1,0 +1,14 @@
+SHA-256 cd.yml (LF) 5326c91072c65a732914a6df20c5be3a0ab6f01e7cc09ee4e36acedb3317f85e
+workflow_run y dependencias de audit, images y deploy verificados
+push válido  trust.if=true
+CI fallida  trust.if=false
+CI cancelada  trust.if=false
+rama feature  trust.if=false
+pull request  trust.if=false
+CI manual  trust.if=false
+origen externo  trust.if=false
+otro workflow  trust.if=false
+CD desactivado  trust.if=false
+variable ausente  trust.if=false
+otra copia del repositorio  trust.if=false
+11 casos correctos. Simulación local sin ejecución de jobs.

@@ -1,8 +1,6 @@
 # Integración continua (CI) - MiGaraje
 
-> **Versión de documentación:** Hito 3 - Curso 2026–2027  
-> **Repositorio:** [MiGaraje](https://github.com/MercheLorenzo/MiGaraje)  
-> **Workflows:** [MiGaraje CI](../.github/workflows/ci.yml) - [Validación Terraform](../.github/workflows/terraform.yml)
+[MiGaraje CI](../.github/workflows/ci.yml) - [Validación de Terraform](../.github/workflows/terraform.yml) - [MiGaraje CD](../.github/workflows/cd.yml) - [Evidencias](evidencias_hito4/README.md)
 
 ## 1. Introducción
 
@@ -42,7 +40,7 @@ También admite ejecución manual mediante `workflow_dispatch`. Este workflow ti
 
 ## 3. Jobs de `MiGaraje CI`
 
-El workflow principal contiene **seis jobs lógicos**. Algunos se expanden en múltiples ejecuciones mediante matrices (*matrix strategy*).
+El workflow principal contiene **siete jobs lógicos**. Algunos se expanden en múltiples ejecuciones mediante matrices (*matrix strategy*).
 
 ### 3.1. Pruebas unitarias y calidad Python (`test`)
 
@@ -59,7 +57,7 @@ El job `test` utiliza una matriz con los **seis microservicios**:
 
 Para cada servicio se llevan a cabo las siguientes operaciones:
 
-1. Obtener el código del repositorio con `actions/checkout@v6`.
+1. Obtener el código del repositorio con `actions/checkout`, fijado al commit que figura en `ci.yml`.
 2. Configurar **Python 3.12** con `actions/setup-python@v6`, utilizando caché de dependencias de `pip`.
 3. Instalar `requirements-dev.txt`.
 4. Ejecutar `ruff check .` para el análisis estático del código.
@@ -130,11 +128,13 @@ La variable `MIGARAJE_E2E_ALLOW_WRITES=1` se activa únicamente en los scripts q
 
 El job dispone de un tiempo máximo de ejecución de 35 minutos.
 
-### 3.6. Publicación de imágenes GHCR (`publish-images`)
+### 3.6. Contratos y validación de H4 (`h4-checks`)
 
-Este job **depende de que terminen correctamente** los cinco jobs anteriores: `test`, `lint-dockerfiles`, `build-images`, `frontend-checks` e `integration-tests`.
+El [trabajo de H4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996/job/154676604037) comprueba el formato de Terraform, inicializa `infra/terraform/cd` sin backend, valida los módulos y ejecuta las pruebas de H3 y H4. El ensayo local de los códigos del plan utiliza el proveedor integrado `terraform_data` en una carpeta temporal. El acceso al estado real en S3 solo ocurre durante la auditoría de CD.
 
-La publicación se realiza **exclusivamente en la rama `main`** mediante las acciones `docker/setup-buildx-action@v3`, `docker/login-action@v3` y `docker/build-push-action@v6`.
+### 3.7. Publicación de imágenes GHCR (`publish-images`)
+
+La publicación depende de los seis trabajos anteriores. Cuando terminan correctamente, un `push` o un `workflow_dispatch` sobre `main` puede publicar las siete imágenes. Cada elemento de la matriz guarda su digest como artefacto durante siete días.
 
 Las imágenes se etiquetan con el identificador completo del commit: `sha-<github.sha>`. Por ejemplo, la estructura de una referencia publicada es:
 
@@ -202,8 +202,12 @@ Como evidencia, las ejecuciones de `MiGaraje CI` y `Terraform Validation` del **
 
 Estos resultados comprueban la calidad, las pruebas y la validez estática de Terraform, pero **no implican un nuevo despliegue activo en AWS** ni la publicación de imágenes desde la rama `feature/hito3-terraform`.
 
-## 7. Conclusión
+## 7. Alcance de las comprobaciones
 
 MiGaraje dispone de una integración continua que abarca **seis microservicios, siete imágenes Docker, un frontend web y pruebas HTTP con PostgreSQL**, con controles obligatorios de calidad y pruebas automatizadas. La publicación de imágenes de producción se reserva para `main`, tras superar todas las validaciones.
 
-El workflow independiente de Terraform incorpora al pipeline el control de calidad de la infraestructura declarativa del Hito 3, sin requerir recursos AWS activos. Esta separación favorece una evaluación reproducible del proyecto y mantiene diferenciadas las tareas de validación, publicación y aprovisionamiento cloud.
+## 8. Paso de CI a CD
+
+La [CI del 17 de diciembre](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) completó 30 trabajos. Con `H4_ENABLED=true`, un `push` válido a `main` que supera CI habilita la secuencia `trust → audit → images → deploy`. La comprobación de cada digest vincula la entrega con la ejecución exacta de CI. Las [pruebas de exclusión](evidencias_hito4/exclusiones/README.md) documentan los demás eventos.
+
+El [laboratorio de H4](evidencias_hito4/retirada/README.md) quedó retirado con `H4_ENABLED=false`. La validación y la publicación de CI siguen sus propias condiciones. El 20 de diciembre un cambio de documentación en `main` superó [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611698700) y los [cuatro trabajos de CD](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263) quedaron omitidos.
