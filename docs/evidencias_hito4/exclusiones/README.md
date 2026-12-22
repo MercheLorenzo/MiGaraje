@@ -14,6 +14,19 @@ Para comprobar el efecto del evento se comparó la misma revisión `82e044f` en 
 
 El filtro `branches: [main]` se aplica al evento de finalización de CI. Dentro del flujo de CD, `trust.if` exige también que la CI haya terminado con éxito, que el evento original sea un `push` y que el proyecto, el origen, la ruta del workflow y la variable de activación coincidan. Después se comprueba que el SHA siga siendo el actual de `main`.
 
+## Qué se observó tras retirar el laboratorio
+
+El 20 de diciembre de 2026 se incorporó un cambio de documentación a `main` en el [commit `21c5294`](https://github.com/MercheLorenzo/MiGaraje/commit/21c5294f563e6be58caaefde535240270ec61cd0). El laboratorio ya se había [retirado con `H4_ENABLED=false`](../retirada/README.md). La [CI 50611698700](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611698700) terminó correctamente. GitHub registró el [CD 50611984263](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263) con resultado `skipped`.
+
+| Trabajo de CD | Resultado en GitHub Actions |
+|---|---|
+| [trust](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263/job/156170210580) | Omitido |
+| [audit](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263/job/156170179841) | Omitido |
+| [images](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263/job/156170180154) | Omitido |
+| [deploy](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263/job/156170180801) | Omitido |
+
+El evento llegó al workflow de CD y ningún trabajo llegó a ejecutarse. En los ensayos de deriva y reversión del 17 de diciembre, en cambio, la CI había pasado y el fallo se produjo durante `audit` o `deploy`.
+
 ## Qué sucede si la CI falla
 
 Se probó localmente la expresión real que figura en `jobs.trust.if`. Con `H4_ENABLED=true`, un `push` a `main` y todos los demás datos válidos, se cambió únicamente `conclusion` de `success` a `failure`. El resultado pasó de `true` a `false`. El flujo requiere que `trust` termine correctamente antes de iniciar `audit`. Por tanto, en ese caso quedan bloqueadas la auditoría, la comprobación de imágenes y la entrega.
