@@ -1,225 +1,201 @@
-# MiGaraje - Gestión inteligente del mantenimiento de vehículos
-
-[![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
-[![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
-[![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
-![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
-![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
-![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E?logo=amazonwebservices&logoColor=white)
-
-> **Versiones anteriores para evaluación:** [README del Hito 1](docs/hito1readme.md) y [README del Hito 2](docs/readme_hito2.md). La [memoria del Hito 3](docs/HITO3.md) conserva sus evidencias. Esta portada describe el **Hito 4**. Se conservan las entregas previas para facilitar su revisión por la profesora.
-
 <p align="center">
-  <img src="MiGaraje.png" alt="Logo de MiGaraje" width="190">
+  <img src="MiGaraje.png" alt="Logo de MiGaraje" width="160">
 </p>
 
-**Autora:** Mercedes Lorenzo Aragón  
-**Asignatura:** Cloud Computing: Fundamentos e Infraestructuras  
-**Titulación:** Máster Universitario en Ingeniería Informática  
-**Curso:** 2026–2027 · **Universidad:** Universidad de Granada (UGR)
+# MiGaraje - Gestión inteligente del mantenimiento de vehículos
 
-## Hito 4. Despliegue continuo en AWS
+[![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
+[![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
+[![Validación de Terraform](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg?branch=main)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
 
-La [memoria técnica](docs/HITO4.md) explica los siete issues de la entrega. La [guía de ejecución](docs/HITO4_GUIA.md) incluye preparación, pruebas, diagnóstico y limpieza. El [registro de evidencias](docs/evidencias_hito4/README.md) distingue la validación local de las demostraciones que requieren la cuenta de AWS.
+**MiGaraje** reúne en un solo lugar el historial de cada vehículo, los gastos de taller y las próximas revisiones. Permite consultar cuándo se hizo el último cambio de aceite, programar el siguiente por fecha o kilometraje y comparar el gasto entre vehículos.
 
-Un push a `main` que supera [MiGaraje CI](.github/workflows/ci.yml) puede activar [MiGaraje CD](.github/workflows/cd.yml). La auditoría bloquea las diferencias de infraestructura antes de comprobar los siete digests de GHCR. El despliegue usa SSM y dos versiones de la aplicación en una EC2. El tráfico pasa a la candidata después de validar su salud.
+**Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática, Universidad de Granada<br>
+Cloud Computing: Fundamentos e Infraestructuras - Curso 2026–2027
 
-El laboratorio usa [Terraform para H4](infra/terraform/cd/main.tf) en Estocolmo con un estado S3 distinto del anterior. La variable de repositorio `H4_ENABLED` permite desactivar CD mientras la infraestructura temporal está retirada.
+[Hito 4](#hito-4) · [Resultados](#resultados-en-aws) · [Uso local](#ejecución-local) · [Funcionalidades](#funcionalidades) · [Arquitectura](#arquitectura) · [Pruebas](#pruebas) · [Entregas anteriores](#entregas-anteriores)
 
-## Índice
+## Hito 4
 
-1. [Descripción y evolución](#1-descripción-y-evolución)
-2. [Funcionalidades de MiGaraje](#2-funcionalidades-de-migaraje)
-3. [Arquitectura de microservicios](#3-arquitectura-de-microservicios)
-4. [API REST y permisos](#4-api-rest-y-permisos)
-5. [Tecnologías y ejecución local](#5-tecnologías-y-ejecución-local)
-6. [Hito 3: infraestructura como código en AWS](#6-hito-3-infraestructura-como-código-en-aws)
-7. [Verificación e integración continua](#7-verificación-e-integración-continua)
-8. [Documentación y referencias](#8-documentación-y-referencias)
+**Despliegue continuo, reconciliación automatizada y seguridad en AWS**
 
----
+[Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md) · [Memoria técnica](docs/HITO4.md) · [Capturas e informes](docs/evidencias_hito4/README.md) · [Guía de revisión y reproducción](docs/HITO4_GUIA.md)
 
-## 1. Descripción y evolución
+> **Estado del laboratorio.** El 17 de diciembre de 2026 se desplegaron dos versiones en AWS. Al terminar las pruebas se desactivó CD con `H4_ENABLED=false` y se [retiraron los 28 recursos temporales](docs/evidencias_hito4/retirada/README.md). Se conservó el bucket privado de S3 para el estado de Terraform. Se puede [usar MiGaraje en local](#ejecución-local) y [revisar las evidencias](docs/evidencias_hito4/README.md) sin activar AWS.
 
-**MiGaraje** centraliza los vehículos personales, sus mantenimientos, el historial y los costes de intervención, las reglas de revisiones futuras y las notificaciones. Se desarrolla con una arquitectura **cloud native**, seis microservicios Python/FastAPI, interfaz web adaptable y PostgreSQL.
+### Cómo se despliega un cambio
 
-La evolución se documenta sin sobrescribir las entregas anteriores:
+Con el laboratorio activo, un `push` a `main` inicia [MiGaraje CI](.github/workflows/ci.yml). Si supera las comprobaciones, CI publica en GitHub Container Registry (GHCR) las imágenes de los seis microservicios y el frontend. [MiGaraje CD](.github/workflows/cd.yml) recibe el evento `workflow_run`, comprueba el origen de la ejecución y toma la versión de `github.event.workflow_run.head_sha`.
 
-| Entrega | Alcance | Documentación histórica |
+| Entregable | Implementación | Evidencia |
 |---|---|---|
-| **Hito 1** | Definición del problema, requisitos y arquitectura inicial | [README Hito 1](docs/hito1readme.md) |
-| **Hito 2** | Microservicios iniciales, Docker Compose, pruebas y CI/GHCR | [README Hito 2 (versión conservada de `main`)](docs/readme_hito2.md) |
-| **Hito 3** | Terraform en AWS, estado remoto S3, drift, reconciliación y `destroy` | [Memoria Hito 3 con capturas](docs/HITO3.md) y [Guía técnica Terraform](infra/terraform/aws/README.md) |
-| **Hito 4** | CD tras CI, control de deriva, actualizaciones inmutables, IAM y residencia en la UE | [Memoria](docs/HITO4.md) y [evidencias](docs/evidencias_hito4/README.md) |
+| Despliegue automático e inmutable | CD contrasta los siete digests SHA-256 con los publicados por CI. La EC2 descarga las imágenes [por digest](deploy/compose.production.yaml). Nginx cambia el tráfico entre `blue` y `green` tras comprobar la salud de la candidata. | [Primer despliegue](docs/evidencias_hito4/primer-despliegue/README.md) y [actualización](docs/evidencias_hito4/blue-green-y-deriva/README.md) |
+| Auditoría previa de la infraestructura | El trabajo `audit` ejecuta [`terraform plan -detailed-exitcode`](deploy/pipeline.py). Solo el código `0` permite continuar. Los códigos `1` y `2` detienen la entrega. | [Bloqueo por deriva](docs/evidencias_hito4/run-50159538075-intento2-drift.md) y [reconciliación](docs/evidencias_hito4/reconciliacion/README.md) |
+| Seguridad y secretos | GitHub Secrets en los entornos `h4-audit` y `production`, restringidos a `main`. Cada uno asume un [rol IAM](infra/terraform/cd/iam.tf) con permisos distintos. [Systems Manager](infra/terraform/cd/ssm.tf) permite desplegar sin SSH ni puertos de entrada abiertos. | [Identidades y permisos](docs/HITO4.md#5-identidad-secretos-y-permisos) y [entornos de GitHub](docs/evidencias_hito4/primer-despliegue/15-entornos-github.png) |
+| Gobernanza y residencia europea | [Terraform](infra/terraform/cd/main.tf) sitúa la EC2 y los dos volúmenes EBS cifrados en `eu-north-1a`, Estocolmo, Suecia. El estado remoto se almacena en S3 en `eu-north-1`. | [Auditoría regional](docs/evidencias_hito4/primer-despliegue/01-auditoria.webp) y [responsabilidad compartida y alcance del RGPD](docs/HITO4.md#6-residencia-europea-y-protección-de-datos) |
 
-**Estado al finalizar el Hito 3:** la infraestructura temporal desplegada para el Hito 3 fue **destruida controladamente** tras las pruebas (`20 destroyed`). La instancia EC2 y el volumen EBS de laboratorio ya no están activos. Se mantiene **únicamente el bucket privado S3 del backend**, fuera de esos 20 recursos, para reutilizarlo en los hitos siguientes. En consecuencia, no se ofrece ahora una URL pública de AWS: la demostración puede reproducirse mediante Terraform.
-
-## 2. Funcionalidades de MiGaraje
-
-| Área | Funcionalidad implementada |
-|---|---|
-| **Usuarios** | Registro, inicio de sesión con JWT, perfil y cambio de contraseña con invalidación de sesiones anteriores |
-| **Vehículos** | Alta, listado, edición, borrado, kilometraje, atributos y notas, con datos aislados por propietario |
-| **Mantenimientos** | Historial de intervenciones, fechas, taller, piezas, costes de material y mano de obra |
-| **Planificación** | Reglas por días, meses o kilómetros, creación y finalización de tareas, y clasificación por vencimiento |
-| **Estadísticas** | Resúmenes, gastos mensuales, categorías y comparativas por vehículo |
-| **Notificaciones** | Avisos internos, estado leído/no leído, preferencias y correo opcional mediante SMTP |
-| **Frontend** | Aplicación responsive con modos claro/oscuro, vistas de vehículos, tareas, histórico, calendario y estadísticas |
-| **Administración** | Panel **solo lectura** para cuentas con rol `admin`: usuarios, vehículos por propietario, mantenimientos y estadísticas globales, y filtros y acceso restringido por RBAC |
-| **Exportaciones** | Descargas locales CSV, JSON e ICS donde corresponda |
-
-El panel administrativo **no permite modificar ni eliminar los registros de otros usuarios**. Sus permisos se comprueban en el gateway. Véase [Administración](docs/ADMINISTRACION.md).
-
-## 3. Arquitectura de microservicios
-
-| Componente | Puerto | Responsabilidad |
-|---|---:|---|
-| `vehicles-service` | 8000 | CRUD de vehículos |
-| `maintenance-service` | 8001 | Intervenciones e historial de gastos |
-| `maintenance-planning-service` | 8002 | Reglas, tareas y vencimientos |
-| `statistics-service` | 8003 | Consultas y agregaciones estadísticas |
-| `notifications-service` | 8004 | Avisos y preferencias, con correo opcional |
-| `gateway-service` | 8090 | Autenticación JWT, autorización, propiedad de recursos y API pública |
-| `frontend` | 8080 | Interfaz de desarrollo |
-| `frontend-production` | 8081 | Interfaz publicada localmente por Nginx |
-| `db` | 5432 | PostgreSQL 17, con cinco bases de datos lógicas |
-
-El navegador se comunica principalmente con el **Gateway** a través de `/api/`. Los microservicios de negocio se comunican mediante la red de Docker y una clave interna, sin exponerla al navegador. El gateway aplica permisos a cada usuario y a la administración. Las bases de datos lógicas (`migaraje_vehicles`, `migaraje_maintenance`, `migaraje_planning`, `migaraje_gateway` y `migaraje_notifications`) comparten un PostgreSQL pero separan la persistencia por contexto.
+<details>
+<summary>Ver las decisiones del flujo de CD y la recuperación ante fallos</summary>
 
 ```mermaid
 flowchart TD
-  U[Usuario / Administrador] --> F[Frontend HTML, CSS y JavaScript]
-  F --> G[API Gateway: JWT + RBAC]
-  G --> V[Vehículos]
-  G --> M[Mantenimientos]
-  G --> P[Planificación]
-  G --> S[Estadísticas]
-  G --> N[Notificaciones]
-  V --> DB[(PostgreSQL 17)]
-  M --> DB
-  P --> DB
-  G --> DB
-  N --> DB
+  A["CI finalizada en main"] --> B{"trust · ¿origen, resultado y SHA válidos con CD activo?"}
+  B -->|No| C["Sin despliegue"]
+  B -->|Sí| D{"audit · ¿plan 0 y controles de AWS correctos?"}
+  D -->|No| C
+  D -->|Sí| E{"images · ¿coinciden los siete digests?"}
+  E -->|No| C
+  E -->|Sí| F["deploy · preparar candidata por SSM"]
+  F --> G{"¿Candidata saludable?"}
+  G -->|No| H["Descartar candidata"]
+  G -->|Sí| I["Conmutar Nginx y repetir las sondas"]
+  I -->|Correcto| J["Confirmar la versión y detener la anterior"]
+  I -->|Fallo| K["Restaurar la ruta anterior si existe"]
+```
+
+El [programa de despliegue](deploy/release.py) conserva el entorno anterior mientras valida el nuevo. La reversión restaura el tráfico y los contenedores. Las migraciones ya aplicadas a PostgreSQL permanecen, por lo que los cambios de esquema deben ser compatibles con ambas versiones.
+
+</details>
+
+## Resultados en AWS
+
+La [PR #38](https://github.com/MercheLorenzo/MiGaraje/pull/38) incorporó CD. La [PR #39](https://github.com/MercheLorenzo/MiGaraje/pull/39) cambió la etiqueta de combustible de `hybrid` a «Híbrido». Este cambio visible permitió comprobar desde el navegador qué versión respondía y si se conservaban los datos.
+
+| Prueba | Resultado observado | GitHub Actions |
+|---|---|---|
+| Primer despliegue | El commit `0939763` quedó activo en `blue`. Se validaron el HTML, los siete servicios, el acceso a PostgreSQL y el rechazo de una petición anónima. | [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50130521564) · [CD](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) |
+| Actualización | El commit `3f75198` pasó a `green`. Se conservó el historial del vehículo de prueba. | [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) · [Intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) |
+| Deriva controlada | Una modificación manual de la etiqueta `DriftDemo` produjo el código `2`. Falló `audit` y se omitieron `images` y `deploy`. La aplicación siguió en `green`. | [Intento 2](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/2) |
+| Reconciliación | Tras revisar y aplicar la corrección por separado, el plan devolvió `0`. CD activó `blue`. | [Intento 3](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/3) |
+| Reversión automática | Se provocó un fallo de validación tras conmutar a `green`. El trabajo `deploy` falló y [`ROLLBACK_OK`](docs/evidencias_hito4/rollback/README.md) confirmó el retorno a `blue`. | [Intento 4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/4) |
+| Recuperación | Tras desactivar la simulación, los cuatro trabajos finalizaron correctamente y `green` volvió a servir la aplicación. | [Intento 5](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/5) |
+
+Los [cinco intentos del segundo CD](docs/evidencias_hito4/README.md#ejecuciones-vinculadas) usaron el mismo commit. Los fallos de los intentos 2 y 4 fueron deliberados. El segundo comprobó el bloqueo previo al despliegue y el cuarto comprobó la recuperación del entorno anterior con la misma versión de código.
+
+### Disponibilidad y persistencia
+
+El [monitor](scripts/hito4.py) consultó `/health/ready` a través del túnel SSM aproximadamente cada medio segundo. La cabecera `X-MiGaraje-Release` identifica el color y el commit que atendieron cada petición.
+
+| Medición | Ventana | Muestras | Errores observados | Petición más lenta |
+|---|---:|---:|---:|---:|
+| [Actualización de blue a green](docs/evidencias_hito4/monitor-blue-green.txt) | 600 s | 1.199 | 0 | 656 ms |
+| [Reversión de blue a green y vuelta a blue](docs/evidencias_hito4/monitor-rollback.txt) | 420 s | 839 | 0 | 594 ms |
+
+El muestreo puede pasar por alto interrupciones entre peticiones. La instancia, el proxy y PostgreSQL son puntos únicos de fallo.
+
+La cuenta **Usuario Demo Hito 4** conservó el [Toyota Corolla de 2022 con 45.000 km](docs/evidencias_hito4/blue-green-y-deriva/04-corolla.png) y el [cambio de aceite de 90,00 €](docs/evidencias_hito4/primer-despliegue/08-historial.webp) durante la actualización, la reversión y la recuperación. El volumen de datos se eliminó al retirar el laboratorio.
+
+![Resumen de la cuenta de demostración tras la recuperación con un vehículo y un cambio de aceite de 90,00 €](docs/evidencias_hito4/recuperacion/04-resumen.png)
+
+## Ejecución local
+
+Se necesitan Git y Docker con Docker Compose v2 o posterior y contenedores Linux. Para una instalación nueva en PowerShell, descarga el proyecto y prepara la configuración privada. Si ya tienes una copia, abre su carpeta y conserva el archivo `.env` existente.
+
+```powershell
+git clone https://github.com/MercheLorenzo/MiGaraje.git
+Set-Location MiGaraje
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+}
+notepad .env
+```
+
+En una instalación nueva, sustituye `change_me_locally` por la misma contraseña en `POSTGRES_PASSWORD` y en todas las URL de PostgreSQL. Asigna a `JWT_SECRET` e `INTERNAL_API_KEY` dos valores aleatorios largos, distintos entre sí y de la contraseña. SMTP es opcional. Mantén `.env` fuera de Git.
+
+```powershell
+docker compose config --quiet
+docker compose up -d --build --wait --wait-timeout 300 frontend-production
+docker compose ps -a
+curl.exe -fsS http://localhost:8081/health/ready
+```
+
+Abre [MiGaraje](http://localhost:8081), elige **Crear cuenta**, registra un vehículo y añade una intervención. Puedes consultar la API desde [Swagger del Gateway](http://localhost:8090/docs). Para detener los contenedores conservando el volumen de datos, utiliza `docker compose down`. La opción `-v` elimina los volúmenes del proyecto.
+
+[Guía de instalación y uso](docs/README.md) · [Configuración de ejemplo](.env.example) · [Docker y persistencia](docs/docker.md) · [Frontend](docs/frontend.md)
+
+## Funcionalidades
+
+| Área | Qué permite hacer |
+|---|---|
+| Cuenta y garaje | Crear una cuenta, editar el perfil, cambiar la contraseña y gestionar los vehículos de cada propietario. |
+| Mantenimientos | Registrar fecha, kilómetros, taller, piezas y mano de obra. Consultar el historial y filtrar los gastos. |
+| Planificación | Definir reglas por días, meses o kilómetros, generar tareas y consultar las revisiones próximas y vencidas en el calendario. |
+| Estadísticas y avisos | Comparar gastos por mes, categoría o vehículo. Recibir avisos internos y, si se configura SMTP, por correo. |
+| Exportaciones | Descargar el garaje en JSON, el historial en CSV y las citas del calendario en ICS. |
+| Administración | Consultar usuarios, vehículos, intervenciones e indicadores globales en un [panel de solo lectura](docs/ADMINISTRACION.md) reservado al rol `admin`. |
+
+## Arquitectura
+
+La interfaz utiliza HTML, CSS y JavaScript. En el frontend de producción, Nginx reenvía las peticiones al Gateway, que comprueba la sesión JWT, los permisos y la propiedad de los recursos. Los seis microservicios usan Python y FastAPI. Cinco guardan sus datos en bases lógicas de PostgreSQL 17 y aplican migraciones con Alembic. Estadísticas consulta los servicios de vehículos y mantenimientos por HTTP.
+
+| Componente | Puerto | Responsabilidad |
+|---|---:|---|
+| [Frontend](frontend/) | 8081 / 8080 | Web con Nginx / servidor de desarrollo opcional |
+| [Gateway](services/gateway-service/) | 8090 | Cuentas, autenticación, permisos y API de usuario |
+| [Vehículos](services/vehicles-service/) | 8000 | Ficha y kilometraje |
+| [Mantenimiento](services/maintenance-service/) | 8001 | Intervenciones y costes |
+| [Planificación](services/maintenance-planning-service/) | 8002 | Reglas, tareas y vencimientos |
+| [Estadísticas](services/statistics-service/) | 8003 | Gastos y comparativas |
+| [Notificaciones](services/notifications-service/) | 8004 | Avisos, preferencias y correo opcional |
+| [PostgreSQL](deploy/compose.db.yaml) | 5432 | Persistencia de los cinco servicios con base de datos |
+
+En el [Compose local](compose.yaml), los puertos 8003 y 8004 son internos. En AWS, el acceso a la web se realizó mediante un túnel de Systems Manager hasta `127.0.0.1:8081` en la instancia.
+
+<details>
+<summary>Ver las conexiones entre servicios y ejemplos de la API</summary>
+
+```mermaid
+flowchart TD
+  F["Navegador y Nginx"] --> G["Gateway · JWT y permisos"]
+  G --> V["Vehículos"]
+  G --> M["Mantenimiento"]
+  G --> P["Planificación"]
+  G --> S["Estadísticas"]
+  G --> N["Notificaciones"]
   S --> V
   S --> M
+  G --> D[("PostgreSQL 17")]
+  V --> D
+  M --> D
+  P --> D
+  N --> D
 ```
 
-La arquitectura real, variables, Dockerfiles, migraciones Alembic y pruebas están descritos en [Docker](docs/docker.md), [API REST](docs/API_REST_SWAGGER.md) y [documentación general](docs/README.md).
+El diagrama resume las consultas del Gateway y la persistencia de los servicios. El [catálogo REST](docs/API_REST_SWAGGER.md) recoge las operaciones, los parámetros y los ejemplos completos.
 
-## 4. API REST y permisos
-
-**Puntos de acceso locales:** frontend `http://localhost:8081` y Swagger del gateway `http://localhost:8090/docs`. Swagger permite registrar una cuenta, obtener un token JWT y probar las rutas protegidas. La API principal expone:
-
-| Grupo | Rutas principales del gateway |
+| Recurso | Operaciones de ejemplo |
 |---|---|
-| Autenticación | `POST /api/auth/register`, `POST /api/auth/login`, `GET/PUT /api/auth/me`, `POST /api/auth/change-password` |
-| Vehículos | `GET/POST /api/vehicles`, `GET/PUT/DELETE /api/vehicles/{vehicle_id}` |
-| Mantenimientos | `GET/POST /api/maintenances`, `GET/PUT/DELETE /api/maintenances/{record_id}` |
-| Reglas | `GET/POST /api/rules`, `GET/PUT/DELETE /api/rules/{record_id}`, `POST /api/rules/{rule_id}/generate` |
-| Tareas | `GET/POST /api/tasks`, `GET/PUT/DELETE /api/tasks/{record_id}`, `PATCH /api/tasks/{task_id}/complete` |
-| Estadísticas | `GET /api/statistics/summary`, `/monthly`, `/categories`, `/comparison`, `/vehicles/{vehicle_id}` |
-| Notificaciones | `GET /api/notifications`, `POST /api/notifications/scan`, `GET/PUT /api/notifications/preferences`, `PATCH /api/notifications/{notification_id}/read`, `POST /api/notifications/test` |
-| **Administración (rol admin)** | `GET /api/admin/overview`, `/users`, `/vehicles`, `/maintenances` |
-| Estado | `GET /health/live`, `GET /health/ready` |
+| Cuenta | `POST /api/auth/register`, `POST /api/auth/login` y `GET /api/auth/me` |
+| Vehículos e intervenciones | `GET /api/vehicles` y `POST /api/maintenances` |
+| Reglas y tareas | `POST /api/rules/{rule_id}/generate` y `PATCH /api/tasks/{task_id}/complete` |
+| Gastos y avisos | `GET /api/statistics/summary` y `GET /api/notifications` |
+| Administración | `GET /api/admin/overview` |
+| Salud | `GET /health/live` y `GET /health/ready` |
 
-Las operaciones de administración exigen el rol `admin`, donde una cuenta normal recibe `403`. Los usuarios ordinarios solo acceden a vehículos y registros autorizados. Para el catálogo completo de parámetros y ejemplos, consulta [API REST y Swagger](docs/API_REST_SWAGGER.md).
+Sin sesión, `GET /api/auth/me` devuelve HTTP 401. Una cuenta autenticada sin permisos administrativos recibe HTTP 403 al consultar la API de administración.
 
-## 5. Tecnologías y ejecución local
+</details>
 
-**Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX y JWT; HTML/CSS/JavaScript, Nginx y Node.js; Docker y Docker Compose; Git/GitHub, GitHub Actions, GHCR, pytest, Ruff y Hadolint. Para IaC se utiliza **Terraform 1.17.2** con el proveedor AWS 5.x y **AWS CLI v2**.
+## Pruebas
 
-Requisitos locales: Git y Docker Desktop con Docker Compose v2. El despliegue local no necesita que AWS tenga una EC2 activa.
+La [CI del segundo despliegue](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) completó 30 trabajos. Incluyó pytest y Ruff en los seis servicios, Hadolint, construcción de imágenes, comprobaciones del frontend, [integración HTTP con PostgreSQL](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996/job/154676604584), [validación del Hito 4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996/job/154676604037) y publicación de siete imágenes.
+
+Para repetir las comprobaciones de infraestructura y despliegue sin credenciales AWS, ejecuta desde la raíz con Python 3.11 o 3.12, Terraform 1.17.2 y Compose.
 
 ```powershell
-# Desde la raíz del repositorio
-Copy-Item .env.example .env  # Solo si aún no existe .env
-notepad .env
-# Configura contraseñas de PostgreSQL, JWT_SECRET e INTERNAL_API_KEY distintos,
-# sin dejar valores de ejemplo, y no subas .env a Git.
-docker compose config --quiet
-docker compose up -d --build
-docker compose ps -a
+python -X utf8 scripts/test_hito3_structure.py
+python -X utf8 scripts/test_hito4.py --compose --terraform
+terraform fmt -check -recursive infra/terraform
 ```
 
-Acceso: `http://localhost:8081` (web), `http://localhost:8090/docs` (gateway). Los demás servicios tienen puertos internos o limitados a `127.0.0.1`. Para detener contenedores **sin perder el volumen PostgreSQL**:
+Las dos baterías contienen 7 y 24 pruebas respectivamente. El [ensayo de eventos](docs/evidencias_hito4/exclusiones/README.md) comprueba por separado la condición de CD con once escenarios locales, incluida una CI fallida.
 
-```powershell
-docker compose down
-```
+[Pruebas por servicio](docs/testing.md) · [Integración continua](docs/ci.md) · [Sondas de salud](docs/health-checks.md) · [API REST y Swagger](docs/API_REST_SWAGGER.md) · [Convención de commits](docs/COMMIT_CONVENTION.md)
 
-No utilices `docker compose down -v` salvo que quieras eliminar deliberadamente la base de datos. Para detalles de arranque, configuración y seguridad, consulta [docs/README.md](docs/README.md) y [.env.example](.env.example).
+## Entregas anteriores
 
-## 6. Hito 3: infraestructura como código en AWS
-
-El [guion oficial de la profesora](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md) exige Terraform modular, red segura, cómputo, persistencia, estado remoto, demostración empírica del **Reconciler Pattern** y **teardown**. Se ha realizado en **AWS Europa (Estocolmo, `eu-north-1`)** dentro del Free Plan. La infraestructura del laboratorio estuvo compuesta por:
-
-| Recurso o mecanismo | Implementación |
-|---|---|
-| **Red** | VPC `10.42.0.0/16`, subred pública `10.42.10.0/24`, privada aislada `10.42.20.0/24`, Internet Gateway, tablas de rutas y Security Group |
-| **Seguridad** | Cero reglas de entrada por defecto, salida HTTP/HTTPS/DNS, acceso a Ubuntu mediante **AWS Systems Manager (SSM)** sin SSH |
-| **Cómputo** | EC2 `m7i-flex.large`, Ubuntu 24.04, instalación automática por `cloud-init`, Docker Compose |
-| **Persistencia** | Volumen EBS **gp3 de 20 GiB, cifrado**, para Docker y PostgreSQL, con volumen raíz también cifrado |
-| **Estado remoto** | Bucket S3 privado con cifrado, versionado y `use_lockfile = true`, con credenciales temporales de AWS CLI y ficheros locales excluidos de Git |
-| **Reconciler** | Cambio manual de etiqueta EC2 `DriftDemo`, `terraform plan` detectó la diferencia, `terraform apply` restauró `terraform-managed` |
-| **Bloqueo** | Dos terminales: una operación retuvo el lock y la otra recibió el error esperado de adquisición en S3 |
-| **Teardown** | `terraform destroy`: **20 recursos eliminados**, estado Terraform vacío y verificaciones EC2/EBS/VPC/SG sin recursos del laboratorio |
-
-**El bucket S3 permanece conservado intencionadamente** porque se creó fuera del estado Terraform para reutilizarlo en los siguientes hitos. Su almacenamiento puede consumir créditos, incluso con EC2 eliminada.
-
-### Evidencia resumida del Reconciler Pattern y el teardown
-
-El resultado real del experimento, sin repetir despliegues AWS, fue:
-
-1. **Estado deseado:** `terraform apply` creó 20 recursos, la etiqueta EC2 era `DriftDemo=terraform-managed`.
-2. **Drift inducido:** se modificó manualmente en la consola de AWS a `DriftDemo=modificado-manualmente`.
-3. **Observación:** `terraform plan` detectó la discrepancia: `0 to add, 1 to change, 0 to destroy`.
-4. **Reconciliación:** `terraform apply` devolvió la etiqueta a `terraform-managed`, el nuevo `terraform plan` indicó `No changes`.
-5. **Teardown:** `terraform destroy` eliminó 20 recursos, y `terraform state list` no devolvió objetos. **S3 quedó fuera de esa destrucción por decisión explícita**.
-
-![Terraform detecta el drift manual de la etiqueta](docs/evidencias_hito3/evidencia_drift.png)
-
-![Terraform restaura el valor deseado de la etiqueta](docs/evidencias_hito3/update_drift.png)
-
-![Terraform destroy: 20 recursos eliminados](docs/evidencias_hito3/20destroyed.png)
-
-La [memoria de evidencias](docs/HITO3.md) presenta las 27 figuras de la práctica, el bloqueo concurrente de S3 y las consultas posteriores de limpieza.
-
-**Documentación y evidencias:** [Memoria completa del Hito 3, issues #22–#27, con 27 figuras](docs/HITO3.md), [Guía de comandos Terraform](infra/terraform/aws/README.md), [Bitácora de resultados reales](infra/terraform/aws/evidence/observaciones.md). Las capturas se encuentran en `docs/evidencias_hito3/`.
-
-Para reproducir el aprovisionamiento es necesario configurar AWS CLI y `backend.hcl` localmente, comprobar cuotas y créditos y seguir la guía de Terraform. **No se debe ejecutar `terraform apply` innecesariamente**, ya que crea recursos y consume créditos. Los experimentos anteriores ya están documentados.
-
-## 7. Verificación e integración continua
-
-El Hito 4 incorpora [MiGaraje CD](.github/workflows/cd.yml) a los dos workflows anteriores, [MiGaraje CI](.github/workflows/ci.yml) y [Terraform Validation](.github/workflows/terraform.yml). En el commit de revisión del Hito 3 se han verificado las comprobaciones siguientes:
-
-- **CI general:** pruebas `pytest` por cada uno de los seis servicios, análisis de Ruff y formato **obligatorios**, Hadolint, construcción de imágenes, comprobación del frontend e integración end-to-end con PostgreSQL en un entorno desechable. La publicación GHCR se ejecuta en `main`, no en ramas `feature/`.
-- **Terraform CI:** `terraform fmt -check -recursive`, `terraform init -backend=false`, `terraform validate` y siete pruebas estructurales. La validación no requiere credenciales AWS ni inicia EC2.
-
-Resultados verificables: [CI general verde](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514819649) y [Terraform Validation verde](https://github.com/MercheLorenzo/MiGaraje/actions/runs/47514609206). Las pruebas del Hito 3 realizadas en AWS constan en la [memoria](docs/HITO3.md), no se ejecutan automáticamente en GitHub Actions para evitar gastos.
-
-Para repetir localmente la revisión de estructura:
-
-```powershell
-python scripts/test_hito3_structure.py
-python scripts/test_hito4.py --compose --terraform
-```
-
-## 8. Documentación y referencias
-
-| Documento | Contenido |
-|---|---|
-| [README Hito 1](docs/hito1readme.md) | Snapshot del README principal de `main` antes del Hito 2 |
-| [README Hito 2](docs/readme_hito2.md) | Snapshot del README principal de `main` antes del Hito 3 |
-| [HITO3.md](docs/HITO3.md) | Memoria de IaC, reconciliación, bloqueo y teardown con capturas |
-| [Terraform README](infra/terraform/aws/README.md) | Instalación, backend, `plan`, `apply`, experimentos y destrucción |
-| [API REST y Swagger](docs/API_REST_SWAGGER.md) | Contrato del Gateway, rutas y pruebas |
-| [Panel de administración](docs/ADMINISTRACION.md) | Modelo de roles, seguridad y uso |
-| [Documentación general](docs/README.md) | Arquitectura y guía de ejecución |
-| [Contenedores](docs/docker.md), [CI](docs/ci.md), [Pruebas](docs/testing.md) | Documentación técnica complementaria |
-
-Guiones oficiales: [Hito 1](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito1.md) - [Hito 2](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito2.md) - [Hito 3](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito3.md) y [Hito 4](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md).
-
-© 2026 Mercedes Lorenzo Aragón. Proyecto académico. El repositorio no incluye credenciales privadas ni datos de usuarios.
+| Hito | Alcance | Documentación |
+|---|---|---|
+| 1 | Problema, propuesta de valor y arquitectura inicial | [README del Hito 1](docs/hito1readme.md) |
+| 2 | Contenedores, microservicios iniciales, pruebas y CI | [README del Hito 2](docs/readme_hito2.md) |
+| 3 | Infraestructura como código, bloqueo del estado, deriva, reconciliación y retirada de 20 recursos | [Portada de la versión v0.3.0](https://github.com/MercheLorenzo/MiGaraje/blob/v0.3.0/README.md) · [Memoria con capturas](docs/HITO3.md) · [Guía Terraform](infra/terraform/aws/README.md) |
