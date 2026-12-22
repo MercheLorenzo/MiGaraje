@@ -1,6 +1,6 @@
-# MiGaraje · Guía de revisión y reproducción del Hito 4
+# MiGaraje - Guía de revisión y reproducción del Hito 4
 
-[Portada](../README.md) · [Memoria técnica, secciones 1 a 6](HITO4.md) · [Resultados, capturas e informes](evidencias_hito4/README.md)
+[Portada](../README.md) - [Memoria técnica, secciones 1 a 6](HITO4.md) - [Resultados, capturas e informes](evidencias_hito4/README.md)
 
 ## 7. Revisar la entrega sin activar AWS
 
