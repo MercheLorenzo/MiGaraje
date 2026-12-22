@@ -1,6 +1,6 @@
 # Retirada de la infraestructura temporal
 
-[Índice de evidencias](../README.md) · [Recuperación previa](../recuperacion/README.md) · [Configuración de Terraform](../../../infra/terraform/cd/main.tf)
+[Índice de evidencias](../README.md) - [Recuperación previa](../recuperacion/README.md) - [Configuración de Terraform](../../../infra/terraform/cd/main.tf)
 
 El 17 de diciembre de 2026 se desactivó el despliegue y se retiró la infraestructura creada para la demostración en Estocolmo. Los resultados siguientes proceden de las capturas y de la salida de PowerShell. Los extractos excluyen cuentas, ARN, credenciales e identificadores de los recursos.
 
