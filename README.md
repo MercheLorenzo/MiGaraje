@@ -206,4 +206,4 @@ Las dos baterías contienen 7 y 24 pruebas respectivamente. El [ensayo de evento
 |---|---|---|
 | 1 | Problema, propuesta de valor y arquitectura inicial | [README del Hito 1](docs/hito1readme.md) |
 | 2 | Contenedores, microservicios iniciales, pruebas y CI | [README del Hito 2](docs/readme_hito2.md) |
-| 3 | Infraestructura como código, bloqueo del estado, deriva, reconciliación y retirada de 20 recursos | [Portada de la versión v0.3.0](https://github.com/MercheLorenzo/MiGaraje/blob/v0.3.0/README.md) - [Memoria con capturas](docs/HITO3.md) - [Guía Terraform](infra/terraform/aws/README.md) |
+| 3 | Infraestructura como código, bloqueo del estado, deriva, reconciliación y retirada de 20 recursos | [README del Hito 3](docs/hito3readme.md) - [Memoria con capturas](docs/HITO3.md) - [Guía Terraform](infra/terraform/aws/README.md) |
