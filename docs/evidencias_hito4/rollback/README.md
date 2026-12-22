@@ -1,8 +1,8 @@
-# MiGaraje · Reversión automática tras un fallo controlado
+# MiGaraje - Reversión automática tras un fallo controlado
 
-[Índice de evidencias](../README.md) · [Memoria técnica](../../HITO4.md)
+[Índice de evidencias](../README.md) - [Memoria técnica](../../HITO4.md)
 
-**17 de diciembre de 2026 · Hito 4 · [Issue #34](https://github.com/MercheLorenzo/MiGaraje/issues/34) · [CD 50159538075, intento 4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/4)**
+**17 de diciembre de 2026 - Hito 4 - [Issue #34](https://github.com/MercheLorenzo/MiGaraje/issues/34) - [CD 50159538075, intento 4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/4)**
 
 El despliegue cambió el tráfico de **Blue a Green** y una comprobación de versión falló de forma deliberada. El sistema devolvió el tráfico a **Blue** y registró `ROLLBACK_OK`. GitHub Actions marcó la entrega como fallida. Durante los siete minutos de observación, las **839 muestras de disponibilidad** respondieron correctamente.
 
