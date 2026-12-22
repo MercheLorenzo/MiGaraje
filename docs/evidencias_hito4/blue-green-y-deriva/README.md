@@ -1,16 +1,16 @@
-# MiGaraje · Despliegue blue-green y detección de deriva
+# MiGaraje - Despliegue blue-green y detección de deriva
 
-[Índice de evidencias](../README.md) · [Memoria técnica](../../HITO4.md)
+[Índice de evidencias](../README.md) - [Memoria técnica](../../HITO4.md)
 
-**17 de diciembre de 2026 · Hito 4 · Pruebas de actualización y auditoría**
+**17 de diciembre de 2026 - Hito 4 - Pruebas de actualización y auditoría**
 
 MiGaraje cambió de `blue` a `green` durante una medición de diez minutos. Las 1.199 peticiones de comprobación respondieron correctamente. Después se modificó a mano una etiqueta de EC2. La siguiente auditoría detectó la diferencia, bloqueó la entrega y dejó en servicio la versión `green`.
 
 | Ejecución | Resultado | Versión servida tras la prueba |
 | --- | --- | --- |
-| [Primer despliegue · CD 50131099170](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) | Despliegue inicial correcto | `blue-0939763…` |
-| [CD 50159538075 · intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) | Los cuatro trabajos finalizaron correctamente | `green-3f75198…` |
-| [CD 50159538075 · intento 2](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/2) | La auditoría bloqueó la entrega por deriva | `green-3f75198…` |
+| [Primer despliegue - CD 50131099170](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) | Despliegue inicial correcto | `blue-0939763…` |
+| [CD 50159538075 - intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) | Los cuatro trabajos finalizaron correctamente | `green-3f75198…` |
+| [CD 50159538075 - intento 2](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/2) | La auditoría bloqueó la entrega por deriva | `green-3f75198…` |
 
 ## 1. Actualización del frontend
 
@@ -25,7 +25,7 @@ Con el túnel de AWS Systems Manager abierto, se ejecutó el [monitor de MiGaraj
 | 0,0 s | `blue-09397635314155421a372387c8a843ed6f2dd3a5` |
 | 422,5 s | `green-3f75198a41a2175ad18cef58a282764111907814` |
 
-**1.199 muestras · 0 errores observados · 656 ms de duración máxima por petición.** Los 422,5 segundos indican cuándo se observó por primera vez la nueva versión. La medición permite descartar fallos en las muestras recogidas, pero podría pasar por alto una interrupción entre dos consultas.
+**1.199 muestras - 0 errores observados - 656 ms de duración máxima por petición.** Los 422,5 segundos indican cuándo se observó por primera vez la nueva versión. La medición permite descartar fallos en las muestras recogidas, pero podría pasar por alto una interrupción entre dos consultas.
 
 ![Medición de disponibilidad y conmutación de blue a green](02-monitor.png)
 
