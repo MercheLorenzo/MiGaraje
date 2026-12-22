@@ -14,6 +14,8 @@
 ![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E?logo=amazonwebservices&logoColor=white)
 
+> **Versiones anteriores para evaluación:** [README del Hito 1](docs/hito1readme.md) y [README del Hito 2](docs/readme_hito2.md). La [memoria del Hito 3](docs/HITO3.md) conserva sus evidencias. Esta portada describe el **Hito 4**. Se conservan las entregas previas para facilitar su revisión por la profesora.
+
 **MiGaraje** reúne en un solo lugar el historial de cada vehículo, los gastos de taller y las próximas revisiones. Permite consultar cuándo se hizo el último cambio de aceite, programar el siguiente por fecha o kilometraje y comparar el gasto entre vehículos.
 
 **Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática, Universidad de Granada<br>
