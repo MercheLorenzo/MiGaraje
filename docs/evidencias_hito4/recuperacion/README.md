@@ -1,6 +1,6 @@
 # Recuperación tras el ensayo de reversión
 
-[Índice](../README.md) · [Reversión anterior](../rollback/README.md) · [Informe del intento 5](../run-50159538075-intento5-recuperacion.md)
+[Índice](../README.md) - [Reversión anterior](../rollback/README.md) - [Informe del intento 5](../run-50159538075-intento5-recuperacion.md)
 
 El [intento 4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/4) restauró `blue`. Para comprobar que la siguiente entrega podía completarse se desactivó la simulación de fallo y se repitieron los cuatro trabajos de CD con el mismo conjunto de imágenes.
 
