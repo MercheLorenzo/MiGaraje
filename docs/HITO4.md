@@ -5,7 +5,7 @@ Cloud Computing: Fundamentos e Infraestructuras - Curso 2026–2027
 
 El [enunciado del Hito 4](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md) pide desplegar desde GHCR tras superar CI, comprobar la infraestructura antes de cada entrega, limitar permisos y justificar la región europea. MiGaraje resuelve estas cuatro tareas con GitHub Actions, Terraform y una EC2 temporal en Estocolmo.
 
-**Resultado del laboratorio**: El 17 de diciembre de 2026 se desplegaron dos versiones de la aplicación. La primera estableció la referencia en `blue`. La segunda permitió medir un cambio a `green` y ensayar el bloqueo por deriva, la reconciliación y la reversión. Tras comprobar la recuperación, se desactivó CD y se eliminaron los 28 recursos temporales. El estado remoto permanece en el bucket de S3 del Hito 3.
+El **17 de diciembre de 2026** se desplegaron dos versiones de la aplicación. La primera estableció la referencia en `blue`. La segunda permitió medir un cambio a `green` y ensayar el bloqueo por deriva, la reconciliación y la reversión. Tras comprobar la recuperación, se desactivó CD y se eliminaron los 28 recursos temporales. El estado remoto permanece en el bucket de S3 del Hito 3.
 
 [Portada](../README.md) - [Índice de capturas e informes](evidencias_hito4/README.md) - [Guía de reproducción](HITO4_GUIA.md)
 
@@ -64,7 +64,7 @@ La [integración continua](../.github/workflows/ci.yml) ejecuta las pruebas de l
 
 ### Cómo se identifica una versión
 
-Cada ejecución de Buildx publica una imagen con la etiqueta `sha-<SHA completo>` y guarda por separado su digest, la huella SHA-256 del contenido publicado. Una etiqueta se puede reasignar. Por eso se exige que GHCR devuelva exactamente la huella producida por esa ejecución de CI. Los siete archivos de huellas se conservan siete días.
+La matriz de CI usa Buildx para publicar cada imagen con la etiqueta `sha-<SHA completo>` y guarda por separado su digest, la huella SHA-256 del contenido publicado. Una etiqueta se puede reasignar. Por eso se exige que GHCR devuelva exactamente la huella producida por esa ejecución de CI. Los siete archivos de huellas se conservan siete días.
 
 El [workflow de CD](../.github/workflows/cd.yml) recibe el evento [workflow_run](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run). La versión procede de `github.event.workflow_run.head_sha`. En dos momentos se contrasta con la punta actual de main para evitar que una ejecución antigua sobrescriba otra más reciente.
 
@@ -79,7 +79,7 @@ El [workflow de CD](../.github/workflows/cd.yml) recibe el evento [workflow_run]
 
 ## 3. Actualización inmutable y recuperación
 
-El [programa de despliegue](../deploy/release.py) mantiene dos proyectos Compose, blue y green, en una sola EC2. Uno sirve la versión activa mientras se inicia el otro. Ambos utilizan el mismo PostgreSQL y redes Docker distintas. El proxy Nginx del host elige el destino del tráfico.
+El [programa de despliegue](../deploy/release.py) alterna dos proyectos Compose, `blue` y `green`, en una sola EC2. Un proyecto sirve la versión activa mientras se inicia el otro. Ambos utilizan el mismo PostgreSQL y redes Docker distintas. El proxy Nginx del host elige el destino del tráfico. El grupo de concurrencia `migaraje-h4-production` de GitHub Actions evita que dos trabajos `deploy` se ejecuten a la vez. La opción `cancel-in-progress: false` permite terminar el despliegue en curso.
 
 ### Secuencia de una actualización
 
@@ -99,7 +99,7 @@ La EC2, el proxy y PostgreSQL son puntos únicos de fallo. Las dos versiones nec
 
 ## 4. Auditoría del Reconciler Pattern
 
-Terraform describe el estado deseado. Durante el plan, el proveedor consulta AWS y compara la infraestructura observada con la configuración y el estado remoto. El trabajo de auditoría utiliza el mismo directorio, proveedor bloqueado, AMI, identificadores y bucket que el aprovisionamiento local.
+Terraform describe el estado deseado. Durante el plan, el proveedor consulta AWS y compara la infraestructura observada con la configuración y el estado remoto. El trabajo de auditoría usa el mismo directorio de Terraform, versión del proveedor, AMI, identificadores y bucket que el aprovisionamiento local.
 
 ```bash
 terraform plan -detailed-exitcode -input=false -no-color -lock-timeout=90s
@@ -180,4 +180,6 @@ La residencia europea aporta una evidencia concreta. Para utilizar datos persona
 
 En la [retirada documentada](evidencias_hito4/retirada/README.md) se desactivó `H4_ENABLED` y se eliminaron las claves IAM y seis entradas de GitHub Secrets asociadas a AWS. Terraform retiró los 28 recursos previstos. La revisión regional no encontró instancias activas del proyecto, volúmenes EBS, instantáneas propias, direcciones IP elásticas ni parámetros temporales de despliegue. El bucket privado de S3 permanece fuera del plan y sus versiones pueden generar costes. El alcance de la verificación se limita al laboratorio.
 
-La [guía](HITO4_GUIA.md) permite revisar las pruebas sin crear recursos y describe por separado cómo reproducir un despliegue en un entorno autorizado.
+Después de la retirada, la [CI del 20 de diciembre](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611698700) terminó en verde y el [CD asociado](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263) omitió los cuatro trabajos. El [detalle de eventos](evidencias_hito4/exclusiones/README.md) distingue este caso de la prueba local con CI fallida.
+
+La [guía de revisión y reproducción](HITO4_GUIA.md) explica cómo evaluar la entrega sin crear recursos y cómo repetir la demostración en un entorno autorizado.
