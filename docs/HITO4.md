@@ -1,13 +1,13 @@
-# Hito 4 · Despliegue continuo, reconciliación y seguridad
+# Hito 4 - Despliegue continuo, reconciliación y seguridad
 
-**Mercedes Lorenzo Aragón** · Máster Universitario en Ingeniería Informática, Universidad de Granada<br>
-Cloud Computing: Fundamentos e Infraestructuras · Curso 2026–2027
+**Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática, Universidad de Granada<br>
+Cloud Computing: Fundamentos e Infraestructuras - Curso 2026–2027
 
 El [enunciado del Hito 4](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md) pide desplegar desde GHCR tras superar CI, comprobar la infraestructura antes de cada entrega, limitar permisos y justificar la región europea. MiGaraje resuelve estas cuatro tareas con GitHub Actions, Terraform y una EC2 temporal en Estocolmo.
 
-**Resultado del laboratorio** · El 17 de diciembre de 2026 se desplegaron dos versiones de la aplicación. La primera estableció la referencia en `blue`. La segunda permitió medir un cambio a `green` y ensayar el bloqueo por deriva, la reconciliación y la reversión. Tras comprobar la recuperación, se desactivó CD y se eliminaron los 28 recursos temporales. El estado remoto permanece en el bucket de S3 del Hito 3.
+**Resultado del laboratorio**: El 17 de diciembre de 2026 se desplegaron dos versiones de la aplicación. La primera estableció la referencia en `blue`. La segunda permitió medir un cambio a `green` y ensayar el bloqueo por deriva, la reconciliación y la reversión. Tras comprobar la recuperación, se desactivó CD y se eliminaron los 28 recursos temporales. El estado remoto permanece en el bucket de S3 del Hito 3.
 
-[Portada](../README.md) · [Índice de capturas e informes](evidencias_hito4/README.md) · [Guía de reproducción](HITO4_GUIA.md)
+[Portada](../README.md) - [Índice de capturas e informes](evidencias_hito4/README.md) - [Guía de reproducción](HITO4_GUIA.md)
 
 ## Resultados por escenario
 
@@ -150,7 +150,7 @@ Los secretos existen durante la ejecución en la memoria y en la configuración 
 
 La [tabla de regiones de AWS](https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html) identifica eu-north-1 como Estocolmo, Suecia. El proveedor, el backend y los clientes regionales del despliegue utilizan esa región. CD comprueba la ubicación de S3, la zona de la EC2 y la de sus dos volúmenes cifrados. El estado de Terraform contiene metadatos de infraestructura y se trata por separado de las bases de negocio.
 
-[Ver auditoría de la región](evidencias_hito4/primer-despliegue/01-auditoria.webp) · [Discos, tamaños y cifrado](evidencias_hito4/primer-despliegue/12-volumenes-cifrados.png) · [Grupo sin reglas de entrada](evidencias_hito4/primer-despliegue/13-reglas-entrada.png)
+[Ver auditoría de la región](evidencias_hito4/primer-despliegue/01-auditoria.webp) - [Discos, tamaños y cifrado](evidencias_hito4/primer-despliegue/12-volumenes-cifrados.png) - [Grupo sin reglas de entrada](evidencias_hito4/primer-despliegue/13-reglas-entrada.png)
 
 ### Reparto de responsabilidades
 
