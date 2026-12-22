@@ -21,13 +21,13 @@
 **Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática, Universidad de Granada<br>
 Cloud Computing: Fundamentos e Infraestructuras - Curso 2026–2027
 
-[Hito 4](#hito-4) · [Resultados](#resultados-en-aws) · [Uso local](#ejecución-local) · [Funcionalidades](#funcionalidades) · [Arquitectura](#arquitectura) · [Pruebas](#pruebas) · [Entregas anteriores](#entregas-anteriores)
+[Hito 4](#hito-4) - [Resultados](#resultados-en-aws) - [Uso local](#ejecución-local) - [Funcionalidades](#funcionalidades) - [Arquitectura](#arquitectura) - [Pruebas](#pruebas) - [Entregas anteriores](#entregas-anteriores)
 
 ## Hito 4
 
 **Despliegue continuo, reconciliación automatizada y seguridad en AWS**
 
-[Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md) · [Memoria técnica](docs/HITO4.md) · [Capturas e informes](docs/evidencias_hito4/README.md) · [Guía de revisión y reproducción](docs/HITO4_GUIA.md)
+[Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito4.md) - [Memoria técnica](docs/HITO4.md) - [Capturas e informes](docs/evidencias_hito4/README.md) - [Guía de revisión y reproducción](docs/HITO4_GUIA.md)
 
 > **Estado del laboratorio.** El 17 de diciembre de 2026 se desplegaron dos versiones en AWS. Al terminar las pruebas se desactivó CD con `H4_ENABLED=false` y se [retiraron los 28 recursos temporales](docs/evidencias_hito4/retirada/README.md). Se conservó el bucket privado de S3 para el estado de Terraform. Se puede [usar MiGaraje en local](#ejecución-local) y [revisar las evidencias](docs/evidencias_hito4/README.md) sin activar AWS.
 
@@ -71,8 +71,8 @@ La [PR #38](https://github.com/MercheLorenzo/MiGaraje/pull/38) incorporó CD. La
 
 | Prueba | Resultado observado | GitHub Actions |
 |---|---|---|
-| Primer despliegue | El commit `0939763` quedó activo en `blue`. Se validaron el HTML, los siete servicios, el acceso a PostgreSQL y el rechazo de una petición anónima. | [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50130521564) · [CD](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) |
-| Actualización | El commit `3f75198` pasó a `green`. Se conservó el historial del vehículo de prueba. | [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) · [Intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) |
+| Primer despliegue | El commit `0939763` quedó activo en `blue`. Se validaron el HTML, los siete servicios, el acceso a PostgreSQL y el rechazo de una petición anónima. | [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50130521564) - [CD](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50131099170) |
+| Actualización | El commit `3f75198` pasó a `green`. Se conservó el historial del vehículo de prueba. | [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) - [Intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) |
 | Deriva controlada | Una modificación manual de la etiqueta `DriftDemo` produjo el código `2`. Falló `audit` y se omitieron `images` y `deploy`. La aplicación siguió en `green`. | [Intento 2](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/2) |
 | Reconciliación | Tras revisar y aplicar la corrección por separado, el plan devolvió `0`. CD activó `blue`. | [Intento 3](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/3) |
 | Reversión automática | Se provocó un fallo de validación tras conmutar a `green`. El trabajo `deploy` falló y [`ROLLBACK_OK`](docs/evidencias_hito4/rollback/README.md) confirmó el retorno a `blue`. | [Intento 4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/4) |
@@ -119,7 +119,7 @@ curl.exe -fsS http://localhost:8081/health/ready
 
 Abre [MiGaraje](http://localhost:8081), elige **Crear cuenta**, registra un vehículo y añade una intervención. Puedes consultar la API desde [Swagger del Gateway](http://localhost:8090/docs). Para detener los contenedores conservando el volumen de datos, utiliza `docker compose down`. La opción `-v` elimina los volúmenes del proyecto.
 
-[Guía de instalación y uso](docs/README.md) · [Configuración de ejemplo](.env.example) · [Docker y persistencia](docs/docker.md) · [Frontend](docs/frontend.md)
+[Guía de instalación y uso](docs/README.md) - [Configuración de ejemplo](.env.example) - [Docker y persistencia](docs/docker.md) - [Frontend](docs/frontend.md)
 
 ## Funcionalidades
 
@@ -198,7 +198,7 @@ terraform fmt -check -recursive infra/terraform
 
 Las dos baterías contienen 7 y 24 pruebas respectivamente. El [ensayo de eventos](docs/evidencias_hito4/exclusiones/README.md) comprueba por separado la condición de CD con once escenarios locales, incluida una CI fallida.
 
-[Pruebas por servicio](docs/testing.md) · [Integración continua](docs/ci.md) · [Sondas de salud](docs/health-checks.md) · [API REST y Swagger](docs/API_REST_SWAGGER.md) · [Convención de commits](docs/COMMIT_CONVENTION.md)
+[Pruebas por servicio](docs/testing.md) - [Integración continua](docs/ci.md) - [Checks de salud](docs/health-checks.md) - [API REST y Swagger](docs/API_REST_SWAGGER.md) - [Convención de commits](docs/COMMIT_CONVENTION.md)
 
 ## Entregas anteriores
 
@@ -206,4 +206,4 @@ Las dos baterías contienen 7 y 24 pruebas respectivamente. El [ensayo de evento
 |---|---|---|
 | 1 | Problema, propuesta de valor y arquitectura inicial | [README del Hito 1](docs/hito1readme.md) |
 | 2 | Contenedores, microservicios iniciales, pruebas y CI | [README del Hito 2](docs/readme_hito2.md) |
-| 3 | Infraestructura como código, bloqueo del estado, deriva, reconciliación y retirada de 20 recursos | [Portada de la versión v0.3.0](https://github.com/MercheLorenzo/MiGaraje/blob/v0.3.0/README.md) · [Memoria con capturas](docs/HITO3.md) · [Guía Terraform](infra/terraform/aws/README.md) |
+| 3 | Infraestructura como código, bloqueo del estado, deriva, reconciliación y retirada de 20 recursos | [Portada de la versión v0.3.0](https://github.com/MercheLorenzo/MiGaraje/blob/v0.3.0/README.md) - [Memoria con capturas](docs/HITO3.md) - [Guía Terraform](infra/terraform/aws/README.md) |
