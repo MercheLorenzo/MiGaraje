@@ -1,8 +1,8 @@
-# MiGaraje · Reconciliación de la infraestructura con Terraform
+# MiGaraje - Reconciliación de la infraestructura con Terraform
 
-[Índice de evidencias](../README.md) · [Memoria técnica](../../HITO4.md)
+[Índice de evidencias](../README.md) - [Memoria técnica](../../HITO4.md)
 
-**17 de diciembre de 2026 · Hito 4 · Prueba de deriva y reconciliación · [Issue #35](https://github.com/MercheLorenzo/MiGaraje/issues/35)**
+**17 de diciembre de 2026 - Hito 4 - Prueba de deriva y reconciliación - [Issue #35](https://github.com/MercheLorenzo/MiGaraje/issues/35)**
 
 La auditoría de GitHub Actions bloqueó el segundo intento de despliegue porque el valor de una etiqueta de EC2 difería de la configuración de Terraform. Tras revisar y aplicar el plan de corrección, el plan local y la auditoría de GitHub Actions devolvieron **0**. El tercer intento completó el despliegue y MiGaraje respondió en el entorno `blue`.
 
@@ -12,9 +12,9 @@ La [CI 50159026996](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159
 
 | Intento del CD 50159538075 | Plan en la auditoría | Resultado del despliegue | Versión en servicio |
 | --- | --- | --- | --- |
-| [1 · Actualización](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) | `0` | Correcto | `green-3f75198…` |
-| [2 · Deriva inducida](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/2) | `2` | Bloqueado antes de verificar las imágenes | `green-3f75198…` |
-| [3 · Reconciliación](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/3) | `0` | Correcto | `blue-3f75198…` |
+| [1 - Actualización](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/1) | `0` | Correcto | `green-3f75198…` |
+| [2 - Deriva inducida](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/2) | `2` | Bloqueado antes de verificar las imágenes | `green-3f75198…` |
+| [3 - Reconciliación](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159538075/attempts/3) | `0` | Correcto | `blue-3f75198…` |
 
 ## 2. Revisión y aplicación del plan
 
