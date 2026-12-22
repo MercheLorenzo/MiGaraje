@@ -3,9 +3,10 @@
 **Gestión de vehículos, historial de mantenimientos, planificación, recordatorios y análisis de gastos.**
 
 **Autora:** Mercedes Lorenzo Aragón
-**Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras · Máster Universitario en Ingeniería Informática · Universidad de Granada (2026–2027).
 
-> **Ejecución local · Hito 4.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md) y el [README del Hito 2](readme_hito2.md) para facilitar la evaluación histórica.
+**Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras - Máster Universitario en Ingeniería Informática - Universidad de Granada (2026–2027).
+
+> **Ejecución local - Hito 4.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md) y el [README del Hito 2](readme_hito2.md) para facilitar la evaluación histórica.
 
 ## ¿Qué problema resuelve?
 
