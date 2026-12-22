@@ -1,6 +1,6 @@
 # Qué eventos pueden activar el despliegue
 
-[Índice de evidencias](../README.md) · [CI](../../../.github/workflows/ci.yml) · [CD](../../../.github/workflows/cd.yml) · [Issue #33](https://github.com/MercheLorenzo/MiGaraje/issues/33)
+[Índice de evidencias](../README.md) - [CI](../../../.github/workflows/ci.yml) - [CD](../../../.github/workflows/cd.yml) - [Issue #33](https://github.com/MercheLorenzo/MiGaraje/issues/33)
 
 ## Observaciones en GitHub Actions
 
@@ -18,7 +18,7 @@ El filtro `branches: [main]` se aplica al evento de finalización de CI. Dentro 
 
 Se probó localmente la expresión real que figura en `jobs.trust.if`. Con `H4_ENABLED=true`, un `push` a `main` y todos los demás datos válidos, se cambió únicamente `conclusion` de `success` a `failure`. El resultado pasó de `true` a `false`. El flujo requiere que `trust` termine correctamente antes de iniciar `audit`. Por tanto, en ese caso quedan bloqueadas la auditoría, la comprobación de imágenes y la entrega.
 
-[Resultados de los once escenarios](resultado.txt) · [Programa de comprobación](probar-eventos.mjs)
+[Resultados de los once escenarios](resultado.txt) - [Programa de comprobación](probar-eventos.mjs)
 
 El programa carga el YAML y usa `@actions/expressions` para evaluar la condición con datos sintéticos. También comprueba los filtros del evento y las dependencias entre trabajos. Se trata de una prueba de la condición y el grafo de dependencias. Los estados de trabajos observados en GitHub son los de la tabla anterior. No se provocó una CI fallida en `main` ni se ejecutaron los pasos de despliegue en esta simulación.
 
