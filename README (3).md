@@ -4,9 +4,15 @@
 
 # MiGaraje - Gestión inteligente del mantenimiento de vehículos
 
-[![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
-[![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg?branch=main)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
-[![Validación de Terraform](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg?branch=main)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
+[![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
+[![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
+[![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
+![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E?logo=amazonwebservices&logoColor=white)
 
 **MiGaraje** reúne en un solo lugar el historial de cada vehículo, los gastos de taller y las próximas revisiones. Permite consultar cuándo se hizo el último cambio de aceite, programar el siguiente por fecha o kilometraje y comparar el gasto entre vehículos.
 
