@@ -1,28 +1,40 @@
 # Comprobaciones de salud (*health checks*) - MiGaraje
 
-> **Versión:** Hito 3, arquitectura de seis microservicios. Configuración de referencia: [`compose.yaml`](../compose.yaml) y los archivos `app/main.py` de cada servicio. Esta guía describe el entorno Docker Compose local, no garantiza que exista actualmente una instancia AWS activa.
+> **Hito 5 · [Issue #41](https://github.com/MercheLorenzo/MiGaraje/issues/41).** Las pruebas siguientes se ejecutan en local. Las referencias al Hito 3 al final de la guía son históricas.
 
-## 1. Objetivo
+## 1. Qué comprueba cada ruta
 
-MiGaraje emplea comprobaciones HTTP de disponibilidad y condiciones de dependencia en Docker Compose para iniciar los contenedores en orden y detectar servicios que no estén preparados. **Una respuesta saludable no equivale por sí sola a una prueba funcional completa**: para comprobar registro, mantenimiento, autorización y estadísticas se utilizan los tests de [testing.md](testing.md).
+Los seis servicios exponen las tres rutas sin credenciales. Las respuestas de salud omiten excepciones, claves, direcciones y datos de usuarios.
 
-## 2. Endpoints disponibles en los microservicios
+| GET | HTTP 200 | Fallo de una dependencia |
+|---|---|---|
+| `/health/live` | El proceso responde. Ejemplo del Gateway `{"status":"ok","service":"gateway-service"}` | Sigue respondiendo 200 mientras el proceso pueda atender la petición |
+| `/health` | `{"status":"ok"}` después de comprobar las dependencias | 503 |
+| `/health/ready` | Misma comprobación, con detalles de disponibilidad para Compose y CD | 503 |
 
-| Servicio | Puerto interno | `/health` | `/health/live` | `/health/ready` | ¿Se publica en el anfitrión? |
-|---|---:|---|---|---|---|
-| `vehicles-service` | 8000 | Sí | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8000` |
-| `maintenance-service` | 8001 | Sí | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8001` |
-| `maintenance-planning-service` | 8002 | Sí | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8002` |
-| `statistics-service` | 8003 | No | Sí | Sí, servicio sin BD propia | No, solo red de Compose |
-| `notifications-service` | 8004 | No | Sí | Sí, comprueba PostgreSQL | No, solo red de Compose |
-| `gateway-service` | 8090 | No | Sí | Sí, comprueba PostgreSQL | Sí, `127.0.0.1:8090` |
+## 2. Dependencias y límites
 
-- **`/health`** es el endpoint simple heredado que conservan los tres primeros microservicios. No debe suponerse que esté disponible en los seis.
-- **`/health/live`** confirma que la aplicación responde, no demuestra que sus dependencias externas estén operativas.
-- **`/health/ready`** es el endpoint usado por los contenedores para comprobar su disponibilidad. En Vehicles, Maintenance, Planning, Notifications y Gateway se realiza una consulta sencilla a PostgreSQL (`SELECT 1`).
-- **Statistics** no utiliza base de datos propia: su `/health/ready` devuelve `{"status":"ok","mode":"stateless"}`. Por tanto, su respuesta no acredita que el resto de las API respondan ni que exista una conexión a PostgreSQL.
+| Servicio | Puerto | Condición de disponibilidad | Acceso local |
+|---|---:|---|---|
+| Vehicles | 8000 | SELECT 1 en migaraje_vehicles | 127.0.0.1 |
+| Maintenance | 8001 | SELECT 1 en migaraje_maintenance | 127.0.0.1 |
+| Planning | 8002 | SELECT 1 en migaraje_planning | 127.0.0.1 |
+| Statistics | 8003 | Vehicles y Maintenance devuelven 200 y status ok en /health/ready | Red interna |
+| Notifications | 8004 | SELECT 1 en migaraje_notifications | Red interna |
+| Gateway | 8090 | SELECT 1 en migaraje_gateway | 127.0.0.1 y Nginx en el 8081 |
 
-Los códigos y cuerpos de error pueden variar entre microservicios: **no se garantiza un único HTTP `503`** para cualquier fallo de dependencia. El éxito esperado de un endpoint de salud es HTTP `200`.
+Las sondas SQL disponen de 1,5 s en total y limitan la sentencia en PostgreSQL a 900 ms. Abren una conexión asíncrona de corta duración con la configuración del servicio. Esto comprueba la conectividad y la ejecución de SQL, sin medir la saturación del pool de negocio. Las pruebas locales con SQLite reutilizan el motor del servicio. Statistics consulta sus dos fuentes en paralelo con un presupuesto conjunto de 2 s. Ambos límites dejan margen frente a los 3 s de la petición de Compose.
+
+Una respuesta correcta de Gateway comprueba su base de datos. Cada API verifica sus propias dependencias. Así se evitan ciclos y se mantienen independientes las sondas de proceso. Los flujos de negocio se comprueban con las [pruebas funcionales](testing.md).
+
+Ejemplos de disponibilidad de Gateway y Statistics, seguidos de dos fallos controlados con HTTP 503.
+
+```json
+{"status":"ok","database":"ok"}
+{"status":"ok","mode":"stateless","dependencies":"ok"}
+{"detail":{"status":"error","service":"vehicles-service","database":"unavailable"}}
+{"detail":{"status":"error","service":"statistics-service","dependencies":"unavailable"}}
+```
 
 ## 3. Comprobaciones configuradas en Docker Compose
 
@@ -70,7 +82,15 @@ Los contenedores auxiliares de migración que aparezcan como `Exited (0)` han te
 
 ## 5. Comprobaciones HTTP desde Windows
 
-Los servicios publicados en el anfitrión pueden consultarse directamente:
+Nginx reenvía las tres rutas al Gateway. La primera llamada debe devolver JSON con el estado, incluso si se accede desde el puerto del frontend.
+
+```powershell
+curl.exe -i http://127.0.0.1:8081/health
+curl.exe -i http://127.0.0.1:8081/health/live
+curl.exe -i http://127.0.0.1:8081/health/ready
+```
+
+También se pueden consultar los servicios publicados en el anfitrión.
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing http://localhost:8000/health/ready
@@ -95,7 +115,21 @@ docker compose exec -T notifications-service python -c "import urllib.request; p
 
 Esto comprueba la respuesta HTTP local de cada servicio dentro de la red de contenedores. Una respuesta 200 del frontend significa que Nginx sirve la aplicación, y no demuestra por sí sola la autenticación o el funcionamiento de los formularios.
 
-## 6. Comprobaciones automatizadas y evidencia del Hito 3
+## 6. Comprobaciones automatizadas
+
+[El contrato de salud](../tests/observability/test_health.py) se ejecuta en cada servicio desde la matriz de CI. Simula indisponibilidad, una demora superior al límite y recuperación. Comprueba que Statistics rechaza una fuente con HTTP 503, JSON inválido o estado incorrecto. No requiere parar PostgreSQL ni modificar AWS.
+
+Ejemplo desde la raíz con un entorno virtual activo. Repite el bloque dentro de cada servicio o usa la matriz de CI.
+
+```powershell
+Push-Location services/vehicles-service
+python -m pip install -r requirements-dev.txt
+python -m pytest -q tests ../../tests/observability
+Pop-Location
+```
+
+Cada imagen usa su directorio como contexto de construcción. Las cinco copias de `app/core/db_health.py` deben permanecer idénticas. El contrato comprueba esta condición.
+
 
 El workflow [`MiGaraje CI`](../.github/workflows/ci.yml) inicia un entorno PostgreSQL desechable con `docker compose up -d --build --wait --wait-timeout 300 frontend-production` y ejecuta tres conjuntos de pruebas HTTP: `scripts/integration_tests.py`, `scripts/e2e_gateway.py` y `scripts/e2e_admin.py`. De este modo, CI complementa los *health checks* con operaciones funcionales y permisos reales.
 

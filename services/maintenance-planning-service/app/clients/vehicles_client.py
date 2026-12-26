@@ -3,6 +3,7 @@ import os
 import httpx
 
 from app.core.config import settings
+from app.core.telemetry import trace_headers
 
 
 class VehicleNotFoundError(Exception):
@@ -16,7 +17,7 @@ class VehicleServiceUnavailableError(Exception):
 def _headers() -> dict[str, str]:
     """La clave interna se envía solo si existe, como en la API original."""
     key = os.getenv("INTERNAL_API_KEY")
-    return {"X-Internal-Key": key} if key else {}
+    return {**trace_headers(), "X-Internal-Key": key} if key else trace_headers()
 
 
 def get_vehicle_mileages() -> dict[int, int]:

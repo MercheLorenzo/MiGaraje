@@ -4,6 +4,7 @@ import httpx
 from fastapi import HTTPException
 
 from app.core.config import settings
+from app.core.telemetry import trace_headers
 
 URLS = {
     "vehicles": lambda: settings.vehicles_service_url,
@@ -23,7 +24,7 @@ def call(service: str, method: str, path: str, *, data: Any = None, params: dict
                 base + path,
                 json=data,
                 params={k: v for k, v in (params or {}).items() if v is not None},
-                headers={"X-Internal-Key": settings.internal_api_key},
+                headers={"X-Internal-Key": settings.internal_api_key, **trace_headers()},
             )
     except httpx.RequestError as exc:
         raise HTTPException(503, f"El servicio {service} no está disponible") from exc

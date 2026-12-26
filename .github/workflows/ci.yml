@@ -60,6 +60,9 @@ jobs:
       - name: Run tests
         run: python -m pytest -v
 
+      - name: Check Hito 5 contracts for this service
+        run: python -m pytest -q ../../tests/observability
+
   lint-dockerfiles:
     name: Hadolint - ${{ matrix.dockerfile }}
     runs-on: ubuntu-latest

@@ -2,14 +2,16 @@ import hmac
 
 from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import select, text
+from sqlalchemy import select
 
 from app.api.routes.admin import router as admin_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.insights import router as insights_router
 from app.api.routes.resources import router as resources_router
 from app.core.config import settings
-from app.db.session import SessionLocal, engine
+from app.core.telemetry import configure_telemetry
+from app.core.db_health import ensure_ready
+from app.db.session import SessionLocal
 from app.models.account import User, VehicleOwner
 
 app = FastAPI(
@@ -46,7 +48,8 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:8080", "http://localhost:8081"],
     allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
-    allow_headers=["Authorization", "Content-Type"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
+    expose_headers=["X-Request-ID"],
     allow_credentials=False,
 )
 app.include_router(auth_router)
@@ -55,16 +58,25 @@ app.include_router(insights_router)
 app.include_router(resources_router)
 
 
-@app.get("/health/live", tags=["Estado del sistema"], summary="Comprobar que la API responde")
-def live():
-    return {"status": "ok", "service": "gateway-service"}
+SERVICE = "gateway-service"
+configure_telemetry(app, SERVICE)
 
 
-@app.get("/health/ready", tags=["Estado del sistema"], summary="Comprobar conexión a base de datos")
-def ready():
-    with engine.connect() as conn:
-        conn.execute(text("SELECT 1"))
+@app.get("/health/live", tags=["Estado del sistema"], summary="Comprobar el proceso")
+async def live():
+    return {"status": "ok", "service": SERVICE}
+
+
+@app.get("/health/ready", tags=["Estado del sistema"], summary="Comprobar dependencias")
+async def ready():
+    await ensure_ready(SERVICE)
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/health", tags=["Estado del sistema"], summary="Comprobar disponibilidad")
+async def health():
+    await ensure_ready(SERVICE)
+    return {"status": "ok"}
 
 
 def check_internal(key: str | None):

@@ -1,14 +1,15 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
 
 from app.api.routes.maintenance_rules import router as rules_router
 from app.api.routes.maintenance_tasks import router as tasks_router
 from app.core.config import settings
+from app.core.db_health import ensure_ready
 from app.core.internal_auth import require_internal_key
-from app.db.session import engine
+from app.core.telemetry import configure_telemetry
+from app.db.session import engine as engine
 
 
 @asynccontextmanager
@@ -39,36 +40,22 @@ app.include_router(rules_router)
 app.include_router(tasks_router)
 
 
-@app.get("/health", tags=["Health"])
-def health():
+SERVICE = "maintenance-planning-service"
+configure_telemetry(app, SERVICE)
+
+
+@app.get("/health/live", tags=["Health"], summary="Comprobar el proceso")
+async def live():
+    return {"status": "ok", "service": SERVICE}
+
+
+@app.get("/health/ready", tags=["Health"], summary="Comprobar dependencias")
+async def ready():
+    await ensure_ready(SERVICE)
+    return {"status": "ok", "service": SERVICE, "database": "ok"}
+
+
+@app.get("/health", tags=["Health"], summary="Comprobar disponibilidad")
+async def health():
+    await ensure_ready(SERVICE)
     return {"status": "ok"}
-
-
-@app.get("/health/live", tags=["Health"])
-def health_live():
-    return {
-        "status": "ok",
-        "service": "maintenance-planning-service",
-    }
-
-
-@app.get("/health/ready", tags=["Health"])
-def health_ready():
-    try:
-        with engine.connect() as connection:
-            connection.execute(text("SELECT 1"))
-
-        return {
-            "status": "ok",
-            "service": "maintenance-planning-service",
-            "database": "ok",
-        }
-    except Exception as exc:
-        raise HTTPException(
-            status_code=503,
-            detail={
-                "status": "error",
-                "service": "maintenance-planning-service",
-                "database": "unavailable",
-            },
-        ) from exc

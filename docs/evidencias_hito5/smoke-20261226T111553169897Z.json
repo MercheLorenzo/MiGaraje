@@ -1,0 +1,32 @@
+{
+  "profile": "smoke",
+  "target": "local",
+  "finished_utc": "2026-12-26T11:15:53.050Z",
+  "timeout_s": 4,
+  "pause_ms": 500,
+  "routes": [
+    "/api/vehicles",
+    "/api/statistics/summary"
+  ],
+  "phases": [
+    {
+      "phase": "smoke",
+      "vus": 1,
+      "seconds": 5,
+      "requests": 16,
+      "failures": 0,
+      "http_5xx": 0,
+      "http_4xx": 0,
+      "timeouts": 0,
+      "invalid_body": 0,
+      "window_complete": true,
+      "rps": 3.2,
+      "p95_ms": 152.565,
+      "p99_ms": 155.52,
+      "failure_pct": 0,
+      "http_5xx_pct": 0
+    }
+  ],
+  "aborted": false,
+  "thresholds_ok": true
+}

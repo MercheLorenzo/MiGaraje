@@ -4,13 +4,14 @@ from pathlib import Path
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
-from sqlalchemy import text
 
 from app.api.routes.notifications import router
 from app.clients.planning_client import tasks, users, vehicles
 from app.core.config import settings
+from app.core.telemetry import configure_telemetry
+from app.core.db_health import ensure_ready
 from app.core.internal_auth import require_internal_key
-from app.db.session import SessionLocal, engine
+from app.db.session import SessionLocal
 from app.services.notification_service import scan
 
 
@@ -49,7 +50,7 @@ async def periodic_scan():
             # Errores temporales en servicios externos no deben tumbar el proceso.
             import logging
 
-            logging.getLogger(__name__).exception("Fallo en el escaneo periódico")
+            logging.getLogger("app.worker").exception("Fallo en el escaneo periódico")
 
 
 @asynccontextmanager
@@ -68,13 +69,22 @@ app.middleware("http")(require_internal_key)
 app.include_router(router)
 
 
-@app.get("/health/live")
-def live():
-    return {"status": "ok", "service": "notifications-service"}
+SERVICE = "notifications-service"
+configure_telemetry(app, SERVICE)
 
 
-@app.get("/health/ready")
-def ready():
-    with engine.connect() as c:
-        c.execute(text("SELECT 1"))
+@app.get("/health/live", tags=["Health"], summary="Comprobar el proceso")
+async def live():
+    return {"status": "ok", "service": SERVICE}
+
+
+@app.get("/health/ready", tags=["Health"], summary="Comprobar dependencias")
+async def ready():
+    await ensure_ready(SERVICE)
     return {"status": "ok", "database": "ok"}
+
+
+@app.get("/health", tags=["Health"], summary="Comprobar disponibilidad")
+async def health():
+    await ensure_ready(SERVICE)
+    return {"status": "ok"}
