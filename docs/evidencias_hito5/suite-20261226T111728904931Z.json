@@ -1,0 +1,83 @@
+{
+  "profile": "suite",
+  "target": "local",
+  "finished_utc": "2026-12-26T11:17:28.747Z",
+  "timeout_s": 4,
+  "pause_ms": 500,
+  "routes": [
+    "/api/vehicles",
+    "/api/statistics/summary"
+  ],
+  "phases": [
+    {
+      "phase": "baseline",
+      "vus": 1,
+      "seconds": 15,
+      "requests": 50,
+      "failures": 0,
+      "http_5xx": 0,
+      "http_4xx": 0,
+      "timeouts": 0,
+      "invalid_body": 0,
+      "window_complete": true,
+      "rps": 3.333,
+      "p95_ms": 128.829,
+      "p99_ms": 138.644,
+      "failure_pct": 0,
+      "http_5xx_pct": 0
+    },
+    {
+      "phase": "load",
+      "vus": 3,
+      "seconds": 30,
+      "requests": 282,
+      "failures": 0,
+      "http_5xx": 0,
+      "http_4xx": 0,
+      "timeouts": 0,
+      "invalid_body": 0,
+      "window_complete": true,
+      "rps": 9.4,
+      "p95_ms": 161.302,
+      "p99_ms": 203.244,
+      "failure_pct": 0,
+      "http_5xx_pct": 0
+    },
+    {
+      "phase": "stress",
+      "vus": 6,
+      "seconds": 20,
+      "requests": 352,
+      "failures": 0,
+      "http_5xx": 0,
+      "http_4xx": 0,
+      "timeouts": 0,
+      "invalid_body": 0,
+      "window_complete": true,
+      "rps": 17.6,
+      "p95_ms": 214.411,
+      "p99_ms": 332.191,
+      "failure_pct": 0,
+      "http_5xx_pct": 0
+    },
+    {
+      "phase": "recovery",
+      "vus": 1,
+      "seconds": 15,
+      "requests": 48,
+      "failures": 0,
+      "http_5xx": 0,
+      "http_4xx": 0,
+      "timeouts": 0,
+      "invalid_body": 0,
+      "window_complete": true,
+      "rps": 3.2,
+      "p95_ms": 150.259,
+      "p99_ms": 184.747,
+      "failure_pct": 0,
+      "http_5xx_pct": 0
+    }
+  ],
+  "aborted": false,
+  "thresholds_ok": true
+}
