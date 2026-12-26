@@ -1,8 +1,8 @@
-# MiGaraje · Hito 5 · Salud, logs JSON y pruebas de carga con k6
+# MiGaraje - Hito 5 - Salud, logs JSON y pruebas de carga con k6
 
 En la prueba local del **26 de diciembre de 2026**, MiGaraje atendió **748 lecturas autenticadas sin fallos ni respuestas 5xx**. Al pasar de uno a seis usuarios virtuales, el rendimiento subió de 3,33 a 17,60 peticiones por segundo y el p95 de latencia pasó de 129 a 214 ms.
 
-[Commit evaluado `add1657`](https://github.com/MercheLorenzo/MiGaraje/commit/add1657ec1149eec892807bab4b5d9575bc97be7) · [GitHub Actions #102](https://github.com/MercheLorenzo/MiGaraje/actions/runs/51940196499) · [Configuración de CI](../.github/workflows/ci.yml)
+[Commit evaluado `add1657`](https://github.com/MercheLorenzo/MiGaraje/commit/add1657ec1149eec892807bab4b5d9575bc97be7) - [GitHub Actions #102](https://github.com/MercheLorenzo/MiGaraje/actions/runs/51940196499) - [Configuración de CI](../.github/workflows/ci.yml)
 
 ## Preparación local
 
@@ -16,7 +16,7 @@ docker compose ps -a
 
 Deben aparecer ocho contenedores `healthy` entre PostgreSQL, Nginx y las seis API. La inicialización de bases de datos y las cinco migraciones terminan con `Exited (0)`.
 
-## 1. Salud de los seis microservicios · [#41](https://github.com/MercheLorenzo/MiGaraje/issues/41)
+## 1. Salud de los seis microservicios - [#41](https://github.com/MercheLorenzo/MiGaraje/issues/41)
 
 La **sonda de vida** indica si el proceso responde. La **sonda de disponibilidad** comprueba además si puede acceder a sus dependencias. Así, una caída de PostgreSQL se distingue de una caída de la propia API.
 
@@ -38,7 +38,7 @@ curl.exe -i http://127.0.0.1:8081/health/ready
 
 La [guía de salud](health-checks.md) incluye las consultas internas de Statistics y Notifications. Las [pruebas de dependencia y recuperación](../tests/observability/test_health.py) simulan demora y fallo sin detener la base de datos local.
 
-## 2. Seguimiento de una petición · [#42](https://github.com/MercheLorenzo/MiGaraje/issues/42)
+## 2. Seguimiento de una petición - [#42](https://github.com/MercheLorenzo/MiGaraje/issues/42)
 
 Las seis API escriben un objeto JSON por línea en `stdout`. El [middleware](../services/gateway-service/app/core/telemetry.py) acepta un único UUID v4 en `X-Request-ID`, genera otro si hace falta y lo devuelve al cliente. El [cliente HTTP del Gateway](../services/gateway-service/app/clients/services_client.py) propaga el identificador a la API de destino.
 
@@ -70,7 +70,7 @@ En la ejecución local, las dos líneas corresponden a **una misma petición**. 
 
 Para observar un rechazo, ejecuta `curl.exe -i http://127.0.0.1:8081/api/vehicles` sin credenciales. El Gateway debe responder **401**. La [guía de logs](logs-json.md) muestra los eventos completos. CI comprueba [el formato y la exclusión de datos sensibles](../tests/observability/test_json.py) y [la propagación del identificador](../services/gateway-service/tests/test_trace.py).
 
-## 3. Carga concurrente con Grafana k6 · [#43](https://github.com/MercheLorenzo/MiGaraje/issues/43)
+## 3. Carga concurrente con Grafana k6 - [#43](https://github.com/MercheLorenzo/MiGaraje/issues/43)
 
 Utiliza una cuenta sintética de rol `user` con al menos un vehículo. El [lanzador local](../tests/load/local.py) pide las credenciales de forma interactiva y utiliza la imagen `grafana/k6:2.4.0`. Ejecuta primero una comprobación breve (*smoke*) y, si pasa, las cuatro fases de la suite.
 
