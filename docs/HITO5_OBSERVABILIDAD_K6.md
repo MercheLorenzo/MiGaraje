@@ -83,6 +83,8 @@ El [script de k6](../tests/load/migaraje.js) inicia sesión una vez por perfil y
 
 ### Resultados locales del 26/12/2026
 
+**Evidencias de esta ejecución:** [Captura de k6 y del Request ID compartido](evidencias_hito5/local/testHito5.webp) - [Smoke de 16 lecturas](evidencias_hito5/local/smoke-20261226T111553169897Z.json) - [Suite de 732 lecturas](evidencias_hito5/local/suite-20261226T111728904931Z.json)
+
 | Fase | VU | Duración | Lecturas | RPS | p95 (ms) | p99 (ms) | Fallos | HTTP 5xx |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Smoke | 1 | 5 s | 16 | 3,200 | 152,565 | 155,520 | 0 % | 0 % |
