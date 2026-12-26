@@ -2,13 +2,14 @@ import httpx
 from fastapi import HTTPException
 
 from app.core.config import settings
+from app.core.telemetry import trace_headers
 
 
 def fetch(path: str, base: str):
     try:
         response = httpx.get(
             base.rstrip("/") + path,
-            headers={"X-Internal-Key": settings.internal_api_key},
+            headers={"X-Internal-Key": settings.internal_api_key, **trace_headers()},
             timeout=12,
         )
         response.raise_for_status()
