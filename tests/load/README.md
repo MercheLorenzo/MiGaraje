@@ -1,6 +1,6 @@
-# MiGaraje · Pruebas de carga con k6
+# MiGaraje - Pruebas de carga con k6
 
-[Issue #43](https://github.com/MercheLorenzo/MiGaraje/issues/43) · Hito 5. Versión probada de Grafana k6 **2.4.0**. El script [migaraje.js](migaraje.js) mide la API con lecturas autenticadas y no crea ni modifica datos. El lanzador [local.py](local.py) necesita Python 3.11 o superior y la biblioteca estándar.
+[Issue #43](https://github.com/MercheLorenzo/MiGaraje/issues/43) - Hito 5. Versión probada de Grafana k6 **2.4.0**. El script [migaraje.js](migaraje.js) mide la API con lecturas autenticadas y no crea ni modifica datos. El lanzador [local.py](local.py) necesita Python 3.11 o superior y la biblioteca estándar.
 
 ## Preparar el escenario local
 
