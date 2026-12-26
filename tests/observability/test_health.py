@@ -27,7 +27,7 @@ def test_dependency_timeout_and_recovery(route, monkeypatch):
             raise OSError(marker)
         return httpx.Response(200, json={"status": "ok"})
 
-    monkeypatch.setattr(probes, "BUDGET", 0.1)
+    normal_budget = probes.BUDGET
     if SERVICE == "statistics-service":
         monkeypatch.setattr(httpx.AsyncClient, "get", dependency)
     else:
@@ -35,6 +35,11 @@ def test_dependency_timeout_and_recovery(route, monkeypatch):
     with TestClient(app) as client:
         for mode, code in [("up", 200), ("slow", 503), ("broken", 503), ("up", 200)]:
             state["mode"] = mode
+            # El cliente HTTP puede tardar más de 100 ms en arrancar en CI.
+            # Solo acortamos el límite al simular una dependencia lenta.
+            monkeypatch.setattr(
+                probes, "BUDGET", 0.1 if mode == "slow" else normal_budget
+            )
             result = client.get(route)
             assert result.status_code == code
             assert marker not in result.text
