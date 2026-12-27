@@ -1,7 +1,7 @@
 flowchart TD
   C["Navegador o k6 externo"] -->|HTTPS 443| T["Nginx en EC2"]
-  T -->|"127.0.0.1:8081"| F["Frontend activo · blue o green"]
-  F -->|"/api y salud"| G["Gateway · FastAPI"]
+  T -->|"127.0.0.1:8081"| F["Frontend activo - blue o green"]
+  F -->|"/api y salud"| G["Gateway - FastAPI"]
   G --> V["Vehículos"]
   G --> M["Mantenimiento"]
   G --> P["Planificación"]
@@ -9,7 +9,7 @@ flowchart TD
   G --> S["Estadísticas"]
   S --> V
   S --> M
-  G --> D[("PostgreSQL 17 · cinco bases")]
+  G --> D[("PostgreSQL 17 - cinco bases")]
   V --> D
   M --> D
   P --> D
