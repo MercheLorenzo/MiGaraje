@@ -1,8 +1,8 @@
 # Del despliegue a la retirada del laboratorio
 
-**27 de diciembre de 2026 · Ensayo `bd899b29` · Estocolmo**
+**27 de diciembre de 2026 - Ensayo `bd899b29` - Estocolmo**
 
-[Informe de rendimiento](README.md) · [Guía de operación](../../../HITO5_AWS.md) · [Índice de evidencias](../../README.md)
+[Informe de rendimiento](README.md) - [Guía de operación](../../../HITO5_AWS.md) - [Índice de evidencias](../../README.md)
 
 La aplicación se abrió por HTTPS desde un PC y un móvil fuera de AWS. La misma versión atendió las 952 lecturas de k6 y superó la comprobación de salud posterior. Al cerrar el laboratorio se destruyeron 31 recursos. **La dirección de estas pruebas ya no pertenece al despliegue.** No debe utilizarse para acceder ni para repetir el ensayo.
 
@@ -10,11 +10,11 @@ La aplicación se abrió por HTTPS desde un PC y un móvil fuera de AWS. La mism
 
 | Dato | Registro |
 |---|---|
-| Código | [e04d410c0a05562efceb7c740c23772ed49c0b75](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75) · color `blue` · [PR #49](https://github.com/MercheLorenzo/MiGaraje/pull/49) |
-| Dirección histórica | `https://13.60.200.57` · asignación automática, liberada al retirar la instancia |
+| Código | [e04d410c0a05562efceb7c740c23772ed49c0b75](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75) - color `blue` - [PR #49](https://github.com/MercheLorenzo/MiGaraje/pull/49) |
+| Dirección histórica | `https://13.60.200.57` - asignación automática, liberada al retirar la instancia |
 | Infraestructura | Una EC2 `m7i-flex.large` en `eu-north-1a`, dos volúmenes EBS cifrados y administración con Session Manager |
-| Validaciones | [Terraform](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828824) · [CI de main](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790) · [CD, intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52138213065/attempts/1) |
-| Comprobación externa | [Contexto](contexto.json) a las 17:26:08 UTC · ensayo de 17:26:36 a 17:29:34 UTC |
+| Validaciones | [Terraform](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828824) - [CI de main](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790) - [CD, intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52138213065/attempts/1) |
+| Comprobación externa | [Contexto](contexto.json) a las 17:26:08 UTC - ensayo de 17:26:36 a 17:29:34 UTC |
 
 ## 1. Aprovisionamiento y entrega
 
