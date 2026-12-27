@@ -2,7 +2,7 @@
   <img src="MiGaraje.png" alt="Logo de MiGaraje" width="160">
 </p>
 
-# MiGaraje · Mantenimiento de vehículos
+# MiGaraje - Mantenimiento de vehículos
 
 [![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
 [![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
@@ -18,21 +18,21 @@
 ![Grafana k6](https://img.shields.io/badge/Grafana_k6-2.4.0-7D64FF?logo=k6&logoColor=white)
 
 <!-- disponibilidad-inicio -->
-> **Demo en AWS · Laboratorio retirado.** La demostración está prevista para el **12 de enero de 2027, de 14:00 a 20:00 (hora peninsular española)**. Aquí se publicará la dirección HTTPS cuando la nueva instancia supere las comprobaciones. La IPv4 del ensayo se liberó y puede pertenecer a otra persona.
+> **Demo en AWS - Laboratorio retirado.** La demostración está prevista para el **12 de enero de 2027, de 14:00 a 20:00 (hora peninsular española)**. Aquí se publicará la dirección HTTPS cuando la nueva instancia supere las comprobaciones. La IPv4 del ensayo se liberó y puede pertenecer a otra persona.
 <!-- disponibilidad-fin -->
 
-**[Probar en local](#ejecución-local) · [Ver la aplicación desde el móvil](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md#2-qué-pudo-hacer-un-usuario-desde-otra-red) · [Consultar el estado de la demo](https://github.com/MercheLorenzo/MiGaraje/issues/44)**
+**[Probar en local](#ejecución-local) - [Ver la aplicación desde el móvil](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md#2-qué-pudo-hacer-un-usuario-desde-otra-red) - [Consultar el estado de la demo](https://github.com/MercheLorenzo/MiGaraje/issues/44)**
 
 MiGaraje permite consultar el historial de un vehículo, registrar una reparación, planificar la próxima revisión por fecha o kilometraje y comparar gastos. Para probarlo, selecciona **Crear cuenta** y utiliza datos ficticios y una contraseña exclusiva. Añade un vehículo y registra un cambio de aceite con un coste total de 90 € (60 € en piezas y 30 € en mano de obra). Comprueba en Resumen el gasto de 90 € y en Historial el detalle de la intervención.
 
-[Manual de uso](docs/README.md) · [Evidencias](docs/evidencias_hito5/README.md) · [Publicación de la versión final](docs/HITO5_RELEASE.md) · [Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito5.md)
+[Manual de uso](docs/README.md) - [Evidencias](docs/evidencias_hito5/README.md) - [Publicación de la versión final](docs/HITO5_RELEASE.md) - [Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito5.md)
 
-**Mercedes Lorenzo Aragón** · Máster Universitario en Ingeniería Informática · Universidad de Granada<br>
-Cloud Computing, Fundamentos e Infraestructuras · Curso 2026–2027
+**Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática - Universidad de Granada<br>
+Cloud Computing: Fundamentos e Infraestructuras - Curso 2026-2027
 
 [Arquitectura](#arquitectura) · [Ejecución local](#ejecución-local) · [Salud y registros](#salud-y-registros) · [Carga en AWS](#carga-en-aws) · [Despliegue](#despliegue) · [Entregas anteriores](#entregas-anteriores)
 
-## Hito 5 · Observabilidad, carga y entrega
+## Hito 5 - Observabilidad, carga y entrega
 
 El 27 de diciembre de 2026, un cliente en Granada realizó **952 lecturas autenticadas sin fallos** contra el despliegue de Estocolmo. Las dos rutas devolvieron datos de la misma cuenta. Los registros del Gateway permiten contrastar las 952 lecturas con k6 y seguir una petición hasta Vehículos. Tras la fase de estrés, el sistema volvió al rendimiento de referencia con un usuario.
 
@@ -43,8 +43,8 @@ El navegador utiliza una sola dirección para el frontend y la API. Nginx termin
 ```mermaid
 flowchart TD
   C["Navegador o k6 externo"] -->|HTTPS 443| T["Nginx en EC2"]
-  T -->|"127.0.0.1:8081"| F["Frontend activo · blue o green"]
-  F -->|"/api y salud"| G["Gateway · FastAPI"]
+  T -->|"127.0.0.1:8081"| F["Frontend activo - blue o green"]
+  F -->|"/api y salud"| G["Gateway - FastAPI"]
   G --> V["Vehículos"]
   G --> M["Mantenimiento"]
   G --> P["Planificación"]
@@ -52,7 +52,7 @@ flowchart TD
   G --> S["Estadísticas"]
   S --> V
   S --> M
-  G --> D[("PostgreSQL 17 · cinco bases")]
+  G --> D[("PostgreSQL 17 - cinco bases")]
   V --> D
   M --> D
   P --> D
@@ -130,7 +130,7 @@ docker compose logs --since 5m --no-log-prefix --no-color gateway-service vehicl
     Select-Object -Last 6 service,route,status,duration_ms,request_id
 ```
 
-[Salud y pruebas locales](docs/HITO5_OBSERVABILIDAD_K6.md) · [Contratos de observabilidad](tests/observability/) · [Pruebas por servicio](docs/testing.md)
+[Salud y pruebas locales](docs/HITO5_OBSERVABILIDAD_K6.md) - [Contratos de observabilidad](tests/observability/) - [Pruebas por servicio](docs/testing.md)
 
 ### Pruebas y parada local
 
@@ -172,7 +172,7 @@ Durante la recuperación se alcanzaron de nuevo 2,533 RPS. El p95 quedó un 4,8 
 
 La conmutación blue-green cambia la versión activa sobre una EC2 de capacidad fija. No se configuró escalado automático. El [informe completo](docs/evidencias_hito5/aws/bd899b29/README.md) enlaza tiempos UTC, consumo de memoria, salud, eventos JSON, errores por categoría y muestras por fase.
 
-La [guía de k6](tests/load/README.md) cubre el uso local. Para medir el despliegue externo, completa primero los pasos 0–9 de la [guía de AWS](docs/HITO5_AWS.md). Usa un PC externo con Docker, el perfil de operación del laboratorio y la revisión desplegada de `main`. Comprueba saldo, URL y permisos. Reutiliza la cuenta sintética del paso 9.
+La [guía de k6](tests/load/README.md) cubre el uso local. Para medir el despliegue externo, completa primero los pasos 0-9 de la [guía de AWS](docs/HITO5_AWS.md). Usa un PC externo con Docker, el perfil de operación del laboratorio y la revisión desplegada de `main`. Comprueba saldo, URL y permisos. Reutiliza la cuenta sintética del paso 9.
 
 ```powershell
 docker pull grafana/k6:2.4.0
@@ -198,7 +198,7 @@ El [registro del ensayo](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) enlaz
 4. **HTTPS.** Tras revisar y aceptar las condiciones de la autoridad certificadora, la persona operadora activa TLS con `python -X utf8 scripts/hito5.py enable --accept-le-tos`. Comprueba la cabecera `X-MiGaraje-Release`, los endpoints de salud y el acceso autenticado sin túnel. Vigila la renovación del certificado durante la evaluación.
 5. **Cierre.** Después de verificar la versión final y terminar la evaluación, desactiva CD, retira la publicación, conserva la evidencia, desmonta el volumen, revoca las claves temporales y revisa el plan de destrucción. La retirada borra la base de la demo. Se conserva el backend S3.
 
-[Guía completa de operación y retirada](docs/HITO5_AWS.md) · [Evidencia de la medición](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md)
+[Guía completa de operación y retirada](docs/HITO5_AWS.md) - [Evidencia de la medición](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md)
 
 ## Entregas anteriores
 
