@@ -1,8 +1,8 @@
 # Evidencias del Hito 5
 
-[Volver a la portada](../../README.md) · [Observabilidad y k6](../HITO5_OBSERVABILIDAD_K6.md) · [Operación en AWS](../HITO5_AWS.md)
+[Volver a la portada](../../README.md) - [Observabilidad y k6](../HITO5_OBSERVABILIDAD_K6.md) - [Operación en AWS](../HITO5_AWS.md)
 
-## 27 de diciembre de 2026 · Prueba pública en AWS
+## 27 de diciembre de 2026 - Prueba pública en AWS
 
 | Pregunta | Dónde comprobarla |
 |---|---|
@@ -14,7 +14,7 @@
 
 El ensayo `bd899b29` reúne los ocho JSON públicos, el informe, la gráfica y la evidencia del despliegue. Las imágenes se seleccionaron por lo que acreditan y se recortaron para omitir identificadores de infraestructura y datos de acceso. En los JSON se normalizaron los saltos de línea a LF. Los valores se contrastaron con el informe regenerado desde la copia de trabajo. Los ficheros de `.h5-local` quedan fuera de Git.
 
-## 26 de diciembre de 2026 · Prueba local
+## 26 de diciembre de 2026 - Prueba local
 
 El [registro de la terminal](testHito5.png) acompaña los resúmenes originales de [smoke](smoke-20261226T111553169897Z.json) y [suite](suite-20261226T111728904931Z.json). Las cinco fases sumaron 748 lecturas sin fallos. La captura muestra también el mismo `request_id` en el Gateway y en Vehículos.
 
