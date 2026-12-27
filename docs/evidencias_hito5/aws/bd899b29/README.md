@@ -1,21 +1,21 @@
-# MiGaraje en AWS · Rendimiento y recuperación
+# MiGaraje en AWS - Rendimiento y recuperación
 
 El 27 de diciembre de 2026, MiGaraje completó **952 lecturas autenticadas sin fallos** en cinco fases. Con seis usuarios virtuales procesó 14,467 lecturas por segundo. El p99 llegó a 482,165 ms, más del doble del valor observado con tres usuarios. Al volver a un solo usuario, el rendimiento y el p95 cumplieron el criterio de recuperación.
 
 ![Lecturas por segundo y latencias p95 y p99 de las cinco fases del ensayo](rendimiento.png)
 
-[Despliegue y retirada](DESPLIEGUE.md) · [Salida de k6 y código de retorno](capturas/aws27_resultadosK6.png) · [Índice de evidencias](../../README.md)
+[Despliegue y retirada](DESPLIEGUE.md) - [Salida de k6 y código de retorno](capturas/aws27_resultadosK6.png) - [Índice de evidencias](../../README.md)
 
 ## Condiciones del ensayo
 
 | Dato | Valor |
 |---|---|
-| Ensayo | `bd899b29` · [Contexto y comprobaciones HTTPS](contexto.json) |
+| Ensayo | `bd899b29` - [Contexto y comprobaciones HTTPS](contexto.json) |
 | Fecha y hora | 27/12/2026, 17:26:36–17:29:34 UTC. Esta franja corresponde a la medición. |
-| Versión medida | [e04d410c0a05562efceb7c740c23772ed49c0b75](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75) · entorno `blue` |
-| GitHub Actions | [CI 52137828790](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790) · [CD 52138213065, intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52138213065/attempts/1) |
+| Versión medida | [e04d410c0a05562efceb7c740c23772ed49c0b75](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75) - entorno `blue` |
+| GitHub Actions | [CI 52137828790](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790) - [CD 52138213065, intento 1](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52138213065/attempts/1) |
 | Servidor | Una EC2 `m7i-flex.large` en `eu-north-1a`, con ocho contenedores |
-| Cliente | PC externo en Granada, España · Docker · `grafana/k6:2.4.0` |
+| Cliente | PC externo en Granada, España - Docker - `grafana/k6:2.4.0` |
 | Acceso | HTTPS a la IPv4 pública de la instancia. La dirección que figura en el contexto es histórica y puede reasignarse. |
 | Datos | Una cuenta de prueba compartida por los usuarios virtuales, un Toyota Corolla de 2022 con 45.000 km y un cambio de aceite de 90 € |
 | Operaciones | GET `/api/vehicles` y GET `/api/statistics/summary`. Pausa de 500 ms tras cada iteración y 4 s de espera máxima por petición. |
