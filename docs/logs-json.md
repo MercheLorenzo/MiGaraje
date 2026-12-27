@@ -1,6 +1,6 @@
 # Logs JSON y seguimiento de peticiones
 
-Hito 5 · [Issue #42](https://github.com/MercheLorenzo/MiGaraje/issues/42). Los seis procesos FastAPI emiten un objeto JSON en cada línea de salida estándar. El alcance es la aplicación y su servidor Uvicorn. PostgreSQL, Nginx y las migraciones tienen registros propios.
+Hito 5 - [Issue #42](https://github.com/MercheLorenzo/MiGaraje/issues/42). Los seis procesos FastAPI emiten un objeto JSON en cada línea de salida estándar. El alcance es la aplicación y su servidor Uvicorn. PostgreSQL, Nginx y las migraciones tienen registros propios.
 
 ## Qué se puede leer
 
