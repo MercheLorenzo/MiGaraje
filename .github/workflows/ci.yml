@@ -221,6 +221,7 @@ jobs:
           terraform -chdir=infra/terraform/cd validate
           python3 scripts/test_hito3_structure.py
           python3 scripts/test_hito4.py --compose --terraform
+          python3 scripts/test_hito5.py
 
   publish-images:
     name: Publish Docker image - ${{ matrix.image.name }}

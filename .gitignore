@@ -81,3 +81,8 @@ docker-compose.override.yml
 backups/
 *.dump
 *.sql.gz
+
+# Hito 5. Resultados previos a su revisión.
+.h5-local/
+h5-smoke-*.json
+h5-suite-*.json

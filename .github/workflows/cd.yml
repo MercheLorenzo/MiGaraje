@@ -73,6 +73,7 @@ jobs:
         id: plan
         env:
           TF_VAR_bucket: ${{ secrets.TF_BUCKET }}
+          TF_VAR_h5_public: ${{ vars.H5_PUBLIC == 'true' && 'true' || 'false' }}
           TF_VAR_ami: ${{ vars.H4_AMI }}
           TF_VAR_github_ids: ${{ github.repository_owner_id }}-${{ github.repository_id }}
         run: python3 deploy/pipeline.py audit
