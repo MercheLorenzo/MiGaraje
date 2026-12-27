@@ -1,6 +1,6 @@
 # Comprobaciones de salud (*health checks*) - MiGaraje
 
-> **Hito 5 · [Issue #41](https://github.com/MercheLorenzo/MiGaraje/issues/41).** Las pruebas siguientes se ejecutan en local. Las referencias al Hito 3 al final de la guía son históricas.
+> **Hito 5 - [Issue #41](https://github.com/MercheLorenzo/MiGaraje/issues/41).** Las pruebas siguientes se ejecutan en local. Las referencias al Hito 3 al final de la guía son históricas.
 
 ## 1. Qué comprueba cada ruta
 
