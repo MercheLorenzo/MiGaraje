@@ -21,6 +21,8 @@
 > **Demo en AWS - Laboratorio retirado.** La demostración está prevista para el **12 de enero de 2027, de 14:00 a 20:00 (hora peninsular española)**. Aquí se publicará la dirección HTTPS cuando la nueva instancia supere las comprobaciones. La IPv4 del ensayo se liberó y puede pertenecer a otra persona.
 <!-- disponibilidad-fin -->
 
+> **Versiones anteriores para evaluación:** [README del Hito 1](hito1readme.md), [README del Hito 2](readme_hito2.md), [README del Hito 3](hito3readme.md) y [README del Hito 4](readme_hito4.md). Esta portada describe el **Hito 5**. Se conservan las entregas previas para facilitar su revisión por la profesora.
+
 **[Probar en local](#ejecución-local) - [Ver la aplicación desde el móvil](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md#2-qué-pudo-hacer-un-usuario-desde-otra-red) - [Consultar el estado de la demo](https://github.com/MercheLorenzo/MiGaraje/issues/44)**
 
 MiGaraje permite consultar el historial de un vehículo, registrar una reparación, planificar la próxima revisión por fecha o kilometraje y comparar gastos. Para probarlo, selecciona **Crear cuenta** y utiliza datos ficticios y una contraseña exclusiva. Añade un vehículo y registra un cambio de aceite con un coste total de 90 € (60 € en piezas y 30 € en mano de obra). Comprueba en Resumen el gasto de 90 € y en Historial el detalle de la intervención.
@@ -30,7 +32,7 @@ MiGaraje permite consultar el historial de un vehículo, registrar una reparaci�
 **Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática - Universidad de Granada<br>
 Cloud Computing: Fundamentos e Infraestructuras - Curso 2026-2027
 
-[Arquitectura](#arquitectura) · [Ejecución local](#ejecución-local) · [Salud y registros](#salud-y-registros) · [Carga en AWS](#carga-en-aws) · [Despliegue](#despliegue) · [Entregas anteriores](#entregas-anteriores)
+[Arquitectura](#arquitectura) - [Ejecución local](#ejecución-local) - [Salud y registros](#salud-y-registros) - [Carga en AWS](#carga-en-aws) - [Despliegue](#despliegue) - [Entregas anteriores](#entregas-anteriores)
 
 ## Hito 5 - Observabilidad, carga y entrega
 
