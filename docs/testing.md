@@ -1,6 +1,6 @@
 # Pruebas automatizadas - MiGaraje
 
-MiGaraje incorpora pruebas automatizadas para verificar el funcionamiento de los **seis microservicios backend**, la interfaz web y la integración de la aplicación con PostgreSQL. El proyecto combina **pytest** y **FastAPI TestClient** (pruebas independientes), pruebas HTTP reales con Docker Compose, comprobaciones del frontend con Node.js y validaciones de la infraestructura y los contratos de despliegue de los hitos 3 y 4.
+MiGaraje incorpora pruebas automatizadas para verificar el funcionamiento de los **seis microservicios backend**, la interfaz web y la integración de la aplicación con PostgreSQL. El proyecto combina **pytest** y **FastAPI TestClient** (pruebas independientes), pruebas HTTP reales con Docker Compose, comprobaciones del frontend con Node.js y validaciones de la infraestructura y los contratos de despliegue de los hitos 3, 4 y 5.
 
 La integración continua se ejecuta mediante [GitHub Actions](../.github/workflows/ci.yml). Su configuración y el proceso de publicación de imágenes se describen con más detalle en [Integración continua](ci.md).
 
@@ -13,11 +13,11 @@ Cada microservicio contiene sus propias pruebas en `services/<nombre>/tests/`:
 | `vehicles-service` | `test_vehicles.py`, `test_migrations.py` |
 | `maintenance-service` | `test_maintenance.py`, `test_migrations.py`, `test_vechicles_client.py` |
 | `maintenance-planning-service` | `test_planning.py`, `test_migrations.py`, `test_task_mileage.py`, `test_vehicles_client.py` |
-| `gateway-service` | `test_admin.py`, `test_gateway.py`, `test_legacy_claim.py`, `test_openapi.py`, `test_public_crud.py` |
+| `gateway-service` | `test_admin.py`, `test_gateway.py`, `test_legacy_claim.py`, `test_openapi.py`, `test_public_crud.py`, `test_trace.py` |
 | `statistics-service` | `test_statistics.py` |
 | `notifications-service` | `test_notifications.py` |
 
-**Total: 16 archivos `test_*.py`**, sin contar los archivos auxiliares `__init__.py`.
+A los 17 archivos específicos de los servicios se suman los contratos comunes de [salud](../tests/observability/test_health.py) y [registros JSON](../tests/observability/test_json.py). Se ejecutan dentro de cada servicio para comprobar su implementación real.
 
 Las pruebas comprueban, entre otros aspectos:
 
@@ -63,7 +63,7 @@ Ejemplo en PowerShell para Vehicles Service, desde la raíz del repositorio:
 cd services/vehicles-service
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -v
+.\.venv\Scripts\python.exe -m pytest -v tests ../../tests/observability
 ```
 
 Para probar otro servicio, repite el procedimiento dentro de su carpeta. Utilizar entornos virtuales independientes evita mezclar dependencias entre microservicios. La carpeta `.venv/` está excluida de Git.
@@ -75,7 +75,7 @@ GitHub Actions instala automáticamente las dependencias correspondientes a cada
 En cada carpeta `services/<nombre>/`, con sus dependencias instaladas, se ejecuta:
 
 ```powershell
-python -m pytest -v
+python -m pytest -v tests ../../tests/observability
 ```
 
 Para ejecutar los seis microservicios desde la raíz en PowerShell, **si ya tienes instalado y accesible `pytest` y las dependencias de cada servicio en tu entorno Python**, puedes utilizar:
@@ -94,7 +94,7 @@ foreach ($service in $services) {
     Write-Host "`n===== Tests de $service =====" -ForegroundColor Cyan
     Push-Location "services\$service"
     try {
-        python -m pytest -v
+        python -m pytest -v tests ../../tests/observability
         if ($LASTEXITCODE -ne 0) {
             throw "Fallaron los tests de $service"
         }
@@ -105,7 +105,7 @@ foreach ($service in $services) {
 }
 ```
 
-Si utilizas un `.venv` independiente por servicio, sustituye la orden `python -m pytest -v` del bucle por `& ".\.venv\Scripts\python.exe" -m pytest -v`.
+Si utilizas un `.venv` independiente por servicio, sustituye la orden `python -m pytest -v tests ../../tests/observability` del bucle por `& ".\.venv\Scripts\python.exe" -m pytest -v tests ../../tests/observability`.
 
 ## 5. Integración continua (GitHub Actions)
 
@@ -119,12 +119,12 @@ El workflow se organiza en siete trabajos.
 
 | Job | Validación |
 |---|---|
-| `test` | Matriz de los seis microservicios: instalación de dependencias, `ruff check .`, `ruff format --check .` y `pytest -v` |
+| `test` | Matriz de los seis microservicios: instalación de dependencias, `ruff check .`, `ruff format --check .` y `pytest -v tests ../../tests/observability` |
 | `lint-dockerfiles` | Hadolint sobre los siete Dockerfiles, con umbral de fallo `warning` |
 | `build-images` | Construcción del target `production` de las siete imágenes Docker |
 | `frontend-checks` | Sintaxis de `frontend/js/app.js` y `frontend/js/theme.js`, regresión del estado de tareas y comprobación de recursos estáticos |
 | `integration-tests` | PostgreSQL, migraciones y entorno completo con tres scripts HTTP de integración |
-| `h4-checks` | Formato, inicialización sin backend, validación de Terraform y pruebas de H3 y H4 |
+| `h4-checks` | Formato, inicialización sin backend, validación de Terraform y pruebas de H3, H4 y H5 |
 | `publish-images` | Publicación de las siete imágenes en GHCR **solo en `main`**, una vez completadas las comprobaciones previas |
 
 Las comprobaciones de **Ruff son obligatorias**: no utilizan `continue-on-error`. Si falla un test, lint, formato, Dockerfile o integración, el job correspondiente falla y no se cumplen las condiciones para publicar nuevas imágenes.
@@ -173,6 +173,16 @@ python -X utf8 scripts/test_hito4.py --compose --terraform
 ```
 
 Las 24 pruebas comprueban la configuración de los dos proyectos Compose, la correspondencia de imágenes y digests, los controles de seguridad y las rutas de fallo y recuperación. Se valida la configuración de Compose sin iniciar contenedores. El escenario temporal de Terraform obtiene los códigos de salida `0`, `2` y `1`. La [prueba complementaria de eventos](evidencias_hito4/exclusiones/README.md) evalúa la expresión de `trust` con once contextos locales. La [demostración en AWS](evidencias_hito4/README.md) recoge por separado los resultados del entorno real.
+
+### Comprobaciones del Hito 5
+
+```powershell
+python -X utf8 scripts/test_hito5.py
+```
+
+Los diez contratos del [script de H5](../scripts/test_hito5.py) cubren la exposición HTTPS, los valores de autenticación y versión, los límites del documento SSM, la protección de datos de ejemplo, la correlación, el muestreo, la interpretación de sobrecarga y los informes incompletos. No crean infraestructura.
+
+Con una instalación local activa y datos sintéticos, `python -X utf8 tests/load/local.py --docker --suite` ejecuta los dos perfiles. Para la prueba pública se utiliza [el procedimiento AWS](HITO5_AWS.md), que añade el control del despliegue y la captura de muestras. Los [resultados observados](evidencias_hito5/README.md) se registran por separado de las pruebas automáticas de CI.
 
 ## 8. Interpretación de resultados y precauciones
 

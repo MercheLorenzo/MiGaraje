@@ -1,17 +1,50 @@
-# MiGaraje · Hito 5 en AWS
+# MiGaraje en AWS · Operación del Hito 5
 
-Guía de la autora para [#44, acceso público y operación](https://github.com/MercheLorenzo/MiGaraje/issues/44) y [#45, carga y resiliencia](https://github.com/MercheLorenzo/MiGaraje/issues/45). Parte de la infraestructura retirada del [Hito 4](HITO4_GUIA.md) y de las [pruebas locales](HITO5_OBSERVABILIDAD_K6.md). Los comandos de PowerShell 5.1 se ejecutan **uno a uno desde la raíz**. Los bloques Bash son para la EC2 por Session Manager.
+[Inicio](../README.md) · [Prueba del 27 de diciembre](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) · [Resultados de k6](evidencias_hito5/aws/bd899b29/README.md) · [Publicación de v1.0.0](HITO5_RELEASE.md)
 
-> **Decide cuándo debe estar disponible la web antes de crear la EC2.** El requisito de #44 es mantener la URL pública durante toda la evaluación. Si la profesora va a probarla en otra fecha, acuerda la franja, despliega para esa fecha o presupuesta todo el intervalo. Una captura acredita una prueba puntual. Tras la retirada desaparecen la URL y los datos. La defensa puede tener una segunda ventana con otra dirección.
+El laboratorio de diciembre se retiró después del ensayo. La ventana prevista para la demostración es el **12 de enero de 2027 por la tarde**. El arranque se prepara esa mañana. La recreación parte del estado remoto de H4 y de una base de datos de demostración nueva. La dirección que muestran las evidencias está liberada.
+
+**Cómo usar la guía.** Ejecuta los comandos de PowerShell 5.1 uno a uno desde la raíz en el equipo de operación. Los bloques Bash corresponden a la EC2 por Session Manager. Comprueba `$LASTEXITCODE` inmediatamente después de las órdenes externas. Detente ante cualquier error. El plan detallado distingue entre éxito sin cambios (0), error (1) y diferencias (2).
+
+| Objetivo | Secuencia |
+|---|---|
+| Revisar la entrega sin consumir recursos | [Resultado y límites](evidencias_hito5/aws/bd899b29/README.md) o [arranque local](../README.md#ejecución-local) |
+| Recrear el despliegue | Pasos 0–9. Solo el operador con acceso al laboratorio puede completarlos. |
+| Publicar la dirección para evaluación | Después del paso 9, seguir [la guía de versión](HITO5_RELEASE.md) y confirmar el SHA definitivo. |
+| Repetir la prueba de rendimiento | Pasos 10–12 sobre una versión estable. Cada ejecución tiene un identificador distinto. |
+| Retirar la infraestructura | Pasos 13–15 una vez finalizada la ventana. El paso 16 recoge incidencias. |
+
+## Qué se despliega y dónde se mide
+
+[Terraform](../infra/terraform/cd/) mantiene una sola EC2 y dos discos cifrados. El disco raíz contiene el sistema. El volumen de datos aloja Docker y PostgreSQL. [Los dos recursos de entrada y el documento SSM de H5](../infra/terraform/cd/hito5.tf) se crean al activar `h5_public`. El estado permanece en un bucket S3 ya existente. Los nombres `h4` mantienen la compatibilidad con los recursos y las políticas del [despliegue anterior](HITO4.md).
+
+```mermaid
+flowchart TD
+  A["GitHub Actions"] -->|"Publica siete imágenes"| R["GHCR"]
+  A -->|"Audita con Terraform"| S[("Estado S3")]
+  A -->|"Entrega por SSM"| C["Despliegue en EC2"]
+  R -->|"Por digest"| C
+  X["Navegador o k6 externo"] -->|"HTTPS 443"| N["Nginx · TLS"]
+  N -->|"Puerto local 8081"| P["Proxy de la versión activa"]
+  C -->|"Cambia el destino tras verificar salud"| P
+  P -->|"18081 o 28081"| F["Frontend y seis API en Docker"]
+  F --> D[("PostgreSQL compartido")]
+  O["Operador"] -->|"SSM"| M["Muestreador en EC2"]
+  M -.->|"Salud, recursos y logs"| F
+```
+
+- **Tráfico de usuario.** [Nginx del host](../deploy/hito5_host.py) sirve el desafío ACME en TCP 80 y acepta TLS 1.2 y 1.3 en 443. Descarta el valor externo de `X-Internal-Key`. Establece límites por IP de 10 peticiones por minuto para acceso y registro y 50 por segundo para el resto, con ráfagas de 12 y 80 respectivamente. Si se supera el límite devuelve 429. [Nginx del frontend](../frontend/) entrega la interfaz y reenvía `/api/` y las sondas al Gateway.
+- **Cambio de versión.** [CD](../.github/workflows/cd.yml) audita antes de desplegar y contrasta los digests de GHCR con los de CI. [El despliegue](../deploy/release.py) arranca la candidata en el color inactivo con un puerto de loopback, prueba su salud y cambia el proxy. Si la comprobación posterior falla, intenta volver al color previo cuando existe. Ambas versiones usan la misma base, por lo que las migraciones deben ser compatibles. La primera instalación carece de una versión previa para restaurar.
+- **Observación.** [El operador](../scripts/hito5.py) usa un documento SSM independiente del despliegue para preparar TLS y recoger medidas. El cliente k6 observa latencia y respuestas desde otra red. La EC2 recoge recursos del host y de los contenedores. El identificador de cada lectura relaciona las fases con los registros JSON. No se requiere abrir SSH ni publicar un panel de métricas.
 
 ## 0. Tiempo y coste
 
 | Momento | Tarea | Reserva orientativa |
 |---|---|---:|
-| Antes de AWS | Copiar los cambios, probar, subir la rama y esperar los checks de la PR | 30–60 min |
+| Antes de AWS | Revisar la versión, las herramientas y las pruebas | 30–60 min |
 | Sin EC2 | Cuenta, saldo, sesión, S3, permisos y plan | 10–20 min |
 | Con EC2 | Crear recursos, esperar a Ubuntu y activar las reglas | 10–20 min |
-| Con EC2 | Claves, merge, CI, CD y comprobación | 15–30 min |
+| Con EC2 | Claves, CI, CD y comprobación | 15–30 min |
 | Con EC2 | Certificado, demo y comprobación externa | 10–20 min |
 | Con EC2 | Medición, recogida, capturas y revisión | 15–25 min |
 | Fin de la evaluación | Retirada y comprobación del estado | 10–20 min |
@@ -23,21 +56,21 @@ Para la primera vez reserva **2–3 horas seguidas** con la preparación local y
 3. Anota en privado el límite que puedes gastar y la hora límite. Usa avisos de presupuesto si están disponibles y una alarma local con 30 min de margen para retirar. Las alertas pueden demorarse. Si falta tiempo, saldo o autorización, aplaza el ensayo. Ningún comando de carga destruye automáticamente recursos.
 4. Si necesitas la app abierta varios días, calcula esas horas y programa revisiones de HTTPS, saldo, salud y renovación. S3 y sus versiones se mantienen entre prácticas y pueden tener un coste residual. No se reserva una Elastic IP ni se añade un balanceador, NAT Gateway o plataforma de métricas de pago.
 
-## 1. Preparar la rama sin activar AWS
+## 1. Preparar el equipo sin crear infraestructura
 
-Tras copiar en el repositorio las rutas del ZIP, comprueba los ficheros ocultos, incluidos `.github` y `.gitignore`. Antes de copiar, conserva cualquier edición propia y verifica que la base es el commit `036d5e7612fbe8e2c5bf383c6456304d449c34c0` o compara los archivos si la rama ya avanzó.
+Usa Git, Python 3.11 o superior, Terraform 1.17.2, AWS CLI v2 con soporte para `aws login`, Session Manager Plugin, GitHub CLI y Docker Desktop con contenedores Linux. Para las órdenes siguientes se da por hecho que el laboratorio anterior se retiró. Si queda una operación activa, revisa su estado antes de modificar variables o iniciar otra.
 
 ```powershell
-Set-Location C:\Users\ASUS\Documents\MiGaraje
-[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $repo = "MercheLorenzo/MiGaraje"
-$rama = "feature/hito5-aws-performance"
-$tf = "infra/terraform/cd"
-git branch --show-current
-git status --short
-git diff --check
+git status -sb
+git fetch origin
+git switch main
+git pull --ff-only origin main
+git status -sb
 gh auth status
 gh variable get H4_ENABLED -R $repo
+gh variable get H5_PUBLIC -R $repo
+gh run list -R $repo --workflow cd.yml --limit 3 --json status,conclusion,url
 python --version
 terraform version
 aws --version
@@ -47,11 +80,9 @@ docker pull grafana/k6:2.4.0
 docker run --rm grafana/k6:2.4.0 version
 ```
 
-Deben aparecer la rama prevista y `false`. Si quedaba CD activo, comprueba que no hay una operación en curso y desactívalo. Usa Python 3.11 o superior, Terraform 1.17.2 como en Actions, Docker Desktop Linux, AWS CLI v2 y GitHub CLI. El aviso del Git antiguo sobre caché de tokens no impidió crear la rama. Actualiza Git para Windows en una sesión aparte.
+Se espera una copia limpia de `main`, ambas variables en `false` y ningún CD en marcha. Si la instalación está retirada y hay que restablecer las variables, utiliza `gh variable set H4_ENABLED --body false -R $repo` y `gh variable set H5_PUBLIC --body false -R $repo`.
 
 ```powershell
-gh variable set H4_ENABLED --body false -R $repo
-gh variable set H5_PUBLIC --body false -R $repo
 terraform fmt -check -recursive infra/terraform
 python -X utf8 scripts/test_hito3_structure.py
 python -X utf8 scripts/test_hito4.py --compose --terraform
@@ -59,38 +90,15 @@ python -X utf8 scripts/test_hito5.py
 python -X utf8 scripts/hito5.py --help
 ```
 
-Se esperan 7, 24 y 10 pruebas respectivamente. En PowerShell comprueba `$LASTEXITCODE` inmediatamente después de cada orden externa si hay dudas. Salvo los códigos detallados explicados más abajo, sigue solo con 0. Los tests del proyecto usan configuración local y simulaciones. La validación del proveedor AWS se realiza también en Actions y en el paso 3.
-
-```powershell
-git add -- .github/workflows/ci.yml .github/workflows/cd.yml .gitignore
-git add -- deploy/pipeline.py deploy/hito5_host.py infra/terraform/cd/hito5.tf
-git add -- scripts/hito5.py scripts/h5_report.py scripts/test_hito5.py
-git add -- tests/load/migaraje.js docs/HITO5_AWS.md
-git diff --cached --stat
-git diff --cached --check
-```
-
-Revisa los 11 archivos antes del commit. Si aparece algo adicional, identifícalo antes de seguir. Los comandos no requieren subir `.env`, credenciales, planes, el ZIP ni la carpeta `.h5-local`.
-
-```powershell
-git commit -m "feat: acceso HTTPS en AWS y medicion de rendimiento con k6 (#44, #45)"
-git push origin $rama
-gh pr create -R $repo --base main --head $rama --title "Hito 5 · HTTPS y rendimiento en AWS" --body "Refs #44, refs #45. La evidencia real se incorporara tras la ejecucion en AWS."
-gh pr checks $rama -R $repo --watch
-git status --short
-```
-
-Espera a que estén en verde las pruebas obligatorias y la validación Terraform. Si ya hay PR usa esa misma. **Deja la PR abierta hasta el paso 7**. Así la integración en main disparará el despliegue cuando esté lista la infraestructura. Puedes parar aquí sin tener EC2.
+Se esperan 7, 24 y 10 pruebas respectivamente en la revisión medida. Estos controles usan configuración local y simulaciones. La validación del proveedor AWS también se realiza en Actions y en el paso 3.
 
 ## 2. Iniciar sesión y recuperar el estado existente
 
 Usa una sola PowerShell. Si has cambiado de terminal, repite el bloque de variables antes de nada. La sesión debe ser de tu cuenta de prácticas. Usa la región Europa (Estocolmo) también en la consola.
 
 ```powershell
-Set-Location C:\Users\ASUS\Documents\MiGaraje
 [Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)
 $repo = "MercheLorenzo/MiGaraje"
-$rama = "feature/hito5-aws-performance"
 $tf = "infra/terraform/cd"
 $env:AWS_REGION = "eu-north-1"
 $env:AWS_DEFAULT_REGION = "eu-north-1"
@@ -105,7 +113,7 @@ git log --oneline HEAD..origin/main
 Test-Path .\infra\terraform\aws\backend.hcl
 ```
 
-Compara la cuenta en privado. Debe ser la de H4. Espera `false`, rama limpia y sincronizada, sin novedades de main pendientes y `True` en la última orden. Si cambió main, integra y vuelve a comprobar la PR antes de aprovisionar. Si falta el perfil, recupera la configuración de [Hito 3](../infra/terraform/aws/README.md). Si falta el archivo, localiza en S3 el bucket original y recupera en el archivo ignorado la línea `bucket = "nombre-real-del-bucket"`. Comprueba en S3 la clave del estado `migaraje/hito4/terraform.tfstate` con su historial. Nunca compartas el objeto. Si esperabas encontrarlo y falta, aclara qué ha ocurrido antes de seguir.
+Compara la cuenta en privado. Debe ser la de H4. Espera `false`, rama limpia y sincronizada, sin novedades de main pendientes y `True` en la última orden. Si cambió main, actualiza tu copia y repite las comprobaciones antes de aprovisionar. Si falta el perfil, recupera la configuración de [Hito 3](../infra/terraform/aws/README.md). Si falta el archivo, localiza en S3 el bucket original y recupera en el archivo ignorado la línea `bucket = "nombre-real-del-bucket"`. Comprueba en S3 la clave del estado `migaraje/hito4/terraform.tfstate` con su historial. Nunca compartas el objeto. Si esperabas encontrarlo y falta, aclara qué ha ocurrido antes de seguir.
 
 El operador necesita los permisos del H4 para Terraform, IAM y Session Manager, además de enviar el documento de operación H5 a su instancia y leer el resultado de Run Command. Las credenciales de los dos usuarios técnicos se reservan para Actions. Mantén en GitHub los entornos `h4-audit` y `production` limitados a la rama `main`, sus permisos de GHCR y la protección de rama.
 
@@ -210,49 +218,61 @@ python -X utf8 scripts/hito4.py settings --init-secrets
 gh variable set H4_SIMULATE_FAILURE --env production --body false -R $repo
 gh variable set H5_PUBLIC --body true -R $repo
 gh variable get H5_PUBLIC -R $repo
+gh variable get H4_SIMULATE_FAILURE --env production -R $repo
 gh secret list --env h4-audit -R $repo
 gh secret list --env production -R $repo
 terraform "-chdir=$tf" plan -detailed-exitcode
 $LASTEXITCODE
 ```
 
-Se espera `true` y plan 0. El asistente actualiza ambos `AWS_ROLE_ARN`, `TF_BUCKET` y `H4_AMI`. Conserva los secretos de aplicación existentes y crea solo los ausentes. Si estás recuperando una base previa usa `settings` sin `--init-secrets` y recupera sus secretos originales. No dupliques `H5_PUBLIC` dentro del entorno. Es una variable del repositorio que alinea la auditoría con el plan local.
+Se espera `H5_PUBLIC=true`, `H4_SIMULATE_FAILURE=false` y plan 0. El asistente actualiza ambos `AWS_ROLE_ARN`, `TF_BUCKET` y `H4_AMI`. Conserva los secretos de aplicación existentes y crea solo los ausentes. Si estás recuperando una base previa usa `settings` sin `--init-secrets` y recupera sus secretos originales. No dupliques `H5_PUBLIC` dentro del entorno. Es una variable del repositorio que alinea la auditoría con el plan local.
 
-## 7. Integrar la PR y esperar a CI y CD
+## 7. Desplegar la revisión de main
 
-Confirma que la PR tiene solo tus cambios y que los checks obligatorios están en verde. Activa CD solo en ese momento.
+El [flujo de CI](../.github/workflows/ci.yml) admite varios eventos. CD exige una CI correcta de tipo `push` en `main` del repositorio original. Comprueba que el SHA local sigue coincidiendo con el remoto, que el plan del paso 6 dio 0 y que ningún otro cambio va a integrarse durante esta operación.
 
 ```powershell
-gh pr checks $rama -R $repo
-gh variable set H4_ENABLED --body true -R $repo
-gh variable get H4_ENABLED -R $repo
-gh pr view $rama --web -R $repo
+$sha = git rev-parse HEAD
+if ($sha -ne (gh api "repos/$repo/commits/main" --jq .sha)) { throw "Revisa main" }
+gh run list -R $repo --branch main --workflow ci.yml --event push --commit $sha --limit 3 --json databaseId,headSha,createdAt,conclusion,url
 ```
 
-Tras comprobar `true`, integra la PR en `main` desde GitHub con el método permitido. No hagas un push directo. Espera el merge y actualiza tu copia.
+**Opción A · Recrear la versión ya integrada.** Si hay una ejecución válida de ese SHA dentro del [plazo de reejecución de GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), copia su `databaseId`. Activa CD y repite todos los trabajos de esa CI para volver a publicar las imágenes y los artefactos.
+
+```powershell
+$ci = Read-Host "ID de CI push de la revisión actual"
+$origen = gh run view $ci -R $repo --json headSha,event,headBranch,workflowName,status | ConvertFrom-Json
+if ($origen.headSha -ne $sha -or $origen.event -ne "push" -or $origen.headBranch -ne "main" -or $origen.workflowName -ne "MiGaraje CI" -or $origen.status -ne "completed") { throw "Revisa la ejecución elegida" }
+gh variable set H4_ENABLED --body true -R $repo
+gh variable get H4_ENABLED -R $repo
+gh run rerun $ci -R $repo
+```
+
+**Opción B · Hay una PR aprobada para integrar.** Utilízala si la CI anterior ya no es reutilizable o para publicar un cambio real, por ejemplo el enlace de evaluación. Comprueba los controles de la PR, activa `H4_ENABLED` como en A y fusiónala desde GitHub. Evita lanzar además la reejecución anterior. Actualiza la copia local y elige el ID de la CI del nuevo push.
 
 ```powershell
 git switch main
 git pull --ff-only origin main
 $sha = git rev-parse HEAD
-$sha
-gh run list -R $repo --branch main --limit 8 --json databaseId,workflowName,event,headSha,conclusion,url
+gh run list -R $repo --branch main --workflow ci.yml --event push --commit $sha --limit 3 --json databaseId,headSha,status,conclusion,url
+$ci = Read-Host "ID de la nueva CI push"
 ```
 
-1. Localiza **MiGaraje CI**, evento `push`, con ese SHA. Espera las pruebas y la publicación de las siete imágenes.
-2. Abre **MiGaraje CD**, evento `workflow_run`. Los cuatro trabajos deben haberse ejecutado de verdad y estar en verde. Revisa `trust`, `audit` con plan 0 y puertos 80/443, `images` con siete digests y `deploy` con `HEALTH_OK` y `DEPLOYED`. En una instalación nueva se espera normalmente blue.
-3. Conserva los ID numéricos de ambos runs y la URL de cada uno. Desactiva los siguientes despliegues automáticos al acabar el CD. Esta variable no apaga EC2.
+**En ambos casos**, espera a que comience el intento nuevo. Abre Actions para comprobar el evento, el intento y la hora. Se pueden mostrar varias ejecuciones para un mismo SHA. Espera al CD iniciado por la CI que acabas de elegir y sigue su enlace de origen en el trabajo `trust`.
 
 ```powershell
-$ci = Read-Host "ID de MiGaraje CI push en main"
-$cd = Read-Host "ID de MiGaraje CD correspondiente"
-gh run view $ci -R $repo
-gh run view $cd -R $repo
+gh run watch $ci -R $repo --exit-status
+gh run list -R $repo --branch main --workflow cd.yml --limit 5 --json databaseId,headSha,event,createdAt,status,conclusion,url
+$cd = Read-Host "ID de MiGaraje CD de esta entrega"
+gh run watch $cd -R $repo --exit-status
+gh run view $cd -R $repo --json attempt,conclusion,jobs,url
 gh variable set H4_ENABLED --body false -R $repo
 gh variable get H4_ENABLED -R $repo
 ```
 
-Evita cambios de `main` hasta terminar el ensayo. Si el CD aparece omitido o la rama ya se integró antes, consulta el paso 16. No ejecutes Compose manualmente en la EC2.
+1. Confirma la publicación de siete imágenes en CI. En CD exige `success` en los cuatro trabajos. `trust` valida el origen, `audit` exige plan 0 y puertos 80/443, `images` contrasta siete digests y `deploy` debe registrar `HEALTH_OK` y `DEPLOYED` con el SHA previsto. En la primera instalación suele activarse `blue`.
+2. Guarda SHA, enlaces e intento en privado. Una vez completada la operación, comprueba que `H4_ENABLED` queda en `false` incluso si la entrega falla. Esta variable controla despliegues futuros. La aplicación sigue funcionando. Conserva `H5_PUBLIC=true` y las identidades hasta terminar la entrega final.
+3. Si CD quedó omitido o falló, revisa el paso 16 antes de continuar. Mantén `main` estable durante la medición. La ejecución manual de Compose en EC2 quedaría fuera del procedimiento de entrega.
 
 ## 8. Activar HTTPS y comprobar la web pública
 
@@ -285,6 +305,8 @@ sudo docker ps --format 'table {{.Names}}\t{{.Status}}\t{{.Ports}}'
 Los certificados de IP duran alrededor de seis días. Para ventanas largas, verifica el temporizador y ejecuta una prueba de renovación supervisada con `sudo /snap/bin/certbot renew --dry-run` manteniendo el puerto 80 disponible. Comprueba diariamente la validez y la web desde fuera. No publiques los listados de cuentas, rutas de certificados ni claves privadas.
 
 ## 9. Crear la cuenta sintética y comprobar acceso externo
+
+Si solo vas a realizar la defensa, después de este paso sigue [la publicación final](HITO5_RELEASE.md). Los pasos 10–12 documentan un ensayo nuevo. Para consultar `bd899b29` basta con abrir [el informe conservado](evidencias_hito5/aws/bd899b29/README.md).
 
 En PowerShell genera un alias y guárdalo por separado con una contraseña nueva de prueba de 14 a 100 caracteres. Usa solo datos ficticios. El script pide que introduzcas ambos de forma interactiva y oculta la contraseña.
 
@@ -351,6 +373,8 @@ Las dos últimas líneas pueden ser de peticiones distintas. Para ilustrar la mi
 
 ## 11. Verificar los resultados antes de cerrar AWS
 
+Ejecuta `Read-Host` tal como aparece. Cuando se muestre la pregunta, escribe solo los ocho caracteres que imprimió `load`. Para explorar una copia local ya existente también puedes asignar el ID directamente, por ejemplo `$ensayo = "bd899b29"`. El último `check` requiere la EC2 de esa sesión activa.
+
 ```powershell
 $ensayo = Read-Host "Identificador de ocho caracteres del ensayo"
 if ($ensayo -notmatch '^[a-f0-9]{8}$') { throw "Revisa el identificador" }
@@ -373,11 +397,11 @@ El [informe](../scripts/h5_report.py) selecciona muestras UTC dentro de la venta
 
 RPS se calcula sobre la duración programada de cada fase completada. Los percentiles de duración HTTP de k6 agregan ambas rutas. El denominador de cada tasa es el total de lecturas de esa fase, excluyendo el login. Fallo significa respuesta distinta de 200, transporte fallido o 200 con contenido inválido. La tasa 5xx cuenta solo estados 500 a 599 divididos por ese mismo total. 4xx, timeouts y fallos generales se pueden solapar.
 
-Se definen antes de medir dos criterios orientativos. Hay indicios de saturación si al pasar de 3 a 6 VU los RPS crecen menos del 10 % y además el p95 sube al menos el 50 % o aumenta la tasa de fallos. Se considera recuperación si con 1 VU los RPS vuelven a ±15 % de la referencia, el p95 no supera en más del 20 % el inicial, no aumenta la tasa de fallos y no aparecen muestras con salud degradada. El informe indica si se cumplen y propone una mejora según lo observado.
+Se definen antes de medir dos criterios orientativos. Hay indicios de saturación cuando coinciden un crecimiento inferior al 10 % en RPS al pasar de 3 a 6 VU y al menos uno de estos efectos (subida del p95 de un 50 % o más, aumento de la tasa de fallos). Se considera recuperación si con 1 VU los RPS vuelven a ±15 % de la referencia, el p95 no supera en más del 20 % el inicial, no aumenta la tasa de fallos y no aparecen muestras con salud degradada. El informe indica si se cumplen y propone una mejora según lo observado.
 
 Valora manualmente si intervienen red, caché, límites del proxy, número de muestras o carga del PC. Un único servidor con despliegue blue-green cambia de versión sin añadir máquinas. Aquí no se configura autoescalado. Informa de los RPS alcanzados y de cualquier pérdida de rendimiento, sin atribuir capacidad máxima si el ensayo no la demuestra.
 
-## 12. Guardar la evidencia de #44 y #45
+## 12. Guardar la evidencia de un nuevo ensayo
 
 Usa el ID numérico de **CI push**, guardado en el paso 7, y las fechas UTC reales acordadas con la profesora. La letra Z indica UTC. En invierno, las 10:00 en la España peninsular corresponden a las 09:00 UTC. Si aún no tienes fecha, conserva los ficheros, enlaces e ID y espera a confirmarla. Puedes generar esta parte después de retirar EC2 mientras estén accesibles los registros de Actions.
 
@@ -397,7 +421,7 @@ Revisa el contenido antes de publicar. Solo se trasladan los archivos del subdir
 $destino = "docs/evidencias_hito5/aws/$ensayo"
 if (Test-Path $destino) { throw "Revisa la copia anterior antes de sustituirla" }
 New-Item -ItemType Directory -Path $destino | Out-Null
-Copy-Item -Path "$carpeta/publicar/*" -Destination $destino
+Copy-Item -Path "$carpeta/publicar/*.json","$carpeta/publicar/README.md","$carpeta/publicar/DESPLIEGUE.md" -Destination $destino
 Get-ChildItem $destino | Select-Object Name, Length
 ```
 
@@ -429,10 +453,11 @@ $env:TF_VAR_h5_public = "true"
 $id = terraform "-chdir=$tf" output -raw instance_id
 $vols = aws ec2 describe-volumes --filters "Name=attachment.instance-id,Values=$id" --query "Volumes[].VolumeId" --output json | ConvertFrom-Json
 $vols.Count
+if ($LASTEXITCODE -ne 0 -or -not $id -or $vols.Count -ne 2) { throw "Revisa la instancia y los volúmenes" }
 python -X utf8 scripts/hito5.py close
 ```
 
-Deben quedar ambas variables de GitHub en `false`. La variable local sigue en `true` para representar el entorno que vas a retirar. El comando `close` retira la configuración de Nginx en 80/443. **EC2 y los discos siguen consumiendo**. Comprueba que deja de servir el sitio mientras la IP aún pertenece a tu instancia. Si se publicó el enlace, actualiza el aviso de disponibilidad. No visites la IP antigua una vez liberada.
+Deben quedar ambas variables de GitHub en `false`. La variable local sigue en `true` para representar el entorno que vas a retirar. El comando `close` retira la configuración de Nginx en 80/443 y puede devolver `public=False, unmounted=False`. El desmontaje corresponde a `quiesce`. **EC2 y los discos siguen consumiendo**. Comprueba que deja de servir el sitio mientras la IP aún pertenece a tu instancia. Si se publicó el enlace, actualiza el aviso de disponibilidad. No visites la IP antigua una vez liberada.
 
 Solo si ya no necesitas la aplicación y vas a eliminar la infraestructura, detén los contenedores del proyecto, sincroniza y desmonta el volumen de datos.
 
@@ -485,7 +510,7 @@ if ($vols.Count -eq 2) {
 aws ec2 describe-volumes --query "length(Volumes)" --output text
 aws ec2 describe-snapshots --owner-ids self --query "length(Snapshots)" --output text
 aws ec2 describe-addresses --query "length(Addresses)" --output text
-aws ssm describe-parameters --parameter-filters "Key=Path,Option=Recursive,Values=/migaraje/h4/run" --query "length(Parameters)" --output text
+aws ssm describe-parameters --parameter-filters "Key=Name,Option=BeginsWith,Values=/migaraje/h4/run/" --query "length(Parameters)" --output text
 gh variable get H4_ENABLED -R $repo
 gh variable get H5_PUBLIC -R $repo
 ```
@@ -499,28 +524,7 @@ Remove-Item -LiteralPath "$tf/h5-base.tfplan","$tf/h5-public.tfplan","$tf/h5-ret
 git status --short
 ```
 
-Para publicar las pruebas desde main actualizado y con el directorio de evidencias todavía sin añadir, usa otra rama. Si cambiaste de sesión, vuelve a definir `$repo`, `$ensayo` y `$destino` como antes. Conserva los archivos no versionados. Si Git avisa de conflictos, revisa qué cambios locales tienes antes de continuar.
-
-```powershell
-git switch main
-git pull --ff-only origin main
-git switch -c docs/hito5-evidencias-aws
-git add -- "$destino"
-git diff --cached --stat
-git diff --cached --check
-git diff --cached
-```
-
-Revisa manualmente cada imagen, los enlaces y los valores. Incluye la comparación con la referencia, la recuperación, la incertidumbre, los fallos o su ausencia y una mejora fundamentada. Solo después publica los archivos elegidos.
-
-```powershell
-git commit -m "docs: evidencias de HTTPS y rendimiento en AWS (#44, #45)"
-git push -u origin docs/hito5-evidencias-aws
-gh pr create -R $repo --base main --head docs/hito5-evidencias-aws --title "Hito 5 · Evidencias de AWS y k6" --body "Refs #44, refs #45. Resultados medidos y analisis del despliegue."
-gh pr checks docs/hito5-evidencias-aws -R $repo --watch
-```
-
-Integra tras la revisión y los checks. Cierra #45 cuando las cinco fases estén documentadas con sus mediciones y conclusiones. Para #44 comprueba el acceso externo, los registros, el alcance de red, la evidencia y el cumplimiento de la ventana acordada. Si has retirado un ensayo antes de la evaluación, queda pendiente reabrir y mantener el enlace. El README final y la publicación de v1.0.0 siguen siendo trabajos de #46 y #47.
+Si se creó un ensayo, recupera `$destino` del paso 12, utiliza una rama de documentación nueva desde `main` actualizado y añade únicamente el directorio revisado con `git add -- "$destino"`. Comprueba la lista y el contenido antes de abrir la PR. Al documentar otra ventana de evaluación conserva la revisión y las evidencias del ensayo anterior.
 
 ## 16. Recuperarse de problemas y volver para la defensa
 
@@ -535,14 +539,9 @@ Integra tras la revisión y los checks. Cierra #45 cuando las cinco fases estén
 | No responde quiesce | Si hay acceso por Session Manager, comprueba `sudo docker ps`, detén por nombre solo los contenedores del proyecto, primero las aplicaciones y al final PostgreSQL. Usa `sudo sync` y comprueba el montaje con `sudo mountpoint /mnt/migaraje-data`. Si sigue montado y sin uso, ejecuta `sudo umount /mnt/migaraje-data`. No fuerces el desmontaje. Si no hay acceso y debes retirar la EC2, comprueba la instancia concreta y la ausencia de datos que conservar. Detenla desde EC2, espera a stopped y revisa un plan de retirada actualizado. Una EC2 parada aún conserva discos. |
 | Falló destroy | Revisa la causa y el estado. Una clave IAM restante bloquea la eliminación del usuario. Tras corregir, crea y revisa un nuevo plan de destrucción y repite el paso 15. No borres el estado ni fuerces el desbloqueo con otra operación activa. |
 
-### Segunda ventana, un mes después
+### Siguiente apertura
 
-1. Unos días antes revisa la fecha del plan gratuito, el acceso a S3 y las herramientas. Prepara una segunda franja. Un ensayo previo de defensa requiere su propio cierre.
-2. En main actualizado repite los pasos 2 a 6. Ya tienes el código H5. Omite la comprobación de la rama inicial y no reapliques planes guardados del ensayo anterior. Se recrearán usuarios y necesitarás claves nuevas.
-3. Para el paso 7 usa una CI de evento push del **SHA actual** de main. Si la ejecución sigue dentro del [plazo de reejecución de GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), activa CD y repite la CI entera para generar de nuevo imágenes y artefactos. Si han pasado más de 30 días, prepara una PR de documentación real con la ventana de defensa y fusiónala cuando el entorno esté listo. Así habrá otro push válido. Identifica el nuevo SHA si difiere del etiquetado. No muevas la etiqueta de entrega.
-4. Si necesitas demostrar exactamente el SHA etiquetado y ya no se puede repetir su CI, planifica antes una vía de publicación aprobada. El CD actual solo admite la cabeza de main. Conserva la trazabilidad de la versión evaluada.
-5. Con el nuevo CD correcto desactiva H4_ENABLED. Repite los pasos 8 y 9. Obtén la nueva URL desde Terraform, emite su certificado, recrea el ejemplo con seed y comprueba el acceso externo. Actualiza la dirección que vayas a enseñar. Las métricas del ensayo previo pueden mostrarse desde docs sin repetir la carga.
-6. Tras la defensa, repite los pasos 13 a 15. Si la cuenta, el plan o la conectividad impiden la demostración, conserva la [demo local](HITO5_OBSERVABILIDAD_K6.md) y las evidencias de AWS claramente identificadas como respaldo.
+Con los planes anteriores descartados, vuelve a los pasos 0–9 desde la revisión vigente de `main`. Crea nuevas claves para los usuarios técnicos recreados y obtén la nueva URL desde el despliegue. Comprueba de nuevo el certificado, la cabecera de versión, la cuenta sintética y el acceso desde datos móviles. La [guía de release](HITO5_RELEASE.md) explica cómo documentar el cambio de dirección, decidir si repetir k6 y asociar la etiqueta al SHA evaluado.
 
 ## Referencias
 

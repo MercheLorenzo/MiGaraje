@@ -135,6 +135,10 @@ El workflow [`MiGaraje CI`](../.github/workflows/ci.yml) inicia un entorno Postg
 
 En el **Hito 3**, la memoria [HITO3.md](HITO3.md) recoge capturas de la ejecución temporal en AWS, entre ellas [`compose_healthy.png`](evidencias_hito3/compose_healthy.png) y [`curl_pagina.png`](evidencias_hito3/curl_pagina.png). Tras la demostración se ejecutó `terraform destroy`, por lo que esas capturas son evidencias históricas y **no representan una instancia EC2 que deba seguir encendida**.
 
+### Comprobación después de la carga en AWS
+
+La [captura posterior a k6](evidencias_hito5/aws/bd899b29/capturas/aws28_saludTrasCarga.png) permite comprobar la revisión, el estado del Gateway y la conectividad con su base. Los [detalles por fase](evidencias_hito5/aws/bd899b29/README.md#recursos-de-la-instancia) complementan ese instante con 57 muestras del estado de los ocho contenedores.
+
 ## 7. Detener sin borrar datos locales
 
 ```powershell

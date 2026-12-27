@@ -1,0 +1,916 @@
+{
+  "k6": {
+    "phase": "load",
+    "vus": 3,
+    "seconds": 45,
+    "requests": 336,
+    "failures": 0,
+    "http_5xx": 0,
+    "http_4xx": 0,
+    "timeouts": 0,
+    "invalid_body": 0,
+    "first_ms": 1798392456930,
+    "last_ms": 1798392501944,
+    "window_complete": true,
+    "rps": 7.467,
+    "p95_ms": 188.65,
+    "p99_ms": 224.978,
+    "failure_pct": 0,
+    "http_5xx_pct": 0
+  },
+  "events": [
+    {
+      "phase": "load",
+      "timestamp": "2026-12-27T17:27:36.919705+00:00",
+      "level": "INFO",
+      "event": "http.request",
+      "service": "gateway-service",
+      "method": "GET",
+      "route": "/api/vehicles",
+      "request_id": "bd899b29-0002-49a4-8221-0c512f4e56e8",
+      "status": 200,
+      "duration_ms": 24.698
+    },
+    {
+      "phase": "load",
+      "timestamp": "2026-12-27T17:27:37.090290+00:00",
+      "level": "INFO",
+      "event": "http.request",
+      "service": "gateway-service",
+      "method": "GET",
+      "route": "/api/statistics/summary",
+      "request_id": "bd899b29-0002-4ccc-88c4-aee7a13ff863",
+      "status": 200,
+      "duration_ms": 54.825
+    },
+    {
+      "phase": "load",
+      "timestamp": "2026-12-27T17:27:36.918636+00:00",
+      "level": "INFO",
+      "event": "http.request",
+      "service": "vehicles-service",
+      "method": "GET",
+      "route": "/vehicles",
+      "request_id": "bd899b29-0002-49a4-8221-0c512f4e56e8",
+      "status": 200,
+      "duration_ms": 3.458
+    }
+  ],
+  "samples": [
+    {
+      "cpu_pct": 16.67,
+      "ram_pct": 16.02,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.29,
+          "mem_mib": 4.03,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 13.54,
+          "mem_mib": 113.1,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 3.59,
+          "mem_mib": 63.65,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.59,
+          "mem_mib": 67.39,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 7.09,
+          "mem_mib": 58.91,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.53,
+          "mem_mib": 88.54,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:38.756+00:00"
+    },
+    {
+      "cpu_pct": 11.99,
+      "ram_pct": 16.08,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.14,
+          "mem_mib": 3.54,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 5.44,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 1.38,
+          "mem_mib": 63.7,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 0.71,
+          "mem_mib": 67.4,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 2.54,
+          "mem_mib": 58.92,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.09,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.8,
+          "mem_mib": 93.6,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:40.761+00:00"
+    },
+    {
+      "cpu_pct": 13.82,
+      "ram_pct": 15.99,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.25,
+          "mem_mib": 3.77,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 8.2,
+          "mem_mib": 113.1,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.22,
+          "mem_mib": 63.68,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.5,
+          "mem_mib": 67.4,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.11,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 7.02,
+          "mem_mib": 62.48,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.11,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.75,
+          "mem_mib": 93.44,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:42.773+00:00"
+    },
+    {
+      "cpu_pct": 33.66,
+      "ram_pct": 16.26,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.16,
+          "mem_mib": 3.8,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 6.63,
+          "mem_mib": 113.1,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 1.68,
+          "mem_mib": 63.69,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 17.55,
+          "mem_mib": 78.34,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 25.87,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 8.4,
+          "mem_mib": 67.26,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 23.38,
+          "mem_mib": 66.94,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 1.78,
+          "mem_mib": 93.38,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:46.262+00:00"
+    },
+    {
+      "cpu_pct": 13.66,
+      "ram_pct": 16.26,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.22,
+          "mem_mib": 4.04,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 7.44,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.05,
+          "mem_mib": 63.42,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.14,
+          "mem_mib": 67.41,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 5.8,
+          "mem_mib": 63.8,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 3.82,
+          "mem_mib": 97.57,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:48.301+00:00"
+    },
+    {
+      "cpu_pct": 10.91,
+      "ram_pct": 16.17,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.21,
+          "mem_mib": 3.8,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 8.25,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.06,
+          "mem_mib": 63.66,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 0.91,
+          "mem_mib": 67.19,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 5.01,
+          "mem_mib": 63.81,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.71,
+          "mem_mib": 93.21,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:50.290+00:00"
+    },
+    {
+      "cpu_pct": 24.94,
+      "ram_pct": 16.35,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.21,
+          "mem_mib": 3.81,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 17.44,
+          "mem_mib": 122.5,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 20.02,
+          "mem_mib": 74.14,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.42,
+          "mem_mib": 67.44,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.09,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 9.29,
+          "mem_mib": 64.43,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.78,
+          "mem_mib": 93.21,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:53.812+00:00"
+    },
+    {
+      "cpu_pct": 28.62,
+      "ram_pct": 16.33,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.16,
+          "mem_mib": 3.8,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 6.89,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 1.64,
+          "mem_mib": 63.67,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 26.56,
+          "mem_mib": 67.43,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 20.31,
+          "mem_mib": 77.11,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 4.88,
+          "mem_mib": 64.43,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 1.27,
+          "mem_mib": 93.28,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:55.781+00:00"
+    },
+    {
+      "cpu_pct": 19.73,
+      "ram_pct": 16.22,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.2,
+          "mem_mib": 3.8,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 9.06,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.06,
+          "mem_mib": 63.91,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.48,
+          "mem_mib": 67.2,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.11,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 8.35,
+          "mem_mib": 66.57,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.09,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.76,
+          "mem_mib": 93.2,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:27:57.799+00:00"
+    },
+    {
+      "cpu_pct": 10.51,
+      "ram_pct": 16.13,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.17,
+          "mem_mib": 4.07,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 5.72,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 1.56,
+          "mem_mib": 63.66,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 0.88,
+          "mem_mib": 67.7,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 4.24,
+          "mem_mib": 69.26,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.11,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.72,
+          "mem_mib": 93.44,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:01.241+00:00"
+    },
+    {
+      "cpu_pct": 10.9,
+      "ram_pct": 16.03,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.24,
+          "mem_mib": 3.82,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 8.51,
+          "mem_mib": 113.6,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.3,
+          "mem_mib": 63.42,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.45,
+          "mem_mib": 67.44,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 6.8,
+          "mem_mib": 69.7,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 1.07,
+          "mem_mib": 93.21,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:03.255+00:00"
+    },
+    {
+      "cpu_pct": 31.73,
+      "ram_pct": 16.44,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.32,
+          "mem_mib": 3.81,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 11.64,
+          "mem_mib": 113.0,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 3.04,
+          "mem_mib": 63.91,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 25.97,
+          "mem_mib": 67.46,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 25.92,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 7.95,
+          "mem_mib": 71.41,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 1.39,
+          "mem_mib": 93.46,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:06.275+00:00"
+    },
+    {
+      "cpu_pct": 24.3,
+      "ram_pct": 16.35,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.18,
+          "mem_mib": 3.82,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 6.09,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 1.84,
+          "mem_mib": 63.61,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 0.97,
+          "mem_mib": 67.14,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 5.96,
+          "mem_mib": 71.62,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.55,
+          "mem_mib": 93.21,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:08.293+00:00"
+    },
+    {
+      "cpu_pct": 18.5,
+      "ram_pct": 16.37,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.21,
+          "mem_mib": 3.82,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 10.25,
+          "mem_mib": 113.1,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.33,
+          "mem_mib": 63.7,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.27,
+          "mem_mib": 67.42,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 10.56,
+          "mem_mib": 71.7,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.11,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.8,
+          "mem_mib": 93.46,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:10.326+00:00"
+    },
+    {
+      "cpu_pct": 15.12,
+      "ram_pct": 16.31,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.27,
+          "mem_mib": 4.14,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 7.14,
+          "mem_mib": 113.1,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.1,
+          "mem_mib": 63.46,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.39,
+          "mem_mib": 67.42,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 8.91,
+          "mem_mib": 71.93,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 6.13,
+          "mem_mib": 93.49,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:13.741+00:00"
+    },
+    {
+      "cpu_pct": 34.71,
+      "ram_pct": 16.37,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.23,
+          "mem_mib": 3.9,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 8.44,
+          "mem_mib": 113.3,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.08,
+          "mem_mib": 63.46,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.11,
+          "mem_mib": 67.41,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 6.31,
+          "mem_mib": 71.46,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.12,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.75,
+          "mem_mib": 93.21,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:15.762+00:00"
+    },
+    {
+      "cpu_pct": 41.1,
+      "ram_pct": 16.32,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.22,
+          "mem_mib": 4.08,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 9.45,
+          "mem_mib": 113.1,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 2.92,
+          "mem_mib": 63.46,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 2.17,
+          "mem_mib": 67.18,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 34.9,
+          "mem_mib": 71.7,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 21.49,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 2.31,
+          "mem_mib": 93.46,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:17.781+00:00"
+    },
+    {
+      "cpu_pct": 12.68,
+      "ram_pct": 16.3,
+      "containers": {
+        "frontend-production": {
+          "cpu_pct": 0.25,
+          "mem_mib": 4.09,
+          "health": "healthy"
+        },
+        "gateway-service": {
+          "cpu_pct": 7.7,
+          "mem_mib": 113.4,
+          "health": "healthy"
+        },
+        "vehicles-service": {
+          "cpu_pct": 1.82,
+          "mem_mib": 63.43,
+          "health": "healthy"
+        },
+        "maintenance-service": {
+          "cpu_pct": 1.16,
+          "mem_mib": 67.42,
+          "health": "healthy"
+        },
+        "maintenance-planning-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 65.21,
+          "health": "healthy"
+        },
+        "statistics-service": {
+          "cpu_pct": 6.43,
+          "mem_mib": 71.69,
+          "health": "healthy"
+        },
+        "notifications-service": {
+          "cpu_pct": 0.1,
+          "mem_mib": 66.66,
+          "health": "healthy"
+        },
+        "db": {
+          "cpu_pct": 0.66,
+          "mem_mib": 93.45,
+          "health": "healthy"
+        }
+      },
+      "utc": "2026-12-27T17:28:21.238+00:00"
+    }
+  ],
+  "client_utc": [
+    "2026-12-27T17:27:36.930+00:00",
+    "2026-12-27T17:28:21.944+00:00"
+  ],
+  "gateway_utc": [
+    "2026-12-27T17:27:36.895+00:00",
+    "2026-12-27T17:28:21.576+00:00"
+  ],
+  "gateway_count": 336
+}

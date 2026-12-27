@@ -1,6 +1,6 @@
 # Frontend de MiGaraje: aplicación web e integración con el Gateway
 
-> **Estado del proyecto:** versión funcional, adaptable a dispositivos móviles y conectada a la API REST del Gateway. Esta guía describe la implementación incluida en la rama del Hito 3. El frontend ya no es únicamente una página de presentación.
+> Esta guía describe la aplicación web y su comunicación con el Gateway. El [ensayo en AWS del Hito 5](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) incluye la comprobación desde el navegador de un móvil.
 
 ## 1. Introducción
 
@@ -183,11 +183,17 @@ Además, las pruebas end-to-end levantan el frontend de producción y el Gateway
 
 Estas comprobaciones complementan los tests de los seis microservicios. Los detalles están en [Pruebas](testing.md) y [CI](ci.md).
 
-## 9. Frontend en AWS durante el Hito 3
+## 9. Frontend en AWS
+
+### Acceso por túnel en el Hito 3
 
 El Hito 3 aprovisionó con Terraform una EC2 y un volumen EBS cifrado para ejecutar MiGaraje con Docker. La plantilla `infra/terraform/aws/templates/cloud-init.sh.tftpl` arrancó **únicamente el frontend de producción**, accesible durante la práctica mediante un túnel de **AWS Systems Manager (SSM)** y no como una web expuesta públicamente.
 
 Tras demostrar el despliegue, la detección de *drift*, la reconciliación y la destrucción, se ejecutó `terraform destroy`. **No hay una web AWS permanentemente activa en este momento**, la documentación y las capturas de la demostración se conservan en [Hito 3](HITO3.md).
+
+### Acceso público en el Hito 5
+
+En la ventana de evaluación el navegador utiliza un único origen HTTPS. El proxy de EC2 selecciona el color activo. El [Nginx del frontend](../frontend/nginx.conf) sirve los recursos web y reenvía `/api/`, `/health`, `/health/live` y `/health/ready` al Gateway. Las rutas protegidas exigen autenticación también desde el exterior. Se comprobó el acceso con datos móviles y se conservan el [resumen](evidencias_hito5/aws/bd899b29/capturas/aws19_resumenMovil.jpg), la [ficha del vehículo](evidencias_hito5/aws/bd899b29/capturas/aws20_vehiculoMovil.jpg) y el [historial](evidencias_hito5/aws/bd899b29/capturas/aws21_historialMovil.jpg).
 
 ## 10. Apagado sin pérdida de datos
 
