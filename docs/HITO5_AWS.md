@@ -1,6 +1,6 @@
-# MiGaraje en AWS · Operación del Hito 5
+# MiGaraje en AWS - Operación del Hito 5
 
-[Inicio](../README.md) · [Prueba del 27 de diciembre](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) · [Resultados de k6](evidencias_hito5/aws/bd899b29/README.md) · [Publicación de v1.0.0](HITO5_RELEASE.md)
+[Inicio](../README.md) - [Prueba del 27 de diciembre](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) - [Resultados de k6](evidencias_hito5/aws/bd899b29/README.md) - [Publicación de v1.0.0](HITO5_RELEASE.md)
 
 El laboratorio de diciembre se retiró después del ensayo. La ventana prevista para la demostración es el **12 de enero de 2027 por la tarde**. El arranque se prepara esa mañana. La recreación parte del estado remoto de H4 y de una base de datos de demostración nueva. La dirección que muestran las evidencias está liberada.
 
@@ -24,7 +24,7 @@ flowchart TD
   A -->|"Audita con Terraform"| S[("Estado S3")]
   A -->|"Entrega por SSM"| C["Despliegue en EC2"]
   R -->|"Por digest"| C
-  X["Navegador o k6 externo"] -->|"HTTPS 443"| N["Nginx · TLS"]
+  X["Navegador o k6 externo"] -->|"HTTPS 443"| N["Nginx - TLS"]
   N -->|"Puerto local 8081"| P["Proxy de la versión activa"]
   C -->|"Cambia el destino tras verificar salud"| P
   P -->|"18081 o 28081"| F["Frontend y seis API en Docker"]
@@ -41,13 +41,13 @@ flowchart TD
 
 | Momento | Tarea | Reserva orientativa |
 |---|---|---:|
-| Antes de AWS | Revisar la versión, las herramientas y las pruebas | 30–60 min |
-| Sin EC2 | Cuenta, saldo, sesión, S3, permisos y plan | 10–20 min |
-| Con EC2 | Crear recursos, esperar a Ubuntu y activar las reglas | 10–20 min |
-| Con EC2 | Claves, CI, CD y comprobación | 15–30 min |
-| Con EC2 | Certificado, demo y comprobación externa | 10–20 min |
-| Con EC2 | Medición, recogida, capturas y revisión | 15–25 min |
-| Fin de la evaluación | Retirada y comprobación del estado | 10–20 min |
+| Antes de AWS | Revisar la versión, las herramientas y las pruebas | 30-60 min |
+| Sin EC2 | Cuenta, saldo, sesión, S3, permisos y plan | 10-20 min |
+| Con EC2 | Crear recursos, esperar a Ubuntu y activar las reglas | 10-20 min |
+| Con EC2 | Claves, CI, CD y comprobación | 15-30 min |
+| Con EC2 | Certificado, demo y comprobación externa | 10-20 min |
+| Con EC2 | Medición, recogida, capturas y revisión | 15-25 min |
+| Fin de la evaluación | Retirada y comprobación del estado | 10-20 min |
 
 Para la primera vez reserva **2–3 horas seguidas** con la preparación local ya hecha. Los tiempos dependen de permisos, capacidad, colas y descarga de imágenes. La ventana durante la cual debe seguir accesible se añade aparte. La primera orden que crea infraestructura es el **apply del paso 4**. El tiempo de cómputo empieza al arrancar EC2, antes de que haya contenedores.
 
@@ -526,7 +526,7 @@ git status --short
 
 Si se creó un ensayo, recupera `$destino` del paso 12, utiliza una rama de documentación nueva desde `main` actualizado y añade únicamente el directorio revisado con `git add -- "$destino"`. Comprueba la lista y el contenido antes de abrir la PR. Al documentar otra ventana de evaluación conserva la revisión y las evidencias del ensayo anterior.
 
-## 16. Recuperarse de problemas y volver para la defensa
+## 16. Recuperarse de problemas
 
 | Situación | Acción |
 |---|---|
@@ -541,7 +541,7 @@ Si se creó un ensayo, recupera `$destino` del paso 12, utiliza una rama de docu
 
 ### Siguiente apertura
 
-Con los planes anteriores descartados, vuelve a los pasos 0–9 desde la revisión vigente de `main`. Crea nuevas claves para los usuarios técnicos recreados y obtén la nueva URL desde el despliegue. Comprueba de nuevo el certificado, la cabecera de versión, la cuenta sintética y el acceso desde datos móviles. La [guía de release](HITO5_RELEASE.md) explica cómo documentar el cambio de dirección, decidir si repetir k6 y asociar la etiqueta al SHA evaluado.
+Con los planes anteriores descartados, vuelve a los pasos 0-9 desde la revisión vigente de `main`. Crea nuevas claves para los usuarios técnicos recreados y obtén la nueva URL desde el despliegue. Comprueba de nuevo el certificado, la cabecera de versión, la cuenta sintética y el acceso desde datos móviles. La [guía de release](HITO5_RELEASE.md) explica cómo documentar el cambio de dirección, decidir si repetir k6 y asociar la etiqueta al SHA evaluado.
 
 ## Referencias
 
