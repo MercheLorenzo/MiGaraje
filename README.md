@@ -5,12 +5,16 @@
 # MiGaraje - Mantenimiento de vehículos
 
 <!-- CI/CD y Release -->
+**CI/CD y versionado**
+
 [![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
 [![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
 [![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
 [![Release](https://img.shields.io/github/v/release/MercheLorenzo/MiGaraje?color=success)](https://github.com/MercheLorenzo/MiGaraje/releases)
 
 <!-- Backend y persistencia -->
+**Backend y persistencia**
+
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-REST-009688?logo=fastapi&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
@@ -18,12 +22,16 @@
 ![JWT](https://img.shields.io/badge/JWT-Authentication-8A2BE2?logo=jsonwebtokens&logoColor=white)
 
 <!-- Frontend -->
+**Frontend**
+
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white)
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
 ![Nginx](https://img.shields.io/badge/Nginx-Reverse_Proxy-009639?logo=nginx&logoColor=white)
 
 <!-- Cloud e infraestructura -->
+**Cloud e infraestructura**
+
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-IaC-844FBA?logo=terraform&logoColor=white)
 ![AWS](https://img.shields.io/badge/AWS-Cloud-232F3E?logo=amazonwebservices&logoColor=white)
@@ -32,17 +40,23 @@
 ![Rollback](https://img.shields.io/badge/Rollback-Automatic-2EA44F)
 
 <!-- Testing y calidad -->
+**Pruebas y calidad de código**
+
 ![Pytest](https://img.shields.io/badge/pytest-Testing-0A9EDC?logo=pytest&logoColor=white)
 ![Ruff](https://img.shields.io/badge/Ruff-Linting-D7FF64?logo=ruff&logoColor=black)
 ![Hadolint](https://img.shields.io/badge/Hadolint-Dockerfile-2496ED)
 
 <!-- Observabilidad y rendimiento -->
+**Observabilidad y rendimiento**
+
 ![Health Checks](https://img.shields.io/badge/Health-Checks-2EA44F)
 ![JSON Logs](https://img.shields.io/badge/Logging-JSON-2EA44F)
 ![Grafana k6](https://img.shields.io/badge/Grafana_k6-2.4.0-7D64FF?logo=k6&logoColor=white)
 ![Load Testing](https://img.shields.io/badge/Load-Testing-FF9900)
 
 <!-- Seguridad -->
+**Seguridad**
+
 ![Nginx](https://img.shields.io/badge/Nginx-HTTPS-009639?logo=nginx&logoColor=white)
 ![AWS IAM](https://img.shields.io/badge/AWS-IAM-FF9900)
 ![AWS SSM](https://img.shields.io/badge/AWS-Systems_Manager-FF9900)
