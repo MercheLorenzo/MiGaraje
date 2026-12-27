@@ -6,7 +6,18 @@
 
 **Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras - Máster Universitario en Ingeniería Informática - Universidad de Granada (2026–2027).
 
-> **Ejecución local - Hito 4.** El [README principal](../README.md) ofrece la presentación y evolución general de MiGaraje. Esta página se centra en el uso, la configuración, las limitaciones y los enlaces a la documentación técnica. Se conservan sin reescribir el [README del Hito 1](hito1readme.md), el [README del Hito 2](readme_hito2.md) y el [README del Hito 3](docs/hito3readme.md) para facilitar la evaluación histórica.
+> **Hito 5.** Usa la [portada](../README.md) para arrancar MiGaraje y esta guía para recorrer la aplicación. La documentación histórica se conserva en las portadas de los hitos [1](hito1readme.md), [2](readme_hito2.md), [3](hito3readme.md) y [4](readme_hito4.md).
+
+## Guía de revisión del Hito 5
+
+| Objetivo | Documentación | Comprobación |
+|---|---|---|
+| Saber si una API puede atender peticiones (#41) | [Salud y dependencias](health-checks.md) | [Respuesta antes y después de la carga](evidencias_hito5/aws/bd899b29/contexto.json) |
+| Seguir una petición entre servicios (#42) | [Formato de logs y propagación](logs-json.md) | [Eventos con el mismo identificador](evidencias_hito5/aws/bd899b29/capturas/aws26_1_correlacionLogs.png) |
+| Probar los escenarios en local (#43) | [Observabilidad y k6](HITO5_OBSERVABILIDAD_K6.md) | [Comparación de entornos](evidencias_hito5/README.md) |
+| Reproducir la publicación HTTPS (#44) | [Operación en AWS](HITO5_AWS.md) | [Entrega, acceso móvil y retirada](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) |
+| Evaluar rendimiento y recuperación (#45) | [Metodología](HITO5_AWS.md#cómo-se-interpretan-las-mediciones) | [Resultados de las cinco fases](evidencias_hito5/aws/bd899b29/README.md) |
+| Reproducir y entregar la versión (#46 y #47) | [Instalación](../README.md#ejecución-local) y [proceso de release](HITO5_RELEASE.md) | [Historial de versiones publicadas](https://github.com/MercheLorenzo/MiGaraje/releases) |
 
 ## ¿Qué problema resuelve?
 
@@ -42,14 +53,14 @@ La arquitectura vigente contiene **seis microservicios FastAPI**: los tres origi
 | `notifications-service` | 8004 | Avisos persistentes, preferencias, escaneo periódico, SMTP opcional |
 | `gateway-service` | 8090 | Registro/login, JWT, perfil, asociación usuario↔vehículo y acceso autorizado a las APIs |
 | `frontend` | 8080 | Desarrollo: Node.js y live-server |
-| `frontend-production` | 8081 | SPA servida por Nginx con proxy inverso `/api/` |
+| `frontend-production` | 80 (8081 en el PC) | SPA servida por Nginx con proxy inverso `/api/` |
 | `db` | 5432 | PostgreSQL 17 con cinco bases de datos lógicas |
 
 **Stack:** Python 3.12, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL 17, HTTPX, JWT y `hashlib.scrypt`, HTML/CSS/JavaScript sin framework ni compilación, Nginx, Node.js y Docker Compose. Cada servicio mantiene carpetas `app/api`, `app/services`, `app/models`, `app/clients`/`repositories` y `tests` cuando corresponden.
 
 ```mermaid
 flowchart TD
-  F["Navegador y Nginx"] --> G["Gateway · JWT y permisos"]
+  F["Navegador y Nginx"] --> G["Gateway - JWT y permisos"]
   G --> V["Vehículos"]
   G --> M["Mantenimiento"]
   G --> P["Planificación"]
@@ -57,14 +68,14 @@ flowchart TD
   G --> N["Notificaciones"]
   S --> V
   S --> M
-  G --> D[("PostgreSQL · cinco bases")]
+  G --> D[("PostgreSQL - cinco bases")]
   V --> D
   M --> D
   P --> D
   N --> D
 ```
 
-Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**, Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. Para exponer MiGaraje a Internet hacen falta medidas adicionales (HTTPS, endurecimiento y limitación de peticiones).
+Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**, Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. La [configuración en EC2](HITO5_AWS.md) añade TLS, límites por IP y un proxy de acceso al color activo.
 
 ## Cómo arrancar la aplicación (Windows / PowerShell)
 
@@ -77,7 +88,7 @@ git clone https://github.com/MercheLorenzo/MiGaraje.git
 Set-Location MiGaraje
 ```
 
-El código del Hito 4 está integrado en `main`. El [registro del laboratorio](evidencias_hito4/README.md) permite revisar la demostración de AWS por separado.
+Para generar el entorno automáticamente puedes usar el [bloque de la portada](../README.md#ejecución-local) y omitir los pasos manuales 2 y 3. La [demostración en AWS](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) se documenta por separado.
 
 **2. Crea tu configuración privada (solo si aún no existe `.env`):**
 
@@ -135,11 +146,11 @@ Los tres servicios originales conservan sus tests. Los nuevos incluyen tests de 
 Push-Location services/gateway-service
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
-.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m pytest -q tests ../../tests/observability
 Pop-Location
 ```
 
-Las [pruebas de los seis servicios](testing.md) y la integración HTTP con PostgreSQL finalizaron correctamente en la [CI de referencia](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996). El [workflow de CI](ci.md) también comprueba siete Dockerfiles, los recursos del frontend, los contratos de H4 y la configuración de Terraform.
+Las [pruebas de los seis servicios](testing.md) y la integración HTTP con PostgreSQL finalizaron correctamente en la [CI de referencia](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790). El [workflow de CI](ci.md) también comprueba siete Dockerfiles, los recursos del frontend, la observabilidad, los contratos de H4 y H5 y la configuración de Terraform.
 
 ## Despliegue del Hito 4
 
@@ -164,12 +175,12 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 - No hay subida de facturas, fotografías ni integración automática con Google Calendar: el JSON, CSV e ICS son exportaciones locales, **no sustituyen una copia de seguridad completa de PostgreSQL**.
 - El borrado de un vehículo elimina sus registros dependientes mediante varias API, y no existe transacción distribuida entre microservicios. Es recomendable hacer copia de seguridad antes de eliminar información importante.
 - El envío programado solo funciona mientras el contenedor de notificaciones esté ejecutándose. Los avisos pueden regenerarse manualmente con **Comprobar avisos**, y se evita repetir el mismo aviso para la misma tarea y plazo.
-- Esta es una aplicación académica preparada para desarrollo local. **No la publiques en Internet sin revisar antes la configuración de seguridad, HTTPS y protección frente a abuso**.
+- La publicación temporal en AWS usa los archivos de producción y la configuración de red de H5. En la instalación local utiliza datos ficticios y evita abrir los puertos de desarrollo a Internet.
 
 ## Documentación
 
-- [README del Hito 1](hito1readme.md), [README del Hito 2](readme_hito2.md) y [README del Hito 3](docs/hito3readme.md): versiones anteriores conservadas.
-- [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 4.
+- [README del Hito 1](hito1readme.md), [README del Hito 2](readme_hito2.md), [README del Hito 3](hito3readme.md) y [README del Hito 4](readme_hito4.md).
+- [README principal actual](../README.md): funcionalidades, arquitectura y evolución hasta el Hito 5.
 - [Memoria del Hito 3 con capturas](HITO3.md): IaC, reconciliación y teardown.
 - [Docker y persistencia](docker.md), [Frontend](frontend.md), [API REST y Swagger](API_REST_SWAGGER.md), [Administración](ADMINISTRACION.md), [Pruebas](testing.md), [CI](ci.md) y [Health checks](health-checks.md).
 - [Diagrama de arquitectura](architecture.mmd), [Guía Terraform](../infra/terraform/aws/README.md) y [convención de commits](COMMIT_CONVENTION.md).

@@ -95,7 +95,7 @@ El [script de k6](../tests/load/migaraje.js) inicia sesión una vez por perfil y
 
 La suite sumó **732 lecturas** y el smoke añadió **16**. El proceso terminó con código `0`. Los RPS se calculan dividiendo las lecturas entre los segundos programados de cada fase. En estrés, el 95 % de las lecturas tardó unos 214 ms o menos y el 99 % quedó por debajo de unos 332 ms.
 
-Al volver a un usuario, el rendimiento se acercó al inicial. El p95 bajó a 150 ms y quedó un 16,6 % por encima de la referencia. Con solo 48 lecturas de recuperación, el p99 es orientativo. Para localizar el punto de saturación en AWS habrá que medir también el consumo de recursos allí.
+Al volver a un usuario, el rendimiento se acercó al inicial. El p95 bajó a 150 ms y quedó un 16,6 % por encima de la referencia. Con solo 48 lecturas de recuperación, el p99 es orientativo. El [ensayo posterior en AWS](evidencias_hito5/aws/bd899b29/README.md) incorporó muestras de CPU, memoria y salud sin llegar al criterio de saturación en el intervalo probado.
 
 Consulta el último resumen local para distinguir fallos generales, respuestas 5xx, errores 4xx y tiempos de espera agotados.
 
@@ -111,6 +111,6 @@ Una ejecución completa que supera los umbrales debe mostrar `aborted = False`, 
 
 ## Alcance de la validación
 
-GitHub Actions ejecutó las pruebas de las seis API, los contratos de observabilidad y la integración HTTP con PostgreSQL. Las mediciones de k6 de esta página proceden de una ejecución local con Docker. El [despliegue público por HTTPS](https://github.com/MercheLorenzo/MiGaraje/issues/44) y el [análisis de carga y recursos en AWS](https://github.com/MercheLorenzo/MiGaraje/issues/45) tienen su propia validación.
+GitHub Actions ejecutó las pruebas de las seis API, los contratos de observabilidad y la integración HTTP con PostgreSQL. Las mediciones de k6 de esta página proceden de una ejecución local con Docker. El [despliegue público por HTTPS](https://github.com/MercheLorenzo/MiGaraje/issues/44) y el [análisis de carga y recursos en AWS](https://github.com/MercheLorenzo/MiGaraje/issues/45) se documentan en el [registro de despliegue](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) y en la [comparación de entornos](evidencias_hito5/README.md).
 
 Al terminar, `docker compose down` detiene el entorno local y conserva el volumen de PostgreSQL.

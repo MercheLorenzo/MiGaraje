@@ -1,6 +1,6 @@
 # Dockerización, orquestación y optimización de MiGaraje
 
-> Esta guía explica el [Compose local](../compose.yaml). El Hito 4 usa archivos distintos para [la aplicación](../deploy/compose.production.yaml) y [PostgreSQL](../deploy/compose.db.yaml). Consulta la [memoria de CD](HITO4.md) y las [evidencias](evidencias_hito4/README.md) para el despliegue en AWS.
+> Esta guía explica el [Compose local](../compose.yaml). Los hitos 4 y 5 usan archivos distintos para [la aplicación](../deploy/compose.production.yaml) y [PostgreSQL](../deploy/compose.db.yaml). Consulta la [memoria de CD](HITO4.md) y la [guía del Hito 5](HITO5_AWS.md) para el despliegue en AWS.
 
 ## 1. Objetivo y alcance
 
@@ -212,6 +212,10 @@ La configuración Terraform de `infra/terraform/aws` aprovisionó, durante el ex
 Los secretos de la instalación AWS se generan en la instancia y se guardan fuera del repositorio y de la configuración Terraform. El acceso de laboratorio está previsto mediante **SSM port forwarding**, no se supone que los puertos de aplicación sean públicos en Internet.
 
 Tras completar las pruebas de infraestructura, deriva, reconciliación y bloqueo de estado, se ejecutó `terraform destroy`. **La instancia EC2 y el EBS de la práctica no están actualmente desplegados**, se conserva el bucket privado S3 del backend remoto para los siguientes hitos. Véanse la [memoria con evidencias](HITO3.md) y la [guía de infraestructura](../infra/terraform/aws/README.md).
+
+### Contenedores durante el ensayo del Hito 5
+
+El [estado en EC2](evidencias_hito5/aws/bd899b29/capturas/aws16_contenedoresHealthy.png) muestra siete contenedores del color activo y PostgreSQL compartido. Las cinco migraciones terminaron correctamente. El frontend se publica en loopback por el puerto 18081 o 28081. La entrada HTTPS de Nginx en la máquina dirige el tráfico al proxy local del puerto 8081. Para cerrar la instalación remota se sigue la [retirada de AWS](HITO5_AWS.md#13-cerrar-el-acceso-cuando-termine-la-evaluación). Detener el proyecto Compose del PC solo afecta al entorno local.
 
 ## 10. Decisiones y límites
 

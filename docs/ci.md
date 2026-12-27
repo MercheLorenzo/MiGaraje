@@ -1,6 +1,6 @@
 # Integración continua (CI) - MiGaraje
 
-[MiGaraje CI](../.github/workflows/ci.yml) - [Validación de Terraform](../.github/workflows/terraform.yml) - [MiGaraje CD](../.github/workflows/cd.yml) - [Evidencias](evidencias_hito4/README.md)
+[MiGaraje CI](../.github/workflows/ci.yml) - [Validación de Terraform](../.github/workflows/terraform.yml) - [MiGaraje CD](../.github/workflows/cd.yml) - [Evidencias de H4](evidencias_hito4/README.md) - [Evidencias de H5](evidencias_hito5/README.md)
 
 ## 1. Introducción
 
@@ -62,7 +62,8 @@ Para cada servicio se llevan a cabo las siguientes operaciones:
 3. Instalar `requirements-dev.txt`.
 4. Ejecutar `ruff check .` para el análisis estático del código.
 5. Ejecutar `ruff format --check .` para comprobar el formato Python.
-6. Ejecutar `python -m pytest -v` para las pruebas automatizadas del servicio.
+6. Ejecutar `python -m pytest -v` para las pruebas del servicio.
+7. Ejecutar `python -m pytest -q ../../tests/observability` con el código de ese mismo servicio para comprobar salud y registros JSON.
 
 **Ruff es obligatorio:** las comprobaciones no utilizan `continue-on-error: true`. Un error de lint o formato hace fallar el job, igual que un fallo en `pytest`.
 
@@ -128,9 +129,9 @@ La variable `MIGARAJE_E2E_ALLOW_WRITES=1` se activa únicamente en los scripts q
 
 El job dispone de un tiempo máximo de ejecución de 35 minutos.
 
-### 3.6. Contratos y validación de H4 (`h4-checks`)
+### 3.6. Contratos de infraestructura y despliegue (`h4-checks`)
 
-El [trabajo de H4](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996/job/154676604037) comprueba el formato de Terraform, inicializa `infra/terraform/cd` sin backend, valida los módulos y ejecuta las pruebas de H3 y H4. El ensayo local de los códigos del plan utiliza el proveedor integrado `terraform_data` en una carpeta temporal. El acceso al estado real en S3 solo ocurre durante la auditoría de CD.
+El trabajo `h4-checks` de la [CI](../.github/workflows/ci.yml) comprueba el formato de Terraform, inicializa `infra/terraform/cd` sin backend, valida los módulos y ejecuta las pruebas de H3, H4 y [H5](../scripts/test_hito5.py). El ensayo local de los códigos del plan utiliza el proveedor integrado `terraform_data` en una carpeta temporal. El acceso al estado real en S3 solo ocurre durante la auditoría de CD.
 
 ### 3.7. Publicación de imágenes GHCR (`publish-images`)
 
@@ -211,3 +212,9 @@ MiGaraje dispone de una integración continua que abarca **seis microservicios, 
 La [CI del 17 de diciembre](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50159026996) completó 30 trabajos. Con `H4_ENABLED=true`, un `push` válido a `main` que supera CI habilita la secuencia `trust → audit → images → deploy`. La comprobación de cada digest vincula la entrega con la ejecución exacta de CI. Las [pruebas de exclusión](evidencias_hito4/exclusiones/README.md) documentan los demás eventos.
 
 El [laboratorio de H4](evidencias_hito4/retirada/README.md) quedó retirado con `H4_ENABLED=false`. La validación y la publicación de CI siguen sus propias condiciones. El 20 de diciembre un cambio de documentación en `main` superó [CI](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611698700) y los [cuatro trabajos de CD](https://github.com/MercheLorenzo/MiGaraje/actions/runs/50611984263) quedaron omitidos.
+
+## 9. CI y despliegue público del Hito 5
+
+En la [CI del 27 de diciembre](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790) se publicaron siete imágenes para `e04d410`. El [CD correspondiente](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52138213065) comprobó la revisión, el plan sin diferencias, las reglas 80/443 y la entrega por digest. `H5_PUBLIC` define el valor de `TF_VAR_h5_public` en la auditoría. `H4_ENABLED` habilita la entrega automática de los pushes válidos a `main`.
+
+En una rama `docs/**` la CI principal se activa al abrir o actualizar la PR hacia `main`. Su publicación en GHCR queda reservada al flujo autorizado. El workflow separado de Terraform usa filtros de rutas y puede no aparecer en una PR documental. El ensayo de [k6 contra la EC2](evidencias_hito5/aws/bd899b29/README.md) se inicia de forma controlada desde un cliente externo.

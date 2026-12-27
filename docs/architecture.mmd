@@ -1,90 +1,16 @@
-%%{init: {"theme": "base", "themeVariables": {"background": "#F8FAFC", "primaryColor": "#EFF6FF", "primaryTextColor": "#0F172A", "primaryBorderColor": "#2563EB", "secondaryColor": "#EDE9FE", "tertiaryColor": "#F1F5F9", "lineColor": "#64748B", "textColor": "#0F172A", "clusterBkg": "#F8FAFC", "clusterBorder": "#94A3B8", "edgeLabelBackground": "#F8FAFC", "fontSize": "14px"}}}%%
-flowchart TB
-    %% Arquitectura implementada de MiGaraje en el Hito 3 (2026-2027).
-    %% El diagrama inicial previsto en el Hito 1 se conserva en docs/hito1readme.md.
-
-    USER["Navegador / usuario"]
-
-    subgraph COMPOSE["MiGaraje · Docker Compose"]
-        WEB["Frontend de producción: Nginx 8081\nSPA HTML · CSS · JavaScript"]
-        DEV["Frontend de desarrollo: Node.js 8080"]
-        GW["API Gateway FastAPI 8090\nJWT · permisos · panel admin"]
-
-        VEH["Vehicles Service 8000"]
-        MAIN["Maintenance Service 8001"]
-        PLAN["Maintenance Planning Service 8002"]
-        STATS["Statistics Service 8003"]
-        NOTI["Notifications Service 8004\nEscaneo periódico"]
-
-        subgraph PG["PostgreSQL 17 · un servidor, cinco bases lógicas"]
-            DBV[("migaraje_vehicles")]
-            DBM[("migaraje_maintenance")]
-            DBP[("migaraje_planning")]
-            DBG[("migaraje_gateway")]
-            DBN[("migaraje_notifications")]
-        end
-    end
-
-    SMTP["Servidor SMTP opcional"]
-
-    USER -->|"HTTP 8081"| WEB
-    USER -.->|"HTTP 8080, desarrollo"| DEV
-    WEB -->|"/api/ · proxy inverso"| GW
-    DEV -.->|"CORS · localhost:8090/api"| GW
-
-    GW -->|"REST interno"| VEH
-    GW -->|"REST interno"| MAIN
-    GW -->|"REST interno"| PLAN
-    GW -->|"REST interno"| STATS
-    GW -->|"REST interno"| NOTI
-
-    VEH --> DBV
-    MAIN --> DBM
-    PLAN --> DBP
-    GW --> DBG
-    NOTI --> DBN
-
-    MAIN -.->|"Consultar vehículos"| VEH
-    PLAN -.->|"Consultar vehículos y kilometraje"| VEH
-    STATS -.->|"Consultar datos"| VEH
-    STATS -.->|"Consultar intervenciones"| MAIN
-    NOTI -.->|"Consultar tareas"| PLAN
-    NOTI -.->|"Consultar usuarios"| GW
-    NOTI -.->|"Consultar kilometraje"| VEH
-    NOTI -.->|"Correo opcional"| SMTP
-
-    subgraph AWS["Hito 3 · infraestructura AWS de laboratorio (ya destruida)"]
-        TF["Terraform · módulos network, compute y storage"]
-        EC2["EC2 Ubuntu · Docker mediante cloud-init"]
-        EBS[("EBS gp3 cifrado · datos Docker y PostgreSQL")]
-    end
-
-    S3[("S3 · backend remoto Terraform\nEstado cifrado y bloqueo de estado")]
-    TF -.->|"Estado remoto"| S3
-    TF -.->|"Aprovisionamiento reproducible"| EC2
-    EC2 -.->|"Instaló la pila Compose"| WEB
-    EC2 -.->|"Directorio de datos Docker"| EBS
-    EBS -.->|"Persistencia de PostgreSQL"| PG
-
-    %% Estilos con contraste estable tanto en GitHub claro como oscuro.
-    %% Evitan flechas negras sobre fondo oscuro y textos poco legibles.
-    classDef visitor fill:#E0F2FE,stroke:#0369A1,color:#0C4A6E,stroke-width:1.8px;
-    classDef frontend fill:#DBEAFE,stroke:#2563EB,color:#1E3A8A,stroke-width:1.6px;
-    classDef backend fill:#EDE9FE,stroke:#7C3AED,color:#312E81,stroke-width:1.6px;
-    classDef database fill:#DCFCE7,stroke:#15803D,color:#14532D,stroke-width:1.6px;
-    classDef cloud fill:#FFEDD5,stroke:#C2410C,color:#7C2D12,stroke-width:1.6px;
-    classDef external fill:#F1F5F9,stroke:#475569,color:#0F172A,stroke-width:1.6px;
-
-    class USER visitor;
-    class WEB,DEV frontend;
-    class GW,VEH,MAIN,PLAN,STATS,NOTI backend;
-    class DBV,DBM,DBP,DBG,DBN,EBS,S3 database;
-    class TF,EC2 cloud;
-    class SMTP external;
-
-    style COMPOSE fill:#F8FAFC,stroke:#94A3B8,color:#0F172A,stroke-width:2px;
-    style PG fill:#F0FDF4,stroke:#86EFAC,color:#14532D,stroke-width:2px;
-    style AWS fill:#FFF7ED,stroke:#FDBA74,color:#7C2D12,stroke-width:2px;
-
-    %% Flechas y conexiones punteadas visibles en fondos claros y oscuros.
-    linkStyle default stroke:#64748B,stroke-width:2px;
+flowchart TD
+  C["Navegador o k6 externo"] -->|HTTPS 443| T["Nginx en EC2"]
+  T -->|"127.0.0.1:8081"| F["Frontend activo - blue o green"]
+  F -->|"/api y salud"| G["Gateway - FastAPI"]
+  G --> V["Vehículos"]
+  G --> M["Mantenimiento"]
+  G --> P["Planificación"]
+  G --> N["Notificaciones"]
+  G --> S["Estadísticas"]
+  S --> V
+  S --> M
+  G --> D[("PostgreSQL 17 - cinco bases")]
+  V --> D
+  M --> D
+  P --> D
+  N --> D

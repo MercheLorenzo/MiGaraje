@@ -1,6 +1,6 @@
 # Logs JSON y seguimiento de peticiones
 
-Hito 5 · [Issue #42](https://github.com/MercheLorenzo/MiGaraje/issues/42). Los seis procesos FastAPI emiten un objeto JSON en cada línea de salida estándar. El alcance es la aplicación y su servidor Uvicorn. PostgreSQL, Nginx y las migraciones tienen registros propios.
+Hito 5 - [Issue #42](https://github.com/MercheLorenzo/MiGaraje/issues/42). Los seis procesos FastAPI emiten un objeto JSON en cada línea de salida estándar. El alcance es la aplicación y su servidor Uvicorn. PostgreSQL, Nginx y las migraciones tienen registros propios.
 
 ## Qué se puede leer
 
@@ -35,7 +35,7 @@ docker compose logs --no-log-prefix --no-color --since 5m gateway-service vehicl
     Select-String -SimpleMatch $rid
 ```
 
-Deben aparecer dos eventos con el mismo identificador y servicios diferentes. En AWS, cuando se restaure el laboratorio, se podrán consultar desde una sesión de Systems Manager con `sudo docker ps --format '{{.Names}}'` y `sudo docker logs --tail 30 NOMBRE_DEL_CONTENEDOR` para el color activo. El envío a un servicio externo queda fuera de esta prueba local.
+Deben aparecer dos eventos con el mismo identificador y servicios diferentes. En una EC2 activa se consultan desde una sesión de Systems Manager con `sudo docker ps --format '{{.Names}}'` y `sudo docker logs --tail 30 NOMBRE_DEL_CONTENEDOR` para el color activo. El [ejemplo de consola](evidencias_hito5/aws/bd899b29/capturas/aws26_logsJSON.png) contiene dos peticiones distintas del mismo ensayo. Para demostrar la propagación entre servicios, consulta el [par de eventos de estrés](evidencias_hito5/aws/bd899b29/README.md#registros-y-capturas), con el UUID completo compartido.
 
 ## Verificación automática
 
