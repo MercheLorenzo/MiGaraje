@@ -60,7 +60,7 @@ La arquitectura vigente contiene **seis microservicios FastAPI**: los tres origi
 
 ```mermaid
 flowchart TD
-  F["Navegador y Nginx"] --> G["Gateway · JWT y permisos"]
+  F["Navegador y Nginx"] --> G["Gateway - JWT y permisos"]
   G --> V["Vehículos"]
   G --> M["Mantenimiento"]
   G --> P["Planificación"]
@@ -68,7 +68,7 @@ flowchart TD
   G --> N["Notificaciones"]
   S --> V
   S --> M
-  G --> D[("PostgreSQL · cinco bases")]
+  G --> D[("PostgreSQL - cinco bases")]
   V --> D
   M --> D
   P --> D
