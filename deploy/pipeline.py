@@ -78,6 +78,19 @@ def audit_plan(cwd):
         raise SystemExit(code if code in (1, 2) else 1)
 
 
+def check_ingress(permissions, public):
+    """Solo HTTP-01 y HTTPS con H5 activo. Rechaza reglas extra incluso sin drift."""
+    ports = []
+    for rule in permissions:
+        require(rule["IpProtocol"] == "tcp")
+        require(rule["FromPort"] == rule["ToPort"])
+        require([ip["CidrIp"] for ip in rule["IpRanges"]] == ["0.0.0.0/0"])
+        for key in ("Ipv6Ranges", "PrefixListIds", "UserIdGroupPairs"):
+            require(not rule.get(key))
+        ports.append(rule["FromPort"])
+    require(sorted(ports) == ([80, 443] if public else []))
+
+
 def audit():
     root = "infra/terraform/cd"
     bucket = ENV["TF_VAR_bucket"]
@@ -123,11 +136,12 @@ def audit():
     require(ec2["MetadataOptions"]["HttpTokens"] == "required")
     sg = tf("security_group_id")
     require([g["GroupId"] for g in ec2["SecurityGroups"]] == [sg])
-    require(
-        not aws("ec2", "describe-security-groups", "--group-ids", sg)["SecurityGroups"][
-            0
-        ]["IpPermissions"]
-    )
+    public = ENV.get("TF_VAR_h5_public", "false") == "true"
+    permissions = aws("ec2", "describe-security-groups", "--group-ids", sg)[
+        "SecurityGroups"
+    ][0]["IpPermissions"]
+    check_ingress(permissions, public)
+    exposure = "solo TCP 80/443 IPv4" if public else "sin entradas"
     volumes = aws(
         "ec2",
         "describe-volumes",
@@ -139,7 +153,7 @@ def audit():
     )
     require(all(v["Encrypted"] and v["AvailabilityZone"] == zone for v in volumes))
     report(
-        f"EC2 en {zone}. IMDSv2 obligatorio, sin entradas en el grupo de seguridad. Dos volúmenes EBS cifrados."
+        f"EC2 en {zone}. IMDSv2 obligatorio, {exposure} en el grupo de seguridad. Dos volúmenes EBS cifrados."
     )
     output("instance", instance)
     output("document", doc)

@@ -21,6 +21,18 @@ if (!local && (!/^https:\/\/[a-z0-9.-]+(:\d{1,5})?$/i.test(base) ||
 const profile = __ENV.MG_PROFILE || 'smoke';
 if (!['smoke', 'suite'].includes(profile)) throw new Error('MG_PROFILE debe ser smoke o suite');
 
+// Prefijo aleatorio de cada ensayo H5 para identificar sus lecturas en AWS.
+const trial = __ENV.MG_TRIAL || '';
+if (trial && !/^[a-f0-9]{8}$/.test(trial)) throw new Error('MG_TRIAL incorrecto');
+const phaseNames = ['smoke', 'baseline', 'load', 'stress', 'recovery'];
+
+function requestId(phase) {
+  // Identificador de correlación, sin valor de autenticación.
+  const part = () => Math.floor(Math.random() * 0x10000).toString(16).padStart(4, '0');
+  return trial + '-000' + phaseNames.indexOf(phase) + '-4' + part().slice(1) +
+    '-8' + part().slice(1) + '-' + part() + part() + part();
+}
+
 const timeout = integer('MG_TIMEOUT_S', 4, 1, 15);
 const pacing = integer('MG_PAUSE_MS', 500, 100, 5000);
 const initial = integer('MG_BASE_VUS', 1, 1, 10);
@@ -59,7 +71,8 @@ for (const [name, vus, duration] of plan) {
   };
   // Deja terminar la última petición antes de arrancar la siguiente fase.
   offset += duration + timeout + 1;
-  const m = { latency: new Trend(prefix + 'latency', true), duration };
+  const m = { latency: new Trend(prefix + 'latency', true), duration,
+    clock: new Trend(prefix + 'clock') };
   for (const key of counters) m[key] = new Counter(prefix + key);
   phases[name] = m;
   thresholds[prefix + 'requests'] = ['count>0'];
@@ -67,7 +80,7 @@ for (const [name, vus, duration] of plan) {
 }
 export const options = {
   scenarios, thresholds,
-  summaryTrendStats: ['p(95)', 'p(99)'],
+  summaryTrendStats: ['p(95)', 'p(99)', 'min', 'max'],
   maxRedirects: 0,
   setupTimeout: '30s',
 };
@@ -113,10 +126,14 @@ export default function ({ token }) {
   const end = exec.scenario.startTime + m.duration * 1000;
   for (const path of routes) {
     if (Date.now() >= end) return;
+    const headers = { Authorization: 'Bearer ' + token, Accept: 'application/json' };
+    if (trial) headers['X-Request-ID'] = requestId(phase);
+    m.clock.add(Date.now());
     const r = http.get(base + path, {
-      headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' },
+      headers,
       timeout: timeout + 's', redirects: 0, tags: { name: path, phase },
     });
+    m.clock.add(Date.now());
     const ok = r.status === 200 && !!validBody(path, jsonOrNull(r));
     check(r, { [path + ' · HTTP 200 y contenido válido']: () => ok }, { phase });
     m.requests.add(1);
@@ -157,6 +174,11 @@ export function handleSummary(data) {
       row[key] = metric ? metric.values.count : 0;
     }
     const latency = metrics[prefix + 'latency'];
+    if (trial && row.requests) {
+      const dt = metrics[prefix + 'clock'].values;
+      row.first_ms = Math.round(dt.min);
+      row.last_ms = Math.round(dt.max);
+    }
     row.window_complete = row.requests > 0 && data.state.testRunDurationMs >= phaseEnd - 1;
     row.rps = row.window_complete ? round(row.requests / duration) : null;
     phaseEnd += (timeout + 1) * 1000;
