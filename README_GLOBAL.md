@@ -8,7 +8,7 @@
 
 ¿Cuándo cambiaste el aceite por última vez? ¿Cuántos kilómetros faltan para la siguiente revisión? En MiGaraje puedes buscar la intervención, ver qué piezas utilizaste y programar la siguiente tarea desde el mismo garaje.
 
-[Instalación](#instalación-local) · [Primer recorrido](#tu-primer-vehículo) · [Arquitectura](#arquitectura) · [Despliegue en AWS](#despliegue-en-aws) · [Documentación técnica](README.md)
+[Instalación](#instalación-local) - [Primer recorrido](#tu-primer-vehículo) - [Arquitectura](#arquitectura) - [Despliegue en AWS](#despliegue-en-aws) - [Documentación técnica](README.md)
 
 ## Qué puedes hacer
 
@@ -118,6 +118,6 @@ Consulta la [guía de despliegue y retirada](docs/HITO5_AWS.md) antes de crear r
 - Cada API expone [sondas de salud](docs/health-checks.md). Los [registros JSON](docs/logs-json.md) permiten seguir una petición mediante `X-Request-ID`.
 - Puedes ejecutar las [pruebas por servicio](docs/testing.md) o probar las lecturas con [Grafana k6](tests/load/README.md). En una instalación de prueba con un vehículo, ejecuta `python -X utf8 tests/load/local.py --docker` para una comprobación breve.
 
-[Manual de uso](docs/README.md) · [Evidencias de rendimiento](docs/evidencias_hito5/README.md) · [Comunicar un problema](https://github.com/MercheLorenzo/MiGaraje/issues)
+[Manual de uso](docs/README.md) - [Evidencias de rendimiento](docs/evidencias_hito5/README.md) - [Comunicar un problema](https://github.com/MercheLorenzo/MiGaraje/issues)
 
-**Mercedes Lorenzo Aragón** · Máster Universitario en Ingeniería Informática · Universidad de Granada
+**Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática - Universidad de Granada
