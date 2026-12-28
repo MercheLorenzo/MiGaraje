@@ -1,6 +1,6 @@
 # MiGaraje - Guía de la API REST y Swagger
 
-> **Versión documentada:** API pública del Gateway, frontend funcional y seis microservicios de MiGaraje incluidos en el Hito 3. Esta guía describe la implementación del repositorio, no la instalación de un ZIP de actualización.
+> El Gateway expone la API de usuario de MiGaraje. La versión OpenAPI describe el contrato de esta API. La [versión del proyecto](../README.md#versión-y-acceso) corresponde al conjunto de servicios, frontend y despliegue.
 
 ## 1. Objetivo y accesos
 
@@ -22,12 +22,12 @@ Los puertos `8000`, `8001` y `8002` corresponden a los microservicios originales
 Desde la carpeta raíz del repositorio, en PowerShell:
 
 ```powershell
-# Solo en una instalación nueva; no sobrescribas un .env existente.
-Copy-Item .env.example .env
+# Solo en una instalación nueva, no sobrescribas un .env existente.
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
-Sustituye los valores de ejemplo por contraseñas y claves propias. La contraseña PostgreSQL debe coincidir con la incluida en las URL `*_DATABASE_URL`, `JWT_SECRET` e `INTERNAL_API_KEY` deben ser diferentes. El archivo `.env` no debe subirse a GitHub.
+Usa la misma contraseña en `POSTGRES_PASSWORD`, las cinco URL `*_DATABASE_URL` y la heredada `DATABASE_URL`. Genera dos valores distintos y aleatorios para `JWT_SECRET` e `INTERNAL_API_KEY`. El [arranque local](../README.md#ejecución-local) automatiza este paso. Mantén `.env` fuera de Git.
 
 Inicia el frontend de producción y los servicios dependientes:
 
@@ -137,7 +137,7 @@ Todas estas rutas admiten el parámetro opcional `year`. Las cuatro primeras tam
 | `PATCH` | `/api/notifications/{notification_id}/read` | Marcar un aviso como leído |
 | `POST` | `/api/notifications/test` | Probar correo de notificación, si SMTP está configurado |
 
-`reminder_offsets_days` admite valores distintos de **1, 7, 30 y 90 días**. Las notificaciones internas funcionan sin configurar SMTP. La prueba de envío de correo puede responder **503** si SMTP no está disponible o **429** si se repite antes de diez minutos.
+`reminder_offsets_days` admite entre uno y cuatro valores sin repetir, elegidos únicamente entre **1, 7, 30 y 90 días**. Las notificaciones internas funcionan sin configurar SMTP. La prueba de envío de correo puede responder **503** si SMTP no está disponible o **429** si se repite antes de diez minutos.
 
 ### 4.8. Administración: solo lectura
 
@@ -156,6 +156,7 @@ Un usuario normal recibe **403** y una solicitud sin autenticación recibe **401
 
 | Método | Ruta | Descripción |
 |---|---|---|
+| `GET` | `/health` | Comprueba la base de datos del Gateway. Devuelve 200 si responde y 503 si falla |
 | `GET` | `/health/live` | El proceso del Gateway responde |
 | `GET` | `/health/ready` | El proceso y la conexión a su base de datos responden |
 
