@@ -115,7 +115,7 @@ Consulta [Guía de API REST y Swagger](API_REST_SWAGGER.md) y [Panel de administ
 Para ejecutar MiGaraje desde un clon nuevo del repositorio:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
