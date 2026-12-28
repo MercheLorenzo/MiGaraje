@@ -49,7 +49,7 @@ Se inicia sesión una vez en `setup()` y se exige un usuario sin privilegios. Lo
 | stress | 6 | 20 s | Aumentar la demanda dentro de límites |
 | recovery | 1 | 15 s | Repetir la referencia y comparar |
 
-Cada fase usa `constant-vus`. Entre las ventanas de la suite se reservan el timeout más un segundo para cerrar solicitudes sin solapar fases. La suite predeterminada dura aproximadamente 95 s, más el inicio de sesión. El perfil pequeño sirve para validar el procedimiento. La saturación se determina en la prueba de AWS con métricas de recursos.
+Cada fase usa `constant-vus`. Entre las ventanas de la suite se reservan el timeout más un segundo para cerrar solicitudes sin solapar fases. La suite predeterminada dura aproximadamente 95 s, más el inicio de sesión. El perfil pequeño sirve para validar el procedimiento. En el [ensayo en AWS](../../docs/evidencias_hito5/aws/bd899b29/README.md) se analizaron los recursos y la recuperación sin alcanzar el criterio de saturación.
 
 ## Métricas y criterios de parada
 
@@ -102,7 +102,13 @@ try {
 
 Los valores de VU deben crecer estrictamente entre referencia, carga y estrés. Los límites son decisiones de esta práctica. Los valores máximos no son objetivos de capacidad. El JSON exportado se construye con campos permitidos y excluye credenciales, URL y respuestas. Evita la depuración HTTP, el volcado completo del resumen y cualquier publicación de variables de entorno. Usa solo credenciales de prueba y revisa el JSON antes de compartirlo.
 
-## Ejecución pública en una fase posterior
+## Ejecución pública por HTTPS
+
+Para reproducir el ensayo de diciembre, sigue la [guía de AWS](../../docs/HITO5_AWS.md) y ejecuta el lanzador `scripts/hito5.py load` desde un equipo externo. Configura 12, 30, 45, 30 y 30 segundos y vincula los registros de EC2 con las cinco fases. El [informe de resultados](../../docs/evidencias_hito5/aws/bd899b29/README.md) conserva la evidencia. La URL del ensayo está retirada.
+
+### Uso directo de k6 con otro despliegue propio
+
+Las opciones siguientes cambian el destino del cliente. El muestreo remoto de la guía de AWS requiere su lanzador específico.
 
 Solo para el despliegue propio autorizado y con presupuesto controlado. Primero comprueba que la URL pública funciona sin túnel y que existe un conjunto sintético. Desde un equipo externo al servidor, sustituye la configuración de destino y perfil del ejemplo anterior por las siguientes líneas. Conserva la lectura segura de credenciales, el comando de k6 y la limpieza del bloque `finally`.
 
