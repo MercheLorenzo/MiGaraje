@@ -61,7 +61,7 @@ El Dockerfile del frontend contiene dos objetivos:
 - **`development`**: `node:22-alpine`, `live-server@1.2.2`, con recarga durante el desarrollo, y el directorio `frontend/` se monta como volumen desde el anfitrión.
 - **`production`**: `nginx:alpine`, copia `index.html`, `css/`, `js/`, `MiGaraje.png` y `nginx.conf`, pero no incorpora Node.js ni `live-server`.
 
-Nginx sirve una aplicación web funcional y actúa también como **proxy inverso de `/api/`** hacia `gateway-service:8090`. El resto de rutas se resuelven desde `index.html` para la navegación de la aplicación.
+Nginx sirve la aplicación y reenvía `/api/`, `/health`, `/health/live` y `/health/ready` al Gateway. Las rutas de navegación de la interfaz se resuelven desde `index.html`. Consulta la [configuración de Nginx](../frontend/nginx.conf).
 
 Para ampliar la configuración del navegador, véase [Frontend](frontend.md).
 
@@ -111,13 +111,13 @@ La red Docker no sustituye al cortafuegos de la nube. En AWS, Terraform define a
 Desde la raíz del proyecto, en **PowerShell**:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
 Sustituye los valores de ejemplo por valores locales propios. En particular:
 
-- `POSTGRES_PASSWORD`: debe coincidir con la contraseña incluida en las URL `*_DATABASE_URL`.
+- `POSTGRES_PASSWORD`: debe coincidir con la contraseña incluida en las cinco URL `*_DATABASE_URL` y en `DATABASE_URL`.
 - `JWT_SECRET`: secreto largo y aleatorio para los tokens de usuario.
 - `INTERNAL_API_KEY`: clave distinta de la anterior, para las llamadas internas.
 - `VEHICLES_SERVICE_URL` y `PLANNING_SERVICE_URL`: deben utilizar los nombres de servicio de Compose.
@@ -163,7 +163,7 @@ Apagado sin borrar datos:
 docker compose down
 ```
 
-El archivo `backups/migaraje-backup.dump`, si se conserva en el repositorio, es **una copia de datos ficticios de demostración**, no una condición para arrancar MiGaraje ni una restauración automática. Compose crea los esquemas mediante Alembic, pero no importa ese volcado por defecto.
+La instalación parte de una base vacía y prepara el esquema con Alembic. No requiere copias de seguridad antiguas ni importa automáticamente volcados de datos. Para probarla, crea una cuenta y sigue el [ejemplo del primer vehículo](../README_GLOBAL.md#tu-primer-vehículo).
 
 ## 7. Salud y comprobaciones
 
