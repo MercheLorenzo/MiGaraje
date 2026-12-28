@@ -2,7 +2,7 @@
 
 Microservicio de gestión de mantenimientos y reparaciones de **MiGaraje**, una aplicación cloud-native destinada a registrar las intervenciones realizadas en los vehículos y facilitar el seguimiento de sus costes e historial.
 
-> **Versión Hito 3:** MiGaraje dispone de **seis microservicios**, con un **Gateway** que autentica a los usuarios con JWT y aplica la separación de datos por propietario. `maintenance-service` ofrece una API **interna**, protegida por `X-Internal-Key` en Docker Compose; para las operaciones de usuario se emplea el [Swagger público del Gateway](../../docs/API_REST_SWAGGER.md).
+> MiGaraje dispone de **seis microservicios**, con un **Gateway** que autentica a los usuarios con JWT y aplica la separación de datos por propietario. `maintenance-service` ofrece una API **interna**, protegida por `X-Internal-Key` en Docker Compose. Para las operaciones de usuario se emplea el [Swagger público del Gateway](../../docs/API_REST_SWAGGER.md).
 
 ## Índice
 
@@ -158,7 +158,7 @@ Con el servicio ejecutándose y el puerto `127.0.0.1:8001` publicado para diagn�
 | API | `http://localhost:8001` | Dirección base del servicio. |
 | Swagger UI | `http://localhost:8001/docs` | Documentación interactiva para explorar y probar la API. |
 | OpenAPI | `http://localhost:8001/openapi.json` | Especificación OpenAPI generada por FastAPI. |
-| Salud | `http://localhost:8001/health` | Comprobación básica del servicio. |
+| Salud | `http://localhost:8001/health` | Comprueba la conexión a su base mediante `SELECT 1`. |
 | Disponibilidad del proceso | `http://localhost:8001/health/live` | Comprueba que el servicio está vivo. |
 | Disponibilidad de la aplicación | `http://localhost:8001/health/ready` | Comprueba que la base de datos es accesible. |
 
@@ -238,7 +238,7 @@ python -m alembic history
 
 El microservicio dispone de tres endpoints para comprobar su estado:
 
-- `/health`: comprobación básica de que el servicio responde.
+- `/health` comprueba la conexión a la base propia en un máximo de 1,5 s. Devuelve 200 si responde y 503 si falla. Consulta [las sondas de salud](../../docs/health-checks.md) y los [logs JSON](../../docs/logs-json.md).
 - `/health/live`: comprueba que el proceso está vivo.
 - `/health/ready`: comprueba que el servicio puede acceder a la base de datos.
 
