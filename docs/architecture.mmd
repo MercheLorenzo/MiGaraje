@@ -1,16 +1,22 @@
 flowchart TD
-  C["Navegador o k6 externo"] -->|HTTPS 443| T["Nginx en EC2"]
-  T -->|"127.0.0.1:8081"| F["Frontend activo - blue o green"]
-  F -->|"/api y salud"| G["Gateway - FastAPI"]
+  C["Navegador o k6 externo"] -->|"HTTPS 443"| T["Nginx en EC2 - TLS"]
+  T -->|"127.0.0.1:8081"| A["Proxy del color activo"]
+  A -->|"blue 18081 o green 28081"| F["Frontend - Nginx en Docker"]
+  F -->|"/api/ y sondas de salud"| G["Gateway - JWT y permisos"]
+  G --> N["Notificaciones"]
+  G --> P["Planificación"]
   G --> V["Vehículos"]
   G --> M["Mantenimiento"]
-  G --> P["Planificación"]
-  G --> N["Notificaciones"]
   G --> S["Estadísticas"]
-  S --> V
-  S --> M
-  G --> D[("PostgreSQL 17 - cinco bases")]
+  S -.-> V
+  S -.-> M
+  P -.-> V
+  M -.-> V
+  N -.-> P
+  N -.-> V
+  N -.->|"/internal/users"| G
+  G --> D[("PostgreSQL 17 - cinco bases lógicas")]
+  N --> D
+  P --> D
   V --> D
   M --> D
-  P --> D
-  N --> D
