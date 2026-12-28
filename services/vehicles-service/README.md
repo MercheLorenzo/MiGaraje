@@ -2,7 +2,7 @@
 
 Microservicio de gestión de vehículos de **MiGaraje**, una aplicación cloud-native destinada a facilitar el registro y la gestión de vehículos personales, así como el seguimiento de su mantenimiento.
 
-> **Versión Hito 3 (2026–2027):** este servicio forma parte de una arquitectura de **seis microservicios**. Su API de negocio es **interna** y se protege con `X-Internal-Key` en Docker Compose. Para registrar usuarios y gestionar sus vehículos desde Swagger se utiliza la **[API pública del Gateway](../../docs/API_REST_SWAGGER.md)**, accesible en `http://localhost:8090/docs`.
+> Este servicio forma parte de una arquitectura de **seis microservicios**. Su API de negocio es **interna** y se protege con `X-Internal-Key` en Docker Compose. Para registrar usuarios y gestionar sus vehículos desde Swagger se utiliza la **[API pública del Gateway](../../docs/API_REST_SWAGGER.md)**, accesible en `http://localhost:8090/docs`.
 
 ## Índice
 
@@ -149,7 +149,7 @@ Con el servicio ejecutándose y el puerto ligado a `127.0.0.1` por Docker Compos
 | API | `http://localhost:8000` | Dirección base del servicio. |
 | Swagger UI | `http://localhost:8000/docs` | Documentación interactiva para explorar y probar la API. |
 | OpenAPI | `http://localhost:8000/openapi.json` | Especificación OpenAPI generada por FastAPI. |
-| Salud | `http://localhost:8000/health` | Comprobación básica del servicio. |
+| Salud | `http://localhost:8000/health` | Comprueba la conexión a su base mediante `SELECT 1`. |
 | Disponibilidad del proceso | `http://localhost:8000/health/live` | Comprueba que el servicio está vivo. |
 | Disponibilidad de la aplicación | `http://localhost:8000/health/ready` | Comprueba que la base de datos es accesible. |
 
@@ -235,7 +235,7 @@ python -m alembic history
 
 El microservicio dispone de tres endpoints para comprobar su estado:
 
-- `/health`: comprobación básica de que el servicio responde.
+- `/health` comprueba la conexión a la base propia en un máximo de 1,5 s. Devuelve 200 si responde y 503 si falla. Consulta [las sondas de salud](../../docs/health-checks.md) y los [logs JSON](../../docs/logs-json.md).
 - `/health/live`: comprueba que el proceso está vivo.
 - `/health/ready`: comprueba que el servicio puede acceder a la base de datos.
 
