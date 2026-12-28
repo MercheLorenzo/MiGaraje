@@ -2,7 +2,7 @@
 
 **API pública de MiGaraje** y punto de entrada del navegador a la arquitectura actual de **seis microservicios**. Centraliza autenticación, permisos y documentación Swagger, sin sustituir las API internas de Vehicles, Maintenance, Planning, Statistics y Notifications.
 
-> **Versión Hito 3:** la instalación local recomendada se realiza desde el repositorio con `docker compose up -d --build frontend-production`. Para operaciones de usuario se utiliza `http://localhost:8090/docs`, no los Swagger internos protegidos con clave de servicio.
+> Para utilizar MiGaraje, sigue el [arranque local](../../README.md#ejecución-local) y abre `http://localhost:8090/docs` para probar las operaciones de usuario.
 
 ## Responsabilidades
 
@@ -47,6 +47,8 @@ Accesos recomendados:
 | Interfaz web (Nginx) | `http://localhost:8081` |
 | Swagger API pública | `http://localhost:8090/docs` |
 | Disponibilidad del Gateway | `http://localhost:8090/health/ready` |
+| Vida del proceso | `http://localhost:8090/health/live` |
+| Conectividad con la base del Gateway | `http://localhost:8090/health` |
 
 En producción local, Nginx reenvía `/api/` al Gateway. En el frontend de desarrollo (`8080`), las llamadas se dirigen a `http://localhost:8090/api` con CORS autorizado para ese origen.
 
@@ -75,7 +77,7 @@ python -m ruff format --check .
 
 Estas pruebas abarcan JWT, autorización, propiedad de recursos, Swagger/OpenAPI, CRUD y el panel admin. GitHub Actions también ejecuta la integración HTTP real mediante `scripts/e2e_gateway.py` y `scripts/e2e_admin.py` en **bases de datos desechables**. Estos scripts generan registros de prueba y no deben ejecutarse contra una base con datos que se desee conservar. Consulta [Pruebas](../../docs/testing.md) y [CI](../../docs/ci.md).
 
-**Seguridad:** pensado para ejecución local. Si se publica en Internet es necesario añadir TLS/HTTPS, limitación de solicitudes, revisión de configuración de CORS, gestión robusta de secretos y pruebas adicionales de seguridad.
+Las [sondas de salud](../../docs/health-checks.md) verifican el proceso y la base de datos del Gateway. El identificador de petición permite [correlacionar registros JSON](../../docs/logs-json.md) con los demás servicios.
 
 ## Acceso administrativo de solo lectura
 
@@ -92,6 +94,6 @@ El nuevo rol invalida los tokens anteriores. Se debe cerrar sesión y volver a e
 - El registro público siempre crea cuentas `user`, y la promoción a `admin` se realiza desde un comando local autorizado, sin un endpoint público para cambiar roles.
 - Los JWT se emiten con caducidad de **8 horas** y se invalidan cuando se cambia la contraseña o el rol de una cuenta.
 - `INTERNAL_API_KEY` es una **credencial de servicio** para llamadas entre contenedores, no se introduce en el navegador ni en Swagger del Gateway.
-- La configuración local de la aplicación no constituye, por sí sola, un despliegue endurecido para Internet. Antes de exponerla públicamente serían necesarios TLS/HTTPS, una gestión adecuada de secretos y una revisión adicional de controles de seguridad.
+- El entorno local se utiliza para desarrollo y pruebas. El [despliegue temporal en AWS](../../docs/HITO5_AWS.md) añade HTTPS, control de entrada y límites de peticiones por IP.
 
 Más información: [API REST y Swagger](../../docs/API_REST_SWAGGER.md) - [Frontend](../../docs/frontend.md) - [Docker Compose](../../docs/docker.md).
