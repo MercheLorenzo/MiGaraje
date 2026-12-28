@@ -2,11 +2,13 @@
 
 En la prueba local del **26 de diciembre de 2026**, MiGaraje atendió **748 lecturas autenticadas sin fallos ni respuestas 5xx**. Al pasar de uno a seis usuarios virtuales, el rendimiento subió de 3,33 a 17,60 peticiones por segundo y el p95 de latencia pasó de 129 a 214 ms.
 
-[Commit evaluado `add1657`](https://github.com/MercheLorenzo/MiGaraje/commit/add1657ec1149eec892807bab4b5d9575bc97be7) - [GitHub Actions #102](https://github.com/MercheLorenzo/MiGaraje/actions/runs/51940196499) - [Configuración de CI](../.github/workflows/ci.yml)
+[Revisión del ensayo local `add1657`](https://github.com/MercheLorenzo/MiGaraje/commit/add1657ec1149eec892807bab4b5d9575bc97be7) - [GitHub Actions #102](https://github.com/MercheLorenzo/MiGaraje/actions/runs/51940196499) - [CI de esa revisión](https://github.com/MercheLorenzo/MiGaraje/blob/add1657ec1149eec892807bab4b5d9575bc97be7/.github/workflows/ci.yml)
+
+Esta página conserva los resultados locales. El [ensayo público de AWS](evidencias_hito5/aws/bd899b29/README.md) se ejecutó el 27 de diciembre sobre `e04d410`, con otras duraciones y muestreo de recursos. La [guía de AWS](HITO5_AWS.md) explica cómo verificar una nueva instancia.
 
 ## Preparación local
 
-Ejecuta los bloques en PowerShell desde la raíz del repositorio. Usa Python 3.11 o posterior, Docker Desktop con contenedores Linux y el [archivo de configuración local](../.env.example). Si ya tienes un `.env` configurado, consérvalo. Para una instalación nueva, sigue el [README principal](../README.md).
+Ejecuta los bloques en PowerShell desde la raíz del repositorio. Usa Python 3.11 o posterior, `curl.exe`, Docker Desktop con contenedores Linux y Compose compatible con `--wait` y el [archivo de configuración local](../.env.example). Si ya tienes un `.env` configurado, consérvalo. Para una instalación nueva, sigue el [README principal](../README.md).
 
 ```powershell
 docker compose config --quiet
@@ -79,7 +81,7 @@ python -X utf8 tests/load/local.py --docker --suite
 if ($LASTEXITCODE -ne 0) { throw 'Revisa la cuenta, los datos y los umbrales de k6.' }
 ```
 
-El [script de k6](../tests/load/migaraje.js) inicia sesión una vez por perfil y excluye el login de las métricas. Los usuarios virtuales (VU) comparten la cuenta y consultan `GET /api/vehicles` y `GET /api/statistics/summary`. Cada lectura exige HTTP 200 y un JSON con la estructura esperada. La pausa entre iteraciones es de 500 ms y el límite por petición es de 4 s.
+El [script del ensayo local](https://github.com/MercheLorenzo/MiGaraje/blob/add1657ec1149eec892807bab4b5d9575bc97be7/tests/load/migaraje.js) inicia sesión una vez por perfil y excluye el login de las métricas. Los usuarios virtuales (VU) comparten la cuenta y consultan `GET /api/vehicles` y `GET /api/statistics/summary`. Cada lectura exige HTTP 200 y un JSON con la estructura esperada. La pausa entre iteraciones es de 500 ms y el límite por petición es de 4 s. El [script actual](../tests/load/migaraje.js) añade marcas de tiempo y un identificador de ensayo para correlacionar las fases en AWS.
 
 ### Resultados locales del 26/12/2026
 
@@ -102,6 +104,7 @@ Consulta el último resumen local para distinguir fallos generales, respuestas 5
 ```powershell
 $ultimo = Get-ChildItem tests/load/results/suite-*.json |
     Sort-Object LastWriteTime -Descending | Select-Object -First 1
+if (-not $ultimo) { throw "No hay una suite local guardada. Comprueba el resultado del smoke." }
 $informe = Get-Content $ultimo.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
 $informe | Select-Object aborted, thresholds_ok
 $informe.phases | Format-Table phase, window_complete, failure_pct, http_5xx_pct, http_4xx, timeouts, invalid_body -AutoSize
