@@ -119,7 +119,7 @@ El workflow se organiza en siete trabajos.
 
 | Job | Validación |
 |---|---|
-| `test` | Matriz de los seis microservicios: instalación de dependencias, `ruff check .`, `ruff format --check .` y `pytest -v tests ../../tests/observability` |
+| `test` | Matriz de los seis microservicios: instalación de dependencias, `ruff check .`, `ruff format --check .` y `python -m pytest -v` seguido de `python -m pytest -q ../../tests/observability` |
 | `lint-dockerfiles` | Hadolint sobre los siete Dockerfiles, con umbral de fallo `warning` |
 | `build-images` | Construcción del target `production` de las siete imágenes Docker |
 | `frontend-checks` | Sintaxis de `frontend/js/app.js` y `frontend/js/theme.js`, regresión del estado de tareas y comprobación de recursos estáticos |
