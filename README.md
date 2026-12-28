@@ -4,13 +4,23 @@
 
 # MiGaraje - Mantenimiento de vehículos
 
-<!-- CI/CD y Release -->
-**CI/CD y versionado**
+MiGaraje reúne en una aplicación web el historial de tus vehículos, los gastos y las próximas revisiones por fecha o kilometraje.
+
+[Guía para nuevos usuarios](README_GLOBAL.md) - [Ejecutar en local](#ejecución-local) - [Ver la aplicación en el móvil](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md#2-qué-pudo-hacer-un-usuario-desde-otra-red) - [Informe de AWS](docs/evidencias_hito5/aws/bd899b29/README.md)
 
 [![MiGaraje CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/ci.yml)
 [![MiGaraje CD](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/cd.yml)
 [![Terraform CI](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml/badge.svg)](https://github.com/MercheLorenzo/MiGaraje/actions/workflows/terraform.yml)
 [![Release](https://img.shields.io/github/v/release/MercheLorenzo/MiGaraje?color=success)](https://github.com/MercheLorenzo/MiGaraje/releases)
+
+<!-- disponibilidad-inicio -->
+> **Demo en AWS - Dirección temporal.** El 27 de diciembre de 2026 se verificó el acceso público por HTTPS desde un PC y un móvil. La instancia se retiró al terminar. La [dirección histórica y las capturas](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) documentan ese ensayo. La IP quedó liberada y no debe reutilizarse.
+>
+> La próxima demostración está prevista para el **12 de enero de 2027, de 14:00 a 20:00 (hora peninsular española)**. Al recrear la EC2, la dirección puede cambiar. Se valida el certificado y se facilita la URL vigente durante la sesión. [Cómo se verifica el acceso](#versión-y-acceso).
+<!-- disponibilidad-fin -->
+
+<details>
+<summary>Tecnologías, infraestructura y pruebas</summary>
 
 <!-- Backend y persistencia -->
 **Backend y persistencia**
@@ -61,26 +71,22 @@
 ![AWS IAM](https://img.shields.io/badge/AWS-IAM-FF9900)
 ![AWS SSM](https://img.shields.io/badge/AWS-Systems_Manager-FF9900)
 
-<!-- disponibilidad-inicio -->
-> **Demo en AWS - Laboratorio retirado.** La demostración está prevista para el **12 de enero de 2027, de 14:00 a 20:00 (hora peninsular española)**. Aquí se publicará la dirección HTTPS cuando la nueva instancia supere las comprobaciones. La IPv4 del ensayo se liberó y puede pertenecer a otra persona.
-<!-- disponibilidad-fin -->
+</details>
 
-> **Versiones anteriores para evaluación:** [README del Hito 1](hito1readme.md), [README del Hito 2](readme_hito2.md), [README del Hito 3](hito3readme.md) y [README del Hito 4](readme_hito4.md). Esta portada describe el **Hito 5**. Se conservan las entregas previas para facilitar su revisión por la profesora.
+**Entregas para evaluación:** [Hito 1](docs/hito1readme.md) - [Hito 2](docs/readme_hito2.md) · [Hito 3](docs/hito3readme.md) - [Hito 4](docs/readme_hito4.md) - [Hito 5](#hito-5---observabilidad-carga-y-entrega)
 
-**[Probar en local](#ejecución-local) - [Ver la aplicación desde el móvil](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md#2-qué-pudo-hacer-un-usuario-desde-otra-red) - [Consultar el estado de la demo](https://github.com/MercheLorenzo/MiGaraje/issues/44)**
+Esta portada recoge el Hito 5. Para probar la aplicación, crea una cuenta con datos ficticios y una contraseña exclusiva. Añade un vehículo y registra un cambio de aceite con 60 € en piezas y 30 € en mano de obra. Comprueba los 90 € en **Resumen** y abre **Historial** para consultar la intervención.
 
-MiGaraje permite consultar el historial de un vehículo, registrar una reparación, planificar la próxima revisión por fecha o kilometraje y comparar gastos. Para probarlo, selecciona **Crear cuenta** y utiliza datos ficticios y una contraseña exclusiva. Añade un vehículo y registra un cambio de aceite con un coste total de 90 € (60 € en piezas y 30 € en mano de obra). Comprueba en Resumen el gasto de 90 € y en Historial el detalle de la intervención.
-
-[Manual de uso](docs/README.md) - [Evidencias](docs/evidencias_hito5/README.md) - [Publicación de la versión final](docs/HITO5_RELEASE.md) - [Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito5.md)
+[Manual de uso](docs/README.md) - [Evidencias](docs/evidencias_hito5/README.md) - [Versiones publicadas](https://github.com/MercheLorenzo/MiGaraje/releases) - [Enunciado](https://github.com/cvillalonga/CC-26-27/blob/main/hitos/hito5.md)
 
 **Mercedes Lorenzo Aragón** - Máster Universitario en Ingeniería Informática - Universidad de Granada<br>
 Cloud Computing: Fundamentos e Infraestructuras - Curso 2026-2027
 
-[Arquitectura](#arquitectura) - [Ejecución local](#ejecución-local) - [Salud y registros](#salud-y-registros) - [Carga en AWS](#carga-en-aws) - [Despliegue](#despliegue) - [Entregas anteriores](#entregas-anteriores)
+[Arquitectura](#arquitectura) - [Ejecución local](#ejecución-local) - [Salud y registros](#salud-y-registros) - [Carga en AWS](#carga-en-aws) - [Despliegue](#despliegue) - [Versión y acceso](#versión-y-acceso) - [Entregas anteriores](#entregas-anteriores)
 
 ## Hito 5 - Observabilidad, carga y entrega
 
-El 27 de diciembre de 2026, un cliente en Granada realizó **952 lecturas autenticadas sin fallos** contra el despliegue de Estocolmo. Las dos rutas devolvieron datos de la misma cuenta. Los registros del Gateway permiten contrastar las 952 lecturas con k6 y seguir una petición hasta Vehículos. Tras la fase de estrés, el sistema volvió al rendimiento de referencia con un usuario.
+El 27 de diciembre de 2026, un cliente en Granada realizó **952 lecturas autenticadas sin fallos** contra el despliegue de Estocolmo. Los recuentos del Gateway y k6 coinciden en las cinco fases. Tras el estrés, el sistema volvió a los RPS de referencia con un usuario y el p95 quedó un 4,8 % por encima del inicial.
 
 ## Arquitectura
 
@@ -88,21 +94,27 @@ El navegador utiliza una sola dirección para el frontend y la API. Nginx termin
 
 ```mermaid
 flowchart TD
-  C["Navegador o k6 externo"] -->|HTTPS 443| T["Nginx en EC2"]
-  T -->|"127.0.0.1:8081"| F["Frontend activo - blue o green"]
-  F -->|"/api y salud"| G["Gateway - FastAPI"]
+  C["Navegador o k6 externo"] -->|"HTTPS 443"| T["Nginx en EC2 - TLS"]
+  T -->|"127.0.0.1:8081"| A["Proxy del color activo"]
+  A -->|"blue 18081 o green 28081"| F["Frontend - Nginx en Docker"]
+  F -->|"/api/ y sondas de salud"| G["Gateway - JWT y permisos"]
+  G --> N["Notificaciones"]
+  G --> P["Planificación"]
   G --> V["Vehículos"]
   G --> M["Mantenimiento"]
-  G --> P["Planificación"]
-  G --> N["Notificaciones"]
   G --> S["Estadísticas"]
-  S --> V
-  S --> M
-  G --> D[("PostgreSQL 17 - cinco bases")]
+  S -.-> V
+  S -.-> M
+  P -.-> V
+  M -.-> V
+  N -.-> P
+  N -.-> V
+  N -.->|"/internal/users"| G
+  G --> D[("PostgreSQL 17 - cinco bases lógicas")]
+  N --> D
+  P --> D
   V --> D
   M --> D
-  P --> D
-  N --> D
 ```
 
 | Componente | Responsabilidad | Base lógica |
@@ -114,11 +126,11 @@ flowchart TD
 | [Notificaciones](services/notifications-service/) | Avisos y preferencias, correo opcional | `migaraje_notifications` |
 | [Estadísticas](services/statistics-service/) | Agrega por HTTP datos de vehículos y mantenimientos | Sin base propia |
 
-El [frontend](frontend/) usa HTML, CSS y JavaScript. El diagrama resume el recorrido principal en AWS y la persistencia. El [original en Mermaid](docs/architecture.mmd) se puede reutilizar en la defensa. En local, el navegador llega directamente al frontend de producción por el puerto 8081. El [catálogo de la API](docs/API_REST_SWAGGER.md) detalla operaciones y ejemplos. El [panel de administración](docs/ADMINISTRACION.md) está reservado al rol administrador.
+El [frontend](frontend/) usa HTML, CSS y JavaScript. Las flechas discontinuas representan consultas internas entre servicios. Notificaciones obtiene las cuentas del Gateway, los vehículos y las tareas para preparar los avisos. Estas consultas de negocio son independientes de las sondas de salud. [Fuente Mermaid](docs/architecture.mmd). En local se accede directamente al frontend de producción por el puerto 8081. El [catálogo de la API](docs/API_REST_SWAGGER.md) detalla operaciones y ejemplos. El [panel global](docs/ADMINISTRACION.md) está reservado a administradores.
 
 ## Ejecución local
 
-En Windows abre Docker Desktop en modo Linux y PowerShell 5.1 o superior. Necesitas Git, Docker Compose con soporte para `--wait` y Python 3.11 o superior. El arranque local es independiente de AWS y de GitHub Actions. Comprueba que están libres los puertos 5432, 8000–8002, 8081 y 8090 y no hay otro Compose de MiGaraje ejecutándose. Para una copia nueva, desde una carpeta de trabajo, ejecuta lo siguiente.
+En Windows abre Docker Desktop en modo Linux y PowerShell 5.1 o superior. Necesitas Git, `curl.exe`, Docker Compose con soporte para `--wait` y Python 3.11 o superior. El arranque local es independiente de AWS y de GitHub Actions. Comprueba que están libres los puertos 5432, 8000–8002, 8081 y 8090 y no hay otro Compose de MiGaraje ejecutándose. Para una copia nueva, desde una carpeta de trabajo, ejecuta lo siguiente.
 
 ```powershell
 git clone https://github.com/MercheLorenzo/MiGaraje.git
@@ -145,7 +157,7 @@ docker compose ps -a
 
 La [plantilla de entorno](.env.example) contiene la configuración de PostgreSQL, JWT, la clave entre servicios y SMTP opcional. El bloque usa una misma contraseña aleatoria en las URL y en PostgreSQL y dos claves independientes. Conserva el `.env` y los secretos de las instalaciones que ya tengan datos. Nunca los publiques.
 
-[Compose](compose.yaml) inicia PostgreSQL, crea las bases ausentes con `db-init` y aplica las cinco migraciones Alembic antes de levantar las API. Se esperan ocho contenedores saludables y las tareas de inicialización terminadas con código 0. Si es la primera vez, espera a que terminen las descargas. Utiliza la misma terminal para estas comprobaciones.
+[Compose](compose.yaml) inicia PostgreSQL, crea las bases ausentes con `db-init` y ejecuta cinco tareas de migración con Alembic. Cada servicio con base propia espera a que termine su migración. Se esperan ocho contenedores saludables y las tareas de inicialización terminadas con código 0. Si es la primera vez, espera a que terminen las descargas. Utiliza la misma terminal para estas comprobaciones.
 
 ```powershell
 $localUrl = "http://127.0.0.1:8081"
@@ -164,16 +176,16 @@ Crea los datos de ejemplo descritos al principio y vuelve a entrar. Comprueba qu
 
 ## Salud y registros
 
-En las seis API, `/health/live` indica si responde el proceso. `/health` y `/health/ready` verifican además dependencias y devuelven 503 si la comprobación falla. Cinco servicios consultan su base. Estadísticas verifica Vehículos y Mantenimiento. El Gateway expone su propia salud a través del frontend.
+En las seis API, `/health/live` indica si responde el proceso. `/health` y `/health/ready` verifican además las dependencias definidas para cada sonda y devuelven 503 ante un fallo. Cinco servicios ejecutan `SELECT 1` en su base con un límite de 1,5 s. Estadísticas consulta en paralelo Vehículos y Mantenimiento en un máximo conjunto de 2 s. A través del frontend se comprueba la salud del Gateway y su base. Compose comprueba las seis API por separado.
 
-Los servicios emiten eventos JSON por stdout con hora, ruta, método, estado, duración y `request_id`. El Gateway propaga ese identificador para correlacionar lecturas. Tras abrir Mis vehículos, consulta una muestra local.
+Los seis servicios emiten [eventos JSON](docs/logs-json.md) por stdout con hora UTC, nivel, servicio y evento. En cada petición se registran método, plantilla de ruta, estado, duración y `request_id`. El Gateway propaga ese identificador a sus llamadas internas. Tras abrir **Mis vehículos**, consulta una muestra local.
 
 ```powershell
 docker compose logs --since 5m --no-log-prefix --no-color gateway-service vehicles-service |
     Where-Object { $_ -match '^\s*\{' } |
     ForEach-Object { $_ | ConvertFrom-Json } |
     Where-Object { $_.route -in '/api/vehicles','/vehicles' } |
-    Select-Object -Last 6 service,route,status,duration_ms,request_id
+    Select-Object -Last 6 -Property service,route,status,duration_ms,request_id
 ```
 
 [Salud y pruebas locales](docs/HITO5_OBSERVABILIDAD_K6.md) - [Contratos de observabilidad](tests/observability/) - [Pruebas por servicio](docs/testing.md)
@@ -200,7 +212,7 @@ La [CI](.github/workflows/ci.yml) ejecuta las pruebas de los seis servicios, el 
 
 ## Carga en AWS
 
-La medición se realizó desde un cliente externo sobre una EC2 `m7i-flex.large` en `eu-north-1a`, con el commit [`e04d410c0a05562efceb7c740c23772ed49c0b75`](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75). Las dos lecturas autenticadas de cada iteración consultan vehículos y estadísticas. El juego de datos contiene una cuenta de prueba, un Toyota Corolla y una intervención de 90 €. El inicio de sesión queda fuera de las métricas de lectura.
+La medición se realizó desde un cliente externo sobre una EC2 `m7i-flex.large` en `eu-north-1a`, con el commit [`e04d410c0a05562efceb7c740c23772ed49c0b75`](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75). Cada iteración completa consulta vehículos y estadísticas, en ese orden. El juego de datos contiene una cuenta de prueba, un Toyota Corolla y una intervención de 90 €. El inicio de sesión queda fuera de las métricas de lectura.
 
 | Fase | Usuarios | Lecturas | RPS | p95 (ms) | p99 (ms) | Fallos | 5xx | CPU media |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -210,7 +222,7 @@ La medición se realizó desde un cliente externo sobre una EC2 `m7i-flex.large`
 | [Estrés](docs/evidencias_hito5/aws/bd899b29/stress-detalle.json) | 6 | 434 | 14,467 | 233,848 | 482,165 | 0 % | 0 % | 32,62 % |
 | [Recuperación](docs/evidencias_hito5/aws/bd899b29/recovery-detalle.json) | 1 | 76 | 2,533 | 184,484 | 222,267 | 0 % | 0 % | 16,68 % |
 
-El denominador de cada tasa es el número de lecturas de esa fase. Los fallos incluyen errores de transporte, estados distintos de 200 y respuestas 200 con contenido inválido. El porcentaje de 5xx cuenta únicamente respuestas 500–599. Los percentiles miden duración HTTP en el cliente y la CPU media corresponde al host.
+Los RPS se calculan dividiendo las lecturas entre los segundos programados de la fase. El denominador de cada tasa es el número de lecturas de esa fase. Los fallos incluyen errores de transporte, estados distintos de 200 y respuestas 200 con contenido inválido. El porcentaje de 5xx cuenta únicamente respuestas 500–599. Los percentiles miden duración HTTP en el cliente y la CPU media corresponde al host.
 
 Al duplicar la concurrencia de tres a seis usuarios, el rendimiento subió un 94 % y el p99 se duplicó con creces. **No se observó saturación en el intervalo probado.** El máximo medido, 14,467 RPS, describe estas dos lecturas con seis usuarios. Queda por determinar la capacidad máxima.
 
@@ -232,7 +244,7 @@ $cliente = Read-Host "Ubicacion aproximada del equipo externo"
 python -X utf8 -u scripts/hito5.py load --confirm $url --client "$cliente" --minutes 15
 ```
 
-La prueba se detiene ante problemas de autenticación o tres fallos consecutivos por usuario virtual. El smoke exige cero fallos. El umbral agregado del 10 % permite abortar tras los primeros cinco segundos. Los 15 minutos indican el margen disponible para empezar. Las cinco fases suman 147 segundos de carga programada. La retirada de EC2 es independiente.
+La prueba se detiene ante problemas de autenticación o tres fallos consecutivos por usuario virtual. El smoke exige cero fallos. El umbral agregado del 10 % permite abortar tras los primeros cinco segundos. Los 15 minutos indican el margen disponible para empezar. Las cinco fases suman 147 segundos de carga programada. Comprueba el código de salida y revisa los resultados según los pasos 11 y 12 de la guía de AWS. La retirada de EC2 es independiente.
 
 ## Despliegue
 
@@ -245,6 +257,26 @@ El [registro del ensayo](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) enlaz
 5. **Cierre.** Después de verificar la versión final y terminar la evaluación, desactiva CD, retira la publicación, conserva la evidencia, desmonta el volumen, revoca las claves temporales y revisa el plan de destrucción. La retirada borra la base de la demo. Se conserva el backend S3.
 
 [Guía completa de operación y retirada](docs/HITO5_AWS.md) - [Evidencia de la medición](docs/evidencias_hito5/aws/bd899b29/DESPLIEGUE.md)
+
+## Versión y acceso
+
+La versión de entrega se identifica mediante la etiqueta **`v1.0.0`** en [GitHub Releases](https://github.com/MercheLorenzo/MiGaraje/releases). La revisión que recibió la carga fue [`e04d410`](https://github.com/MercheLorenzo/MiGaraje/commit/e04d410c0a05562efceb7c740c23772ed49c0b75). Las [evidencias de rendimiento](docs/evidencias_hito5/aws/bd899b29/README.md) pertenecen a esa revisión y a las condiciones del ensayo del 27 de diciembre.
+
+La URL de la demostración depende de la IPv4 pública asignada a la EC2 en cada apertura. Tras los pasos 0–9 de la [guía de AWS](docs/HITO5_AWS.md), la persona que opera el laboratorio comprueba desde PowerShell la versión desplegada y obtiene el enlace que se comparte durante la sesión.
+
+```powershell
+$entrega = git rev-parse 'v1.0.0^{commit}'
+if ($LASTEXITCODE -ne 0) { throw "Comprueba la etiqueta publicada" }
+$actual = git rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $actual -ne $entrega) { throw "La revisión no coincide con la entrega" }
+python -X utf8 scripts/hito5.py check
+if ($LASTEXITCODE -ne 0) { throw "Revisa TLS, versión y salud" }
+$url = python -X utf8 scripts/hito5.py url
+if ($LASTEXITCODE -ne 0) { throw "Revisa la instancia actual" }
+$url
+```
+
+La cabecera `X-MiGaraje-Release` debe contener el color activo y el SHA de la entrega. Con la cuenta sintética del paso 9 se comprueban también los vehículos y el resumen de gastos desde otra red. Al finalizar se retira la infraestructura. El enlace temporal deja de ser válido y la instalación local sigue disponible con sus propios datos.
 
 ## Entregas anteriores
 
