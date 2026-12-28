@@ -1,8 +1,8 @@
 # MiGaraje en AWS - Operación del Hito 5
 
-[Inicio](../README.md) - [Prueba del 27 de diciembre](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) - [Resultados de k6](evidencias_hito5/aws/bd899b29/README.md) - [Publicación de v1.0.0](HITO5_RELEASE.md)
+[Inicio](../README.md) - [Prueba del 27 de diciembre](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) - [Resultados de k6](evidencias_hito5/aws/bd899b29/README.md) - [Versión y acceso](../README.md#versión-y-acceso)
 
-El laboratorio de diciembre se retiró después del ensayo. La ventana prevista para la demostración es el **12 de enero de 2027 por la tarde**. El arranque se prepara esa mañana. La recreación parte del estado remoto de H4 y de una base de datos de demostración nueva. La dirección que muestran las evidencias está liberada.
+El laboratorio se retiró al terminar el [ensayo del 27 de diciembre de 2026](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md). La demostración está prevista para el **12 de enero de 2027, de 14:00 a 20:00 en Madrid** (13:00–19:00 UTC). El arranque se prepara esa mañana con el estado remoto de H4 y una base de demostración nueva. AWS asigna una IPv4 al crear la instancia. La dirección anterior está liberada. Durante la sesión se comparte solo la URL comprobada en los pasos 8 y 9.
 
 **Cómo usar la guía.** Ejecuta los comandos de PowerShell 5.1 uno a uno desde la raíz en el equipo de operación. Los bloques Bash corresponden a la EC2 por Session Manager. Comprueba `$LASTEXITCODE` inmediatamente después de las órdenes externas. Detente ante cualquier error. El plan detallado distingue entre éxito sin cambios (0), error (1) y diferencias (2).
 
@@ -10,7 +10,7 @@ El laboratorio de diciembre se retiró después del ensayo. La ventana prevista 
 |---|---|
 | Revisar la entrega sin consumir recursos | [Resultado y límites](evidencias_hito5/aws/bd899b29/README.md) o [arranque local](../README.md#ejecución-local) |
 | Recrear el despliegue | Pasos 0–9. Solo el operador con acceso al laboratorio puede completarlos. |
-| Publicar la dirección para evaluación | Después del paso 9, seguir [la guía de versión](HITO5_RELEASE.md) y confirmar el SHA definitivo. |
+| Obtener la dirección de la sesión | Comprueba el SHA de la entrega, el certificado y el acceso desde otra red en los pasos 7–9. Comparte la URL devuelta por `scripts/hito5.py url` únicamente mientras la instancia esté activa. |
 | Repetir la prueba de rendimiento | Pasos 10–12 sobre una versión estable. Cada ejecución tiene un identificador distinto. |
 | Retirar la infraestructura | Pasos 13–15 una vez finalizada la ventana. El paso 16 recoge incidencias. |
 
@@ -58,7 +58,7 @@ Para la primera vez reserva **2–3 horas seguidas** con la preparación local y
 
 ## 1. Preparar el equipo sin crear infraestructura
 
-Usa Git, Python 3.11 o superior, Terraform 1.17.2, AWS CLI v2 con soporte para `aws login`, Session Manager Plugin, GitHub CLI y Docker Desktop con contenedores Linux. Para las órdenes siguientes se da por hecho que el laboratorio anterior se retiró. Si queda una operación activa, revisa su estado antes de modificar variables o iniciar otra.
+Usa Git, Python 3.11 o superior, Terraform 1.17.2, AWS CLI v2 con soporte para `aws login`, Session Manager Plugin, GitHub CLI, `curl.exe` y Docker Desktop con contenedores Linux. Para las órdenes siguientes se da por hecho que el laboratorio anterior se retiró. Si queda una operación activa, revisa su estado antes de modificar variables o iniciar otra.
 
 ```powershell
 $repo = "MercheLorenzo/MiGaraje"
@@ -66,6 +66,8 @@ git status -sb
 git fetch origin
 git switch main
 git pull --ff-only origin main
+git fetch origin --tags
+if ($LASTEXITCODE -ne 0) { throw "Revisa las etiquetas remotas" }
 git status -sb
 gh auth status
 gh variable get H4_ENABLED -R $repo
@@ -81,6 +83,20 @@ docker run --rm grafana/k6:2.4.0 version
 ```
 
 Se espera una copia limpia de `main`, ambas variables en `false` y ningún CD en marcha. Si la instalación está retirada y hay que restablecer las variables, utiliza `gh variable set H4_ENABLED --body false -R $repo` y `gh variable set H5_PUBLIC --body false -R $repo`.
+
+**Solo para reabrir la versión ya publicada**, verifica la etiqueta antes de aprovisionar. El CD y el operador requieren que la revisión coincida con la punta de `main`. Si difieren, detente y revisa las referencias sin mover la etiqueta.
+
+```powershell
+$entrega = git rev-parse 'v1.0.0^{commit}'
+if ($LASTEXITCODE -ne 0) { throw "Falta la etiqueta de entrega" }
+$local = git rev-parse HEAD
+if ($LASTEXITCODE -ne 0 -or $local -ne $entrega) { throw "Revisa la copia local" }
+$remoto = gh api "repos/$repo/commits/main" --jq .sha
+if ($LASTEXITCODE -ne 0 -or $remoto -ne $entrega) { throw "La etiqueta y main difieren" }
+gh run list -R $repo --branch main --workflow ci.yml --event push --commit $entrega --limit 3 --json databaseId,headSha,createdAt,conclusion,url
+```
+
+Confirma que existe una CI de tipo `push` que se pueda volver a ejecutar en la fecha de la defensa según el paso 7. Los controles locales siguientes se realizan en cualquier apertura.
 
 ```powershell
 terraform fmt -check -recursive infra/terraform
@@ -237,7 +253,7 @@ if ($sha -ne (gh api "repos/$repo/commits/main" --jq .sha)) { throw "Revisa main
 gh run list -R $repo --branch main --workflow ci.yml --event push --commit $sha --limit 3 --json databaseId,headSha,createdAt,conclusion,url
 ```
 
-**Opción A · Recrear la versión ya integrada.** Si hay una ejecución válida de ese SHA dentro del [plazo de reejecución de GitHub](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), copia su `databaseId`. Activa CD y repite todos los trabajos de esa CI para volver a publicar las imágenes y los artefactos.
+**Opción A - Defensa sin cambiar la entrega.** Usa la CI de tipo `push` de la revisión publicada. [GitHub permite reejecutar el flujo hasta 30 días después de su ejecución inicial](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs). Los artefactos de digests de [esta CI](../.github/workflows/ci.yml) se conservan siete días. Copia el `databaseId`, activa CD y repite **todos los trabajos de esa CI** para regenerar imágenes y artefactos. Repetir solo CD puede dejarlo sin los digests. La reconstrucción utiliza el mismo código fuente, aunque las dependencias externas pueden variar.
 
 ```powershell
 $ci = Read-Host "ID de CI push de la revisión actual"
@@ -248,7 +264,7 @@ gh variable get H4_ENABLED -R $repo
 gh run rerun $ci -R $repo
 ```
 
-**Opción B · Hay una PR aprobada para integrar.** Utilízala si la CI anterior ya no es reutilizable o para publicar un cambio real, por ejemplo el enlace de evaluación. Comprueba los controles de la PR, activa `H4_ENABLED` como en A y fusiónala desde GitHub. Evita lanzar además la reejecución anterior. Actualiza la copia local y elige el ID de la CI del nuevo push.
+**Opción B - Integración previa al cierre.** Esta opción sirve para una PR con cambios reales antes de etiquetar la entrega. No se utiliza para la defensa de una versión congelada. Revisa la PR, activa `H4_ENABLED` como en A y fusiónala desde GitHub. Evita lanzar además la reejecución anterior. Actualiza la copia local y elige el ID de la CI del nuevo push.
 
 ```powershell
 git switch main
@@ -270,8 +286,8 @@ gh variable set H4_ENABLED --body false -R $repo
 gh variable get H4_ENABLED -R $repo
 ```
 
-1. Confirma la publicación de siete imágenes en CI. En CD exige `success` en los cuatro trabajos. `trust` valida el origen, `audit` exige plan 0 y puertos 80/443, `images` contrasta siete digests y `deploy` debe registrar `HEALTH_OK` y `DEPLOYED` con el SHA previsto. En la primera instalación suele activarse `blue`.
-2. Guarda SHA, enlaces e intento en privado. Una vez completada la operación, comprueba que `H4_ENABLED` queda en `false` incluso si la entrega falla. Esta variable controla despliegues futuros. La aplicación sigue funcionando. Conserva `H5_PUBLIC=true` y las identidades hasta terminar la entrega final.
+1. Confirma la publicación de siete imágenes en CI. En CD exige `success` en los cuatro trabajos. `trust` valida el origen, `audit` exige plan 0 y puertos 80/443, `images` contrasta siete digests y `deploy` debe registrar `HEALTH_OK` y `DEPLOYED` con el SHA previsto. En la primera instalación suele activarse `blue`. Para la defensa, contrasta el SHA con `$entrega`.
+2. Guarda SHA, enlaces e intento en privado. Una vez completada la operación, comprueba que `H4_ENABLED` queda en `false` incluso si la entrega falla. Esta variable controla despliegues futuros. La aplicación sigue funcionando. Conserva `H5_PUBLIC=true` y las identidades hasta terminar la sesión o las operaciones que necesiten esas identidades.
 3. Si CD quedó omitido o falló, revisa el paso 16 antes de continuar. Mantén `main` estable durante la medición. La ejecución manual de Compose en EC2 quedaría fuera del procedimiento de entrega.
 
 ## 8. Activar HTTPS y comprobar la web pública
@@ -306,7 +322,7 @@ Los certificados de IP duran alrededor de seis días. Para ventanas largas, veri
 
 ## 9. Crear la cuenta sintética y comprobar acceso externo
 
-Si solo vas a realizar la defensa, después de este paso sigue [la publicación final](HITO5_RELEASE.md). Los pasos 10–12 documentan un ensayo nuevo. Para consultar `bd899b29` basta con abrir [el informe conservado](evidencias_hito5/aws/bd899b29/README.md).
+Para una demostración, completa este paso y conserva la URL solo durante la sesión. Al terminar, sigue los pasos 13-15. Los pasos 10-12 son opcionales si se quiere hacer una medición nueva. Para estudiar el ensayo `bd899b29` basta con abrir [el informe conservado](evidencias_hito5/aws/bd899b29/README.md).
 
 En PowerShell genera un alias y guárdalo por separado con una contraseña nueva de prueba de 14 a 100 caracteres. Usa solo datos ficticios. El script pide que introduzcas ambos de forma interactiva y oculta la contraseña.
 
@@ -319,9 +335,9 @@ python -X utf8 scripts/hito5.py seed
 `seed` intenta iniciar sesión. Si el usuario no existe intenta registrarlo como usuario normal. Crea un Toyota Corolla híbrido de 2022 con 45.000 km y un cambio de aceite de 90 €. Comprueba vehículos y estadísticas. Al repetir con la misma cuenta no duplica el ejemplo y se detiene ante un conjunto incompatible. Guarda las credenciales de manera privada para el ensayo.
 
 1. Abre la dirección `https://...` de `$url` en el móvil con datos móviles y sin Wi-Fi, o desde otra red. Comprueba el certificado sin excepciones.
-2. Entra con la cuenta de prueba. Comprueba el Toyota, el historial y los 90 €. Cierra sesión, vuelve a entrar y verifica los mismos datos. La persistencia se refiere al despliegue actual.
+2. Entra con la cuenta de prueba. Comprueba el Toyota, el historial y los 90 € en **Resumen**. La intervención de `seed` tiene fecha **17/12/2026**. En **Estadísticas** selecciona **2026**, ya que la vista se abre con el año en curso. Cierra sesión, vuelve a entrar y verifica los mismos datos. La persistencia se refiere al despliegue actual.
 3. Guarda una captura que muestre la dirección y el resultado. Oculta el correo, datos personales, otros sitios, usuario local y notificaciones. Una captura de la dirección no incluye la contraseña. Si la profesora necesita credenciales, acuerda un canal privado y usa otra cuenta para no alterar la de medición.
-4. Si planeas publicar la URL, anota el inicio y fin previstos de la evaluación con zona horaria. La portada final debe señalar la URL vigente y su disponibilidad. Marca fuera de servicio la dirección antigua al retirarla.
+4. Facilita durante la demostración la URL obtenida en esta apertura. Anota en privado el horario real, el SHA, el color y los resultados de las pruebas. [La portada](../README.md#versión-y-acceso) explica la vigencia del enlace. La dirección temporal se comunica en la sesión, sin editar la entrega.
 
 ## 10. Medir carga desde Windows y observar AWS
 
@@ -457,7 +473,7 @@ if ($LASTEXITCODE -ne 0 -or -not $id -or $vols.Count -ne 2) { throw "Revisa la i
 python -X utf8 scripts/hito5.py close
 ```
 
-Deben quedar ambas variables de GitHub en `false`. La variable local sigue en `true` para representar el entorno que vas a retirar. El comando `close` retira la configuración de Nginx en 80/443 y puede devolver `public=False, unmounted=False`. El desmontaje corresponde a `quiesce`. **EC2 y los discos siguen consumiendo**. Comprueba que deja de servir el sitio mientras la IP aún pertenece a tu instancia. Si se publicó el enlace, actualiza el aviso de disponibilidad. No visites la IP antigua una vez liberada.
+Deben quedar ambas variables de GitHub en `false`. La variable local sigue en `true` para representar el entorno que vas a retirar. El comando `close` retira la configuración de Nginx en 80/443 y puede devolver `public=False, unmounted=False`. El desmontaje corresponde a `quiesce`. **EC2 y los discos siguen consumiendo**. Comprueba que deja de servir el sitio mientras la IP aún pertenece a tu instancia. Comunica el cierre a quienes recibieron el enlace temporal. No visites la IP antigua una vez liberada.
 
 Solo si ya no necesitas la aplicación y vas a eliminar la infraestructura, detén los contenedores del proyecto, sincroniza y desmonta el volumen de datos.
 
@@ -524,7 +540,7 @@ Remove-Item -LiteralPath "$tf/h5-base.tfplan","$tf/h5-public.tfplan","$tf/h5-ret
 git status --short
 ```
 
-Si se creó un ensayo, recupera `$destino` del paso 12, utiliza una rama de documentación nueva desde `main` actualizado y añade únicamente el directorio revisado con `git add -- "$destino"`. Comprueba la lista y el contenido antes de abrir la PR. Al documentar otra ventana de evaluación conserva la revisión y las evidencias del ensayo anterior.
+Si se creó un ensayo antes de cerrar la entrega, recupera `$destino` del paso 12, utiliza una rama de documentación nueva desde `main` y añade únicamente el directorio revisado con `git add -- "$destino"`. Comprueba la lista y el contenido antes de abrir la PR. Si la entrega ya está publicada, conserva las comprobaciones de la defensa por separado sin cambiar el código, la documentación ni la etiqueta.
 
 ## 16. Recuperarse de problemas
 
@@ -541,7 +557,7 @@ Si se creó un ensayo, recupera `$destino` del paso 12, utiliza una rama de docu
 
 ### Siguiente apertura
 
-Con los planes anteriores descartados, vuelve a los pasos 0-9 desde la revisión vigente de `main`. Crea nuevas claves para los usuarios técnicos recreados y obtén la nueva URL desde el despliegue. Comprueba de nuevo el certificado, la cabecera de versión, la cuenta sintética y el acceso desde datos móviles. La [guía de release](HITO5_RELEASE.md) explica cómo documentar el cambio de dirección, decidir si repetir k6 y asociar la etiqueta al SHA evaluado.
+Para reabrir la entrega, genera planes nuevos y sigue los pasos 0–9 con la misma revisión de `main` y `v1.0.0`. Usa la opción A del paso 7. Crea nuevas claves para los usuarios técnicos recreados y obtén la URL actual. Comprueba certificado, cabecera de versión, acceso autenticado y navegación desde datos móviles. La medición del 27 de diciembre conserva su propio SHA. La dirección de una instancia retirada no se reutiliza.
 
 ## Referencias
 
