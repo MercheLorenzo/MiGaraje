@@ -23,7 +23,7 @@ El navegador no lo consulta directamente: utiliza el **Gateway** (`/api/notifica
 | POST | `/notifications/{user_id}/test` | Enviar correo de prueba, máximo uno cada 10 minutos para esa preferencia de usuario. |
 | DELETE | `/notifications/{user_id}/vehicle/{vehicle_id}` | Limpieza interna de los avisos asociados a un vehículo eliminado. |
 | DELETE | `/notifications/{user_id}/task/{task_id}` | Limpieza interna de avisos al eliminar una tarea. |
-| GET | `/health/live`, `/health/ready` | Comprobar salud. |
+| GET | `/health`, `/health/live`, `/health/ready` | Comprobar la salud del servicio. |
 
 `INTERNAL_API_KEY` protege todas las rutas internas que no sean de salud. El **Gateway** es el responsable de la identidad, los permisos y la propiedad de los vehículos del usuario. Los dos endpoints `DELETE` son **operaciones internas de limpieza**, no rutas públicas para gestionar arbitrariamente avisos de otras cuentas. Las operaciones que sí usa la interfaz se documentan en [API REST y Swagger](../../docs/API_REST_SWAGGER.md).
 
@@ -56,6 +56,7 @@ La ejecución completa de integración y las validaciones se automatizan con [Gi
 
 ## Comprobaciones de salud y documentación
 
+- `GET /health` ejecuta `SELECT 1` en la base de Notificaciones con un máximo de 1,5 s. Devuelve 503 si falla. Consulta las [sondas de salud](../../docs/health-checks.md) y los [logs JSON](../../docs/logs-json.md).
 - `GET /health/live`: confirma que el proceso responde.
 - `GET /health/ready`: verifica conexión con `migaraje_notifications`.
 - **La aplicación web y Swagger para usuarios** están disponibles en `http://localhost:8081` y `http://localhost:8090/docs`, respectivamente.
