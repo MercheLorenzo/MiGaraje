@@ -6,7 +6,7 @@
 
 **Proyecto académico:** Cloud Computing: Fundamentos e Infraestructuras - Máster Universitario en Ingeniería Informática - Universidad de Granada (2026–2027).
 
-> **Hito 5.** Usa la [portada](../README.md) para arrancar MiGaraje y esta guía para recorrer la aplicación. La documentación histórica se conserva en las portadas de los hitos [1](hito1readme.md), [2](readme_hito2.md), [3](hito3readme.md) y [4](readme_hito4.md).
+> **Hito 5.** Para un primer recorrido consulta la [guía del proyecto](../README_GLOBAL.md). La [portada](../README.md) reúne la entrega técnica. La documentación histórica se conserva en las portadas de los hitos [1](hito1readme.md), [2](readme_hito2.md), [3](hito3readme.md) y [4](readme_hito4.md).
 
 ## Guía de revisión del Hito 5
 
@@ -17,7 +17,7 @@
 | Probar los escenarios en local (#43) | [Observabilidad y k6](HITO5_OBSERVABILIDAD_K6.md) | [Comparación de entornos](evidencias_hito5/README.md) |
 | Reproducir la publicación HTTPS (#44) | [Operación en AWS](HITO5_AWS.md) | [Entrega, acceso móvil y retirada](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) |
 | Evaluar rendimiento y recuperación (#45) | [Metodología](HITO5_AWS.md#cómo-se-interpretan-las-mediciones) | [Resultados de las cinco fases](evidencias_hito5/aws/bd899b29/README.md) |
-| Reproducir y entregar la versión (#46 y #47) | [Instalación](../README.md#ejecución-local) y [proceso de release](HITO5_RELEASE.md) | [Historial de versiones publicadas](https://github.com/MercheLorenzo/MiGaraje/releases) |
+| Reproducir y entregar la versión (#46 y #47) | [Instalación](../README.md#ejecución-local) y [versión y acceso](../README.md#versión-y-acceso) | [Historial de versiones publicadas](https://github.com/MercheLorenzo/MiGaraje/releases) |
 
 ## ¿Qué problema resuelve?
 
@@ -75,11 +75,13 @@ flowchart TD
   N --> D
 ```
 
+Este diagrama resume el acceso desde la web. El [diagrama de AWS](../README.md#arquitectura) incluye las consultas internas de los servicios y la selección del color activo.
+
 Los servicios internos protegen las operaciones reservadas a otros microservicios mediante una **clave interna**, Vehicles, Maintenance y Planning publican puertos de diagnóstico solo en `127.0.0.1`, mientras que Statistics y Notifications no los publican al anfitrión. Las operaciones de usuario del navegador pasan **por el Gateway**, que también se publica únicamente en `127.0.0.1` para el entorno local. Las contraseñas se almacenan mediante scrypt con sal aleatoria y los tokens de sesión caducan tras ocho horas. La [configuración en EC2](HITO5_AWS.md) añade TLS, límites por IP y un proxy de acceso al color activo.
 
 ## Cómo arrancar la aplicación (Windows / PowerShell)
 
-**Requisitos:** Docker Desktop con Docker Compose v2, contenedores Linux, puertos locales `8080`, `8081`, `8090`, `8000–8002` y `5432` disponibles.
+**Requisitos para el arranque recomendado.** Git, PowerShell, Docker Desktop con contenedores Linux, Compose v2 con `--wait` y los puertos 8081, 8090, 8000–8002 y 5432 disponibles. Para generar secretos con los ejemplos usa Python 3.11 o posterior. El puerto 8080 solo es necesario para el frontend de desarrollo.
 
 **1. Obtén el código desde GitHub y entra en la carpeta que contiene `compose.yaml`:**
 
@@ -88,7 +90,7 @@ git clone https://github.com/MercheLorenzo/MiGaraje.git
 Set-Location MiGaraje
 ```
 
-Para generar el entorno automáticamente puedes usar el [bloque de la portada](../README.md#ejecución-local) y omitir los pasos manuales 2 y 3. La [demostración en AWS](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) se documenta por separado.
+Si prefieres generar el entorno automáticamente, usa el [bloque de la portada](../README.md#ejecución-local) a partir de `docker compose version` y continúa en el paso 5 una vez iniciado el entorno. El [ensayo en AWS](evidencias_hito5/aws/bd899b29/DESPLIEGUE.md) se documenta por separado.
 
 **2. Crea tu configuración privada (solo si aún no existe `.env`):**
 
@@ -120,7 +122,7 @@ El comando anterior inicia el frontend de producción y las dependencias necesar
 **5. Abre la aplicación:**
 
 - **Web recomendada:** http://localhost:8081
-- Web en modo desarrollo: http://localhost:8080
+- Web en modo desarrollo, solo si iniciaste también `frontend` con `docker compose up -d --build frontend` · http://localhost:8080
 - Documentación del Gateway: http://localhost:8090/docs (las operaciones de usuario necesitan un token JWT)
 
 En la web, elige **Crear cuenta**. Después, registra tu primer vehículo y añade un mantenimiento. Puedes crear reglas y pulsar **Generar tarea** para obtener el siguiente vencimiento.
@@ -128,8 +130,7 @@ En la web, elige **Crear cuenta**. Después, registra tu primer vehículo y aña
 **6. Consultar logs y parar sin borrar datos:**
 
 ```powershell
-docker compose logs -f gateway-service
-docker compose logs -f notifications-service
+docker compose logs --tail 60 gateway-service notifications-service
 docker compose down
 ```
 
@@ -152,13 +153,17 @@ Pop-Location
 
 Las [pruebas de los seis servicios](testing.md) y la integración HTTP con PostgreSQL finalizaron correctamente en la [CI de referencia](https://github.com/MercheLorenzo/MiGaraje/actions/runs/52137828790). El [workflow de CI](ci.md) también comprueba siete Dockerfiles, los recursos del frontend, la observabilidad, los contratos de H4 y H5 y la configuración de Terraform.
 
+## Despliegue del Hito 5
+
+La [guía de AWS](HITO5_AWS.md) describe la publicación temporal por HTTPS, la comprobación de la revisión y las pruebas desde otra red. La IP del ensayo del 27 de diciembre está liberada. En cada apertura se comparte la URL de la instancia activa durante la sesión. La [evidencia de diciembre](evidencias_hito5/aws/bd899b29/README.md) conserva el SHA que recibió las 952 lecturas.
+
 ## Despliegue del Hito 4
 
 La [memoria de H4](HITO4.md) describe la auditoría previa y la entrega por digest en AWS. La [guía](HITO4_GUIA.md) separa las pruebas locales de la recreación opcional de la infraestructura. El [laboratorio](evidencias_hito4/retirada/README.md) quedó retirado tras completar las pruebas. Para ejecutar la aplicación local basta con Compose.
 
 ## Infraestructura del Hito 3 y evidencias
 
-Terraform define la VPC, las subredes, la seguridad, una instancia EC2 para los contenedores y un volumen EBS cifrado para los datos. El estado remoto se gestiona en un bucket S3 privado con bloqueo. La [memoria del Hito 3](HITO3.md) documenta el despliegue, la inducción manual de *drift*, su detección y reconciliación y la destrucción de los **20 recursos gestionados por Terraform**. En la fecha de esta entrega no se mantiene una EC2 activa del laboratorio, el backend S3 se conserva para posteriores hitos.
+Terraform define la VPC, las subredes, la seguridad, una instancia EC2 para los contenedores y un volumen EBS cifrado para los datos. El estado remoto se gestiona en un bucket S3 privado con bloqueo. La [memoria del Hito 3](HITO3.md) documenta el despliegue, la inducción manual de *drift*, su detección y reconciliación y la destrucción de los **20 recursos gestionados por Terraform**. Al cerrar el Hito 3 se retiró la EC2 y se conservó el backend S3 para los hitos posteriores.
 
 Para el procedimiento técnico de aprovisionamiento y los requisitos de AWS, consulta [Guía Terraform](../infra/terraform/aws/README.md). La validación de H3 en CI utiliza el backend desactivado y no requiere una infraestructura AWS encendida.
 
@@ -171,7 +176,7 @@ Los avisos **dentro de la aplicación no requieren SMTP**. El correo está desac
 - Los gastos se calculan **solo** a partir de las intervenciones registradas: no estiman combustible, seguro, impuestos ni depreciación.
 - `parts_cost` y `labor_cost` se guardan como campos opcionales, y el total `cost` sigue siendo la referencia económica para estadísticas.
 - Las reglas se configuran y **la primera tarea se genera desde el botón «Generar tarea»**. Las tareas vinculadas generan la siguiente tarea cuando se completan, y las reglas no crean por sí mismas una tarea hasta que se solicita su primera generación.
-- Los avisos de fecha reconocen hitos de 90/30/7/1 días, y los de kilometraje se activan a menos de 1000 km, al llegar o al superar el umbral, según los kilómetros almacenados. No se estima automáticamente el kilometraje futuro.
+- Los avisos de fecha reconocen hitos de 90/30/7/1 días, y los de kilometraje se activan a 1000 km o menos, al llegar o al superar el umbral, según los kilómetros almacenados. No se estima automáticamente el kilometraje futuro.
 - No hay subida de facturas, fotografías ni integración automática con Google Calendar: el JSON, CSV e ICS son exportaciones locales, **no sustituyen una copia de seguridad completa de PostgreSQL**.
 - El borrado de un vehículo elimina sus registros dependientes mediante varias API, y no existe transacción distribuida entre microservicios. Es recomendable hacer copia de seguridad antes de eliminar información importante.
 - El envío programado solo funciona mientras el contenedor de notificaciones esté ejecutándose. Los avisos pueden regenerarse manualmente con **Comprobar avisos**, y se evita repetir el mismo aviso para la misma tarea y plazo.
