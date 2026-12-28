@@ -55,4 +55,4 @@ El procedimiento conserva fuera de este plan el backend S3 de Terraform. Destrui
 
 ## Evaluación posterior
 
-La franja prevista para la defensa es el **12 de enero de 2027, de 14:00 a 20:00 en Madrid** (13:00–19:00 UTC). Estas evidencias corresponden al ensayo de diciembre. La URL, la revisión final y las comprobaciones durante la defensa se registrarán por separado siguiendo la [guía de publicación](../../../HITO5_RELEASE.md).
+La defensa está prevista para el **12 de enero de 2027, de 14:00 a 20:00 en Madrid** (13:00–19:00 UTC). Estas evidencias corresponden al ensayo de diciembre sobre `e04d410`. Al recrear la EC2 se obtendrá la URL de esa sesión y se verificará la versión publicada desde otra red según los [pasos de apertura](../../../HITO5_AWS.md). La dirección histórica de este informe quedó liberada.
