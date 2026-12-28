@@ -1,6 +1,6 @@
 # MiGaraje - Panel de administración (solo lectura)
 
-> **Versión documentada:** arquitectura actual de seis microservicios, API Gateway y frontend incluidos en el Hito 3 (curso 2026–2027). Esta funcionalidad ya forma parte del proyecto, **no hace falta crear una rama específica ni aplicar un ZIP de actualización**.
+> El panel de administración forma parte de MiGaraje. El [Gateway](../services/gateway-service/) comprueba el rol y deja las consultas globales en modo de solo lectura.
 
 ## 1. Objetivo y alcance
 
@@ -38,7 +38,7 @@ Para utilizar el panel necesitas el repositorio MiGaraje actualizado, Docker con
 En una instalación nueva, desde la raíz de MiGaraje, ejecuta en PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
 ```
 
