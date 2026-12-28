@@ -2,7 +2,7 @@
 
 Microservicio de planificación de mantenimientos de **MiGaraje**, encargado de definir revisiones periódicas, generar tareas y calcular los estados de vencimiento a partir de fechas y kilometraje.
 
-> **Versión Hito 3:** forma parte de la arquitectura de **seis microservicios** y ofrece una API **interna** protegida por `X-Internal-Key` en Compose. El navegador utiliza las rutas `/api/rules` y `/api/tasks` del [Gateway](../../docs/API_REST_SWAGGER.md), que aplica autenticación JWT y propiedad de los recursos.
+> Forma parte de la arquitectura de **seis microservicios** y ofrece una API **interna** protegida por `X-Internal-Key` en Compose. El navegador utiliza las rutas `/api/rules` y `/api/tasks` del [Gateway](../../docs/API_REST_SWAGGER.md), que aplica autenticación JWT y propiedad de los recursos.
 
 ## Índice
 
@@ -187,7 +187,7 @@ Con el servicio ejecutándose, Compose publica el puerto **`127.0.0.1:8002`** pa
 | API | `http://localhost:8002` | Dirección base del servicio. |
 | Swagger UI | `http://localhost:8002/docs` | Documentación interactiva para explorar y probar la API. |
 | OpenAPI | `http://localhost:8002/openapi.json` | Especificación OpenAPI generada por FastAPI. |
-| Salud | `http://localhost:8002/health` | Comprobación básica del servicio. |
+| Salud | `http://localhost:8002/health` | Comprueba la conexión a su base mediante `SELECT 1`. |
 | Disponibilidad del proceso | `http://localhost:8002/health/live` | Comprueba que el servicio está vivo. |
 | Disponibilidad de la aplicación | `http://localhost:8002/health/ready` | Comprueba que la base de datos es accesible. |
 
@@ -289,7 +289,7 @@ python -m alembic history
 
 El microservicio dispone de tres endpoints para comprobar su estado:
 
-- `/health`: comprobación básica de que el servicio responde.
+- `/health` comprueba la conexión a la base propia en un máximo de 1,5 s. Devuelve 200 si responde y 503 si falla. Consulta [las sondas de salud](../../docs/health-checks.md) y los [logs JSON](../../docs/logs-json.md).
 - `/health/live`: comprueba que el proceso está vivo.
 - `/health/ready`: comprueba que el servicio puede acceder a la base de datos.
 
