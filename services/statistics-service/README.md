@@ -11,7 +11,10 @@ Servicio independiente FastAPI que consulta los datos de vehículos e intervenci
 | GET | `/statistics/categories` | Gastos agrupados por tipo de intervención. |
 | GET | `/statistics/comparison` | Gastos comparados entre vehículos. |
 | GET | `/statistics/vehicles/{vehicle_id}` | Indicadores de un vehículo. |
-| GET | `/health/live` y `/health/ready` | Salud del servicio. |
+| GET | `/health/live` | El proceso responde. |
+| GET | `/health` y `/health/ready` | Consultan en paralelo la disponibilidad de Vehículos y Mantenimiento. El límite conjunto es de 2 s. Ante fallo se devuelve 503. |
+
+Consulta las [sondas de salud](../../docs/health-checks.md) y los [logs JSON](../../docs/logs-json.md).
 
 Las consultas agregadas aceptan `vehicle_ids` (identificadores separados por comas) y `year` (año opcional). La comprobación de propiedad la realiza el **Gateway**, no este servicio. Los importes se agregan con `Decimal`.
 
